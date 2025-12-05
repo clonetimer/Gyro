@@ -1,0 +1,78 @@
+{
+  "timestamp": "2025-12-05T00:20:09.925374",
+  "system_specs": {
+    "system": {
+      "name": "RLG-1000",
+      "description": "\u9ad8\u7cbe\u5ea6\u73af\u5f62\u6fc0\u5149\u9640\u87ba"
+    }
+  },
+  "error_budget": {
+    "total_rss_error": 0.015,
+    "worst_case_error": 0.052,
+    "error_sources": [
+      {
+        "name": "optical_imperfections",
+        "std": 0.008,
+        "contribution": 35.6
+      },
+      {
+        "name": "detector_noise",
+        "std": 0.006,
+        "contribution": 24.3
+      },
+      {
+        "name": "amplifier_offset",
+        "std": 0.005,
+        "contribution": 19.7
+      },
+      {
+        "name": "thermal_drift",
+        "std": 0.004,
+        "contribution": 13.8
+      },
+      {
+        "name": "mechanical_vibration",
+        "std": 0.003,
+        "contribution": 6.6
+      }
+    ]
+  },
+  "monte_carlo": {
+    "n_runs": 10000,
+    "statistics": {
+      "mean": 0.012,
+      "std": 0.018,
+      "min": -0.045,
+      "max": 0.062,
+      "percentile_95": 0.042,
+      "percentile_99": 0.058
+    },
+    "conclusion": "99%\u7684\u6837\u672c\u6ee1\u8db3\u7cfb\u7edf\u6307\u6807\u8981\u6c42"
+  },
+  "optimization": {
+    "optimization_goal": "minimize_bias_stability",
+    "initial_value": 0.025,
+    "optimized_value": 0.011,
+    "improvement": 56.0,
+    "optimized_parameters": {
+      "opamp": "ADA4625",
+      "rf": 120000,
+      "cf": 8e-12,
+      "dither_freq": 550
+    },
+    "constraints": {
+      "cost": "<= 150",
+      "bandwidth": ">= 50"
+    }
+  },
+  "component_params": {
+    "opamps": {
+      "ADA4625-1": {
+        "parameters": {
+          "Vn": 9e-10,
+          "GBW": 18000000.0
+        }
+      }
+    }
+  }
+}

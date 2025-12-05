@@ -1,0 +1,250 @@
+{
+  /*
+  激光陀螺仿真框架元器件参数数据库
+  
+  本文件包含激光陀螺设计中使用的各种元器件参数，包括：
+  - 运算放大器(opamps)
+  - 光电探测器(photodetectors)
+  - 模数转换器(adcs)
+  - 数模转换器(dacs)
+  - 基准电压源(reference_voltages)
+  - 滤波器(filters)
+  
+  参数说明：
+  运算放大器(opamps)：
+    - manufacturer: 制造商
+    - type: 运放类型(precision, audio_precision, ultra_low_noise等)
+    - description: 运放描述
+    - parameters: 详细参数
+      - Vn: 输入电压噪声密度 (V/√Hz)
+      - In: 输入电流噪声密度 (A/√Hz)
+      - Vos: 输入失调电压 (V)
+      - dVos_dT: 失调电压温漂 (V/°C)
+      - Ios: 输入失调电流 (A)
+      - Ib: 输入偏置电流 (A)
+      - GBW: 增益带宽积 (Hz)
+      - SR: 压摆率 (V/s)
+      - Aol: 开环增益 (V/V)
+      - CMRR: 共模抑制比 (dB)
+      - PSRR: 电源抑制比 (dB)
+      - input_voltage_range: 输入电压范围 [min, max] (V)
+      - output_voltage_range: 输出电压范围 [min, max] (V)
+      - supply_voltage: 电源电压范围 [min, max] (V)
+      - quiescent_current: 静态电流 (A)
+      - temperature_range: 工作温度范围 [min, max] (°C)
+      - package: 封装类型
+      - price: 价格 (USD)
+    - applications: 适用应用
+  
+  光电探测器(photodetectors)：
+    - manufacturer: 制造商
+    - type: 探测器类型(Si_PIN等)
+    - parameters:
+      - responsivity: 响应度 (A/W)
+      - wavelength: 峰值波长 (m)
+      - bandwidth: 带宽 (Hz)
+      - capacitance: 电容 (F)
+      - dark_current: 暗电流 (A)
+      - noise_equivalent_power: 噪声等效功率 (W/√Hz)
+      - active_area: 有效面积 (m²)
+      - price: 价格 (USD)
+  
+  模数转换器(adcs)：
+    - manufacturer: 制造商
+    - type: ADC类型(precision等)
+    - parameters:
+      - resolution: 分辨率 (bits)
+      - sampling_rate: 采样率 (Hz)
+      - input_range: 输入范围 (V)
+      - noise: 噪声 (V)
+      - inl: 积分非线性 (LSB)
+      - power: 功耗 (W)
+      - interface: 接口类型
+      - price: 价格 (USD)
+  
+  数模转换器(dacs)：
+    - manufacturer: 制造商
+    - type: DAC类型(precision等)
+    - parameters:
+      - resolution: 分辨率 (bits)
+      - settling_time: 建立时间 (s)
+      - inl: 积分非线性 (LSB)
+      - output_range: 输出范围 (V)
+      - power: 功耗 (W)
+      - interface: 接口类型
+      - price: 价格 (USD)
+  
+  基准电压源(reference_voltages)：
+    - manufacturer: 制造商
+    - type: 基准源类型(precision等)
+    - parameters:
+      - voltage: 输出电压 (V)
+      - initial_accuracy: 初始精度 (%)
+      - noise: 噪声 (V)
+      - temperature_coefficient: 温度系数 (ppm/°C)
+      - long_term_stability: 长期稳定性 (ppm/1000h)
+      - power: 功耗 (W)
+      - price: 价格 (USD)
+  
+  滤波器(filters)：
+    - type: 滤波器类型(nth_order_bessel等)
+    - cutoff_frequency: 截止频率 (Hz)
+    - passband_ripple: 通带纹波 (dB)
+    - stopband_attenuation: 阻带衰减 (dB)
+  */
+  "opamps": {
+    "ADA4625-1": {
+      "manufacturer": "Analog Devices",
+      "type": "precision",
+      "description": "精密、低噪声、低失调电压运放",
+      "parameters": {
+        "Vn": 0.9e-9,                // 输入电压噪声密度 @1kHz
+        "In": 1.5e-12,              // 输入电流噪声密度 @1kHz
+        "Vos": 25e-6,               // 输入失调电压
+        "dVos_dT": 0.1e-6,           // 失调电压温漂
+        "Ios": 0.5e-9,              // 输入失调电流
+        "Ib": 2e-9,                 // 输入偏置电流
+        "GBW": 18e6,                // 增益带宽积
+        "SR": 20e6,                 // 压摆率
+        "Aol": 120e3,               // 开环直流增益
+        "CMRR": 140,                // 共模抑制比
+        "PSRR": 140,                // 电源抑制比
+        "input_voltage_range": [-15, 15],  // 输入电压范围
+        "output_voltage_range": [-14.5, 14.5],  // 输出电压范围
+        "supply_voltage": [2.7, 18],  // 电源电压范围
+        "quiescent_current": 3.2e-3,  // 静态电流
+        "temperature_range": [-40, 125],  // 工作温度范围
+        "package": "SOIC-8",       // 封装类型
+        "price": 8.50               // 价格 (USD)
+      },
+      "applications": ["transimpedance_amplifier", "integrator", "filter"]
+    },
+    "OPA1612": {
+      "manufacturer": "Texas Instruments",
+      "type": "audio_precision",
+      "description": "高精度、低噪声、低失真运放",
+      "parameters": {
+        "Vn": 1.1e-9,                // 输入电压噪声密度 @1kHz
+        "In": 1.7e-12,              // 输入电流噪声密度 @1kHz
+        "Vos": 100e-6,              // 输入失调电压
+        "dVos_dT": 0.5e-6,           // 失调电压温漂
+        "Ios": 0.5e-9,              // 输入失调电流
+        "Ib": 2e-9,                 // 输入偏置电流
+        "GBW": 10e6,                // 增益带宽积
+        "SR": 27e6,                 // 压摆率
+        "Aol": 130e3,               // 开环直流增益
+        "CMRR": 120,                // 共模抑制比
+        "PSRR": 120,                // 电源抑制比
+        "input_voltage_range": [-18, 18],  // 输入电压范围
+        "output_voltage_range": [-17.5, 17.5],  // 输出电压范围
+        "supply_voltage": [2.25, 18],  // 电源电压范围
+        "quiescent_current": 3.6e-3,  // 静态电流
+        "temperature_range": [-40, 125],  // 工作温度范围
+        "package": "SOIC-8",       // 封装类型
+        "price": 3.20               // 价格 (USD)
+      },
+      "applications": ["transimpedance_amplifier", "filter", "buffer"]
+    },
+    "LTC6268-10": {
+      "manufacturer": "Linear Technology",
+      "type": "ultra_low_noise",
+      "description": "超高带宽、低噪声运放",
+      "parameters": {
+        "Vn": 4.2e-9,                // 输入电压噪声密度 @1kHz
+        "In": 1.5e-12,              // 输入电流噪声密度 @1kHz
+        "Vos": 350e-6,              // 输入失调电压
+        "dVos_dT": 1.5e-6,           // 失调电压温漂
+        "Ios": 0.5e-9,              // 输入失调电流
+        "Ib": 1.5e-9,               // 输入偏置电流
+        "GBW": 4e9,                 // 增益带宽积
+        "SR": 4500e6,               // 压摆率
+        "Aol": 90e3,                // 开环直流增益
+        "CMRR": 90,                 // 共模抑制比
+        "PSRR": 90,                 // 电源抑制比
+        "input_voltage_range": [-3, 3],  // 输入电压范围
+        "output_voltage_range": [-2.9, 2.9],  // 输出电压范围
+        "supply_voltage": [2.7, 5.25],  // 电源电压范围
+        "quiescent_current": 25e-3,  // 静态电流
+        "temperature_range": [-40, 85],  // 工作温度范围
+        "package": "MSOP-10",      // 封装类型
+        "price": 2.10               // 价格 (USD)
+      },
+      "applications": ["photodiode_amplifier", "high_speed_amplifier"]
+    }
+  },
+  
+  "photodetectors": {
+    "PDA10A-EC": {
+      "manufacturer": "Thorlabs",
+      "type": "Si_PIN",
+      "parameters": {
+        "responsivity": 0.5,        // 响应度 (A/W) @632.8nm
+        "wavelength": 400e-9,       // 峰值响应波长 (m)
+        "bandwidth": 150e6,         // 3dB带宽 (Hz)
+        "capacitance": 15e-12,      // 结电容 (F) @0V偏置
+        "dark_current": 1e-9,       // 暗电流 (A) @0V偏置
+        "noise_equivalent_power": 3.6e-15,  // 噪声等效功率 (W/√Hz)
+        "active_area": 0.8e-6,      // 有效面积 (m²)
+        "price": 450.00             // 价格 (USD)
+      }
+    }
+  },
+  
+  "adcs": {
+    "ADS127L01": {
+      "manufacturer": "Texas Instruments",
+      "type": "precision",
+      "parameters": {
+        "resolution": 24,           // 分辨率 (bits)
+        "sampling_rate": 400e3,     // 最大采样率 (Hz)
+        "input_range": 2.5,         // 满量程输入范围 (V)
+        "noise": 1.5e-6,            // 噪声 (V)
+        "inl": 2,                   // 积分非线性 (LSB)
+        "power": 15e-3,             // 功耗 (W)
+        "interface": "SPI",        // 通信接口
+        "price": 6.80               // 价格 (USD)
+      }
+    }
+  },
+  
+  "dacs": {
+    "DAC8830": {
+      "manufacturer": "Texas Instruments",
+      "type": "precision",
+      "parameters": {
+        "resolution": 16,           // 分辨率 (bits)
+        "settling_time": 1e-6,      // 建立时间 (s) to 0.001%
+        "inl": 1,                   // 积分非线性 (LSB)
+        "output_range": 5,          // 输出范围 (V)
+        "power": 2e-3,              // 功耗 (W)
+        "interface": "SPI",        // 通信接口
+        "price": 4.20               // 价格 (USD)
+      }
+    }
+  },
+  
+  "reference_voltages": {
+    "REF5025": {
+      "manufacturer": "Texas Instruments",
+      "type": "precision",
+      "parameters": {
+        "voltage": 2.5,             // 输出电压 (V)
+        "initial_accuracy": 0.05,   // 初始精度 (%)
+        "noise": 3e-6,              // 噪声 (V) p-p
+        "temperature_coefficient": 3,  // 温度系数 (ppm/°C)
+        "long_term_stability": 25,  // 长期稳定性 (ppm/1000h)
+        "power": 1.1e-3,            // 功耗 (W)
+        "price": 2.80               // 价格 (USD)
+      }
+    }
+  },
+  
+  "filters": {
+    "anti_aliasing": {
+      "type": "4th_order_bessel",  // 4阶贝塞尔滤波器
+      "cutoff_frequency": 100e3,    // 截止频率 (Hz)
+      "passband_ripple": 0.1,       // 通带纹波 (dB)
+      "stopband_attenuation": 80    // 阻带衰减 (dB)
+    }
+  }
+}
