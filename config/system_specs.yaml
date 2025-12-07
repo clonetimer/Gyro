@@ -1,0 +1,106 @@
+# 激光陀螺系统规格定义
+
+system:
+  name: "RLG-1000"
+  description: "高精度环形激光陀螺"
+  
+performance_specs:
+  bias_stability:  # 零偏稳定性
+    value: 0.01    # 单位: °/h
+    unit: "°/h"
+    condition: "常温"
+  
+  angle_random_walk:  # 角随机游走
+    value: 0.001
+    unit: "°/√h"
+  
+  scale_factor_linearity:  # 标度因数线性度
+    value: 10
+    unit: "ppm"
+  
+  bandwidth:  # 带宽
+    value: 100
+    unit: "Hz"
+  
+  dynamic_range:  # 动态范围
+    min: -500
+    max: 500
+    unit: "°/s"
+  
+environmental_specs:
+  operating_temperature:
+    min: -40
+    max: 85
+    unit: "°C"
+  
+  storage_temperature:
+    min: -55
+    max: 125
+    unit: "°C"
+  
+  vibration:
+    random: 20
+    sine: 10
+    unit: "g"
+  
+optical_parameters:
+  cavity_length: 0.15  # 腔长, m
+  wavelength: 632.8e-9  # 波长, m
+  finesse: 1000  # 精细度
+  mirror_loss: 50e-6  # 镜面损耗
+  
+control_loops:
+  frequency_lock:
+    bandwidth: 10  # Hz
+    phase_margin: 60  # 度
+    
+  dither_control:
+    frequency: 500  # Hz
+    amplitude: 10e6  # rad/s
+    modulation_type: "sinusoidal"
+  
+signal_chain:
+  photodetector:
+    responsivity: 0.8  # A/W
+    capacitance: 10e-12  # F
+    dark_current: 1e-9  # A
+    
+  analog_frontend:
+    transimpedance_gain: 100e3  # V/A
+    bandwidth: 1e6  # Hz
+    noise_density: 5e-9  # V/√Hz
+    
+  adc:
+    resolution: 24  # bits
+    sampling_rate: 100e3  # Hz
+    input_range: 10  # Vpp
+  
+power_specs:
+  supply_voltage:
+    positive: 15
+    negative: -15
+    digital: 3.3
+    unit: "V"
+  
+  power_consumption:
+    max: 5
+    unit: "W"
+  
+cost_targets:
+  bom_cost: 500  # 物料成本
+  development_cost: 100000
+  unit_cost_target: 2000
+  unit: "USD"
+
+error_budget_allocations:
+  bias_stability_sources:
+    optics: 30%
+    electronics: 40%
+    thermal: 20%
+    mechanical: 10%
+  
+  noise_sources:
+    shot_noise: 20%
+    detector_noise: 25%
+    amplifier_noise: 35%
+    digital_noise: 20%

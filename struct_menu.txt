@@ -1,0 +1,65 @@
+laser_gyro_modeling_framework/
+├── README.md                          # 项目说明文档
+├── requirements.txt                   # Python依赖包列表
+├── config/                           # 配置文件目录
+│   ├── system_specs.yaml             # 系统级规格定义
+│   └── component_params.json         # 元器件参数数据库
+├── src/                              # 源代码目录
+│   ├── __init__.py
+│   ├── system_level/                  # 系统级建模模块
+│   │   ├── __init__.py
+│   │   ├── sagnac.py                  # 萨格纳克效应模型
+│   │   ├── control_loops.py           # 控制环路抽象模型
+│   │   ├── error_budget.py            # 误差分配与分析
+│   │   └── system_simulator.py        # 系统级仿真器
+│   ├── circuit_level/                 # 电路级建模模块
+│   │   ├── __init__.py
+│   │   ├── opamp_models.py            # 运放行为模型
+│   │   ├── transimpedance.py          # 跨阻放大器模型
+│   │   ├── pll.py                     # 锁相环/解调模型
+│   │   ├── filter_design.py           # 滤波器设计工具
+│   │   ├── noise_analysis.py          # 噪声分析工具
+│   │   └── circuit_simulator.py       # 电路级仿真器
+│   ├── device_level/                  # 器件级工具
+│   │   ├── __init__.py
+│   │   ├── datasheet_parser.py        # 数据手册解析器
+│   │   ├── component_library.py       # 元器件库
+│   │   └── spice_interface.py         # SPICE接口（可选）
+│   ├── simulation/                    # 仿真引擎
+│   │   ├── __init__.py
+│   │   ├── simulator.py               # 主仿真器
+│   │   ├── monte_carlo.py             # 蒙特卡洛分析
+│   │   ├── sensitivity.py             # 灵敏度分析
+│   │   ├── optimizer.py               # 优化器
+│   │   └── parameter_sweep.py         # 参数扫描工具
+│   ├── visualization/                 # 可视化工具
+│   │   ├── __init__.py
+│   │   ├── plot_utils.py              # 绘图工具
+│   │   ├── dashboard.py               # 仪表板
+│   │   └── report_generator.py        # 报告生成器
+│   └── utils/                         # 通用工具
+│       ├── __init__.py
+│       ├── math_utils.py              # 数学工具
+│       ├── signal_processing.py       # 信号处理工具
+│       └── data_handling.py           # 数据处理工具
+├── examples/                          # 示例和演示
+│   ├── basic_demo.ipynb               # 基础演示Jupyter笔记本
+│   ├── advanced_analysis.ipynb        # 高级分析示例
+│   └── case_studies/                  # 案例研究
+├── scripts/                           # 可执行脚本
+│   ├── run_system_analysis.py         # 运行系统分析
+│   ├── optimize_circuit.py            # 优化电路设计
+│   ├── generate_report.py             # 生成设计报告
+│   └── compare_opamps.py              # 比较运放性能
+├── tests/                             # 测试套件
+│   ├── test_opamp_models.py
+│   ├── test_transimpedance.py
+│   └── test_system_simulation.py
+├── docs/                              # 文档
+│   ├── theory_background.md           # 理论背景
+│   ├── user_guide.md                  # 用户指南
+│   └── api_reference.md               # API参考
+└── results/                           # 仿真结果输出目录（自动创建）
+    ├── plots/
+    ├── data/
+    └── reports/
