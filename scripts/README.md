@@ -98,6 +98,27 @@
 - `src.circuit_level.opamp_models`：运放模型
 - `src.simulation.monte_carlo`：蒙特卡洛分析
 
+### 2.5 convert_docx_to_md.py
+
+**功能描述**：将Word文档(.docx)转换为Markdown格式，支持表格和段落的转换。
+
+**实现逻辑**：
+- 读取Word文档内容
+- 提取段落和表格元素
+- 将表格转换为Markdown格式
+- 保持文档的原始结构
+- 生成Markdown文件
+
+**关键技术点**：
+- Word文档解析
+- 表格结构转换
+- 中文编码处理
+- 文档结构保持
+
+**依赖关系**：
+- `python-docx`：Word文档处理
+- `markdownify`：文本格式转换
+
 ## 3. 使用示例
 
 ### 3.1 比较运放性能
@@ -128,6 +149,16 @@ python scripts/optimize_design.py
 python scripts/run_system_analysis.py
 ```
 
+### 3.5 转换文档格式
+
+```bash
+# 转换指定的Word文档
+python scripts/convert_docx_to_md.py <文档路径>
+
+# 转换默认的Fmeca文档
+python scripts/convert_docx_to_md.py
+```
+
 ## 4. 注意事项或已知限制
 
 1. **执行环境要求**：
@@ -146,6 +177,7 @@ python scripts/run_system_analysis.py
    - 可以根据需要添加更多运放模型到比较列表
    - 可以扩展优化目标函数，添加更多性能指标
    - 报告模板可以根据项目需求自定义修改
+   - 文档转换脚本可以扩展支持更多格式和复杂文档结构
 
 5. **版本兼容性**：
    - 脚本使用Python 3.8+语法
