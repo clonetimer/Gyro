@@ -1,0 +1,117 @@
+================================================================================
+陀螺仪仿真系统命令行界面调试报告
+生成时间: 2025-12-11 23:51:40
+================================================================================
+
+FAIL | 陀螺类型选择功能测试 | 耗时: 4.38s | 命令执行失败: 命令执行失败，返回码: 1
+stdout: 激光陀螺建模框架 v1.0.0 已加载
+
+stderr: Traceback (most recent call last):
+  File "d:\Project\py\Gyro\src\cli_main.py", line 26, in <module>
+    from src.utils.data_handling import save_data, load_data
+ImportError: cannot import name 'save_data' from 'src.utils.data_handling' (d:\Project\py\Gyro\src\utils\data_handling.py)
+
+  [23:51:12] 开始测试陀螺类型选择功能
+  失败原因: 命令执行失败: 命令执行失败，返回码: 1
+stdout: 激光陀螺建模框架 v1.0.0 已加载
+
+stderr: Traceback (most recent call last):
+  File "d:\Project\py\Gyro\src\cli_main.py", line 26, in <module>
+    from src.utils.data_handling import save_data, load_data
+ImportError: cannot import name 'save_data' from 'src.utils.data_handling' (d:\Project\py\Gyro\src\utils\data_handling.py)
+
+
+FAIL | 故障注入功能测试 | 耗时: 4.61s | 命令执行失败: 命令执行失败，返回码: 1
+stdout: 激光陀螺建模框架 v1.0.0 已加载
+
+stderr: Traceback (most recent call last):
+  File "d:\Project\py\Gyro\src\cli_main.py", line 26, in <module>
+    from src.utils.data_handling import save_data, load_data
+ImportError: cannot import name 'save_data' from 'src.utils.data_handling' (d:\Project\py\Gyro\src\utils\data_handling.py)
+
+  [23:51:17] 开始测试故障注入功能
+  失败原因: 命令执行失败: 命令执行失败，返回码: 1
+stdout: 激光陀螺建模框架 v1.0.0 已加载
+
+stderr: Traceback (most recent call last):
+  File "d:\Project\py\Gyro\src\cli_main.py", line 26, in <module>
+    from src.utils.data_handling import save_data, load_data
+ImportError: cannot import name 'save_data' from 'src.utils.data_handling' (d:\Project\py\Gyro\src\utils\data_handling.py)
+
+
+FAIL | 仿真任务配置功能测试 | 耗时: 4.54s | 命令执行失败: 命令执行失败，返回码: 1
+stdout: 激光陀螺建模框架 v1.0.0 已加载
+
+stderr: Traceback (most recent call last):
+  File "d:\Project\py\Gyro\src\cli_main.py", line 26, in <module>
+    from src.utils.data_handling import save_data, load_data
+ImportError: cannot import name 'save_data' from 'src.utils.data_handling' (d:\Project\py\Gyro\src\utils\data_handling.py)
+
+  [23:51:21] 开始测试仿真任务配置功能
+  失败原因: 命令执行失败: 命令执行失败，返回码: 1
+stdout: 激光陀螺建模框架 v1.0.0 已加载
+
+stderr: Traceback (most recent call last):
+  File "d:\Project\py\Gyro\src\cli_main.py", line 26, in <module>
+    from src.utils.data_handling import save_data, load_data
+ImportError: cannot import name 'save_data' from 'src.utils.data_handling' (d:\Project\py\Gyro\src\utils\data_handling.py)
+
+
+FAIL | 仿真流程控制功能测试 | 耗时: 4.62s | 命令执行失败: 命令执行失败，返回码: 1
+stdout: 激光陀螺建模框架 v1.0.0 已加载
+
+stderr: Traceback (most recent call last):
+  File "d:\Project\py\Gyro\src\cli_main.py", line 26, in <module>
+    from src.utils.data_handling import save_data, load_data
+ImportError: cannot import name 'save_data' from 'src.utils.data_handling' (d:\Project\py\Gyro\src\utils\data_handling.py)
+
+  [23:51:26] 开始测试仿真流程控制功能
+  失败原因: 命令执行失败: 命令执行失败，返回码: 1
+stdout: 激光陀螺建模框架 v1.0.0 已加载
+
+stderr: Traceback (most recent call last):
+  File "d:\Project\py\Gyro\src\cli_main.py", line 26, in <module>
+    from src.utils.data_handling import save_data, load_data
+ImportError: cannot import name 'save_data' from 'src.utils.data_handling' (d:\Project\py\Gyro\src\utils\data_handling.py)
+
+
+FAIL | 配置保存和加载功能测试 | 耗时: 4.50s | 配置保存失败: 命令执行失败，返回码: 1
+stdout: 激光陀螺建模框架 v1.0.0 已加载
+
+stderr: Traceback (most recent call last):
+  File "d:\Project\py\Gyro\src\cli_main.py", line 26, in <module>
+    from src.utils.data_handling import save_data, load_data
+ImportError: cannot import name 'save_data' from 'src.utils.data_handling' (d:\Project\py\Gyro\src\utils\data_handling.py)
+
+  [23:51:31] 开始测试配置保存和加载功能
+  失败原因: 配置保存失败: 命令执行失败，返回码: 1
+stdout: 激光陀螺建模框架 v1.0.0 已加载
+
+stderr: Traceback (most recent call last):
+  File "d:\Project\py\Gyro\src\cli_main.py", line 26, in <module>
+    from src.utils.data_handling import save_data, load_data
+ImportError: cannot import name 'save_data' from 'src.utils.data_handling' (d:\Project\py\Gyro\src\utils\data_handling.py)
+
+
+FAIL | 完整仿真流程测试 | 耗时: 4.52s | 命令执行失败: 命令执行失败，返回码: 1
+stdout: 激光陀螺建模框架 v1.0.0 已加载
+
+stderr: Traceback (most recent call last):
+  File "d:\Project\py\Gyro\src\cli_main.py", line 26, in <module>
+    from src.utils.data_handling import save_data, load_data
+ImportError: cannot import name 'save_data' from 'src.utils.data_handling' (d:\Project\py\Gyro\src\utils\data_handling.py)
+
+  [23:51:35] 开始测试完整仿真流程
+  失败原因: 命令执行失败: 命令执行失败，返回码: 1
+stdout: 激光陀螺建模框架 v1.0.0 已加载
+
+stderr: Traceback (most recent call last):
+  File "d:\Project\py\Gyro\src\cli_main.py", line 26, in <module>
+    from src.utils.data_handling import save_data, load_data
+ImportError: cannot import name 'save_data' from 'src.utils.data_handling' (d:\Project\py\Gyro\src\utils\data_handling.py)
+
+
+================================================================================
+测试汇总: 总测试数: 6, 通过: 0, 失败: 6
+通过率: 0.0%
+================================================================================
