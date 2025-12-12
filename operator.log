@@ -1,0 +1,1087 @@
+2025-12-12 14:40:43,827 - __main__ - INFO - �ɹ����������ļ�: D:\Project\Gyro\operator\config\default_config.json
+2025-12-12 14:40:43,833 - __main__ - INFO - �����������ݷ���ƽ̨
+2025-12-12 14:40:46,066 - flet - INFO - Assets path configured: D:\Project\Gyro\operator\assets
+2025-12-12 14:40:46,070 - flet - INFO - Starting up TCP server on localhost:64125
+2025-12-12 14:40:46,074 - flet - INFO - Flet app has started...
+2025-12-12 14:40:48,250 - flet - INFO - App URL: tcp://localhost:64125
+2025-12-12 14:40:48,250 - flet_desktop - INFO - Starting Flet View app...
+2025-12-12 14:40:48,250 - flet_desktop - INFO - Looking for Flet executable at: D:\Project\Gyro\.venv\lib\site-packages\flet_desktop\app\flet\flet.exe
+2025-12-12 14:40:48,251 - flet_desktop - INFO - Flet View found in: D:\Project\Gyro\.venv\lib\site-packages\flet_desktop\app\flet\flet.exe
+2025-12-12 14:40:49,611 - flet - INFO - App session started
+2025-12-12 14:40:52,617 - __main__ - INFO - �������ݷ���ƽ̨�ѹر�
+2025-12-12 14:42:39,282 - __main__ - INFO - �ɹ����������ļ�: D:\Project\Gyro\operator\config\default_config.json
+2025-12-12 14:42:39,283 - __main__ - INFO - �����������ݷ���ƽ̨
+2025-12-12 14:42:41,258 - flet - INFO - Assets path configured: D:\Project\Gyro\operator\assets
+2025-12-12 14:42:41,259 - flet - INFO - Starting up TCP server on localhost:64252
+2025-12-12 14:42:41,264 - flet - INFO - Flet app has started...
+2025-12-12 14:42:41,265 - flet - INFO - App URL: tcp://localhost:64252
+2025-12-12 14:42:41,265 - flet_desktop - INFO - Starting Flet View app...
+2025-12-12 14:42:41,266 - flet_desktop - INFO - Looking for Flet executable at: D:\Project\Gyro\.venv\lib\site-packages\flet_desktop\app\flet\flet.exe
+2025-12-12 14:42:41,266 - flet_desktop - INFO - Flet View found in: D:\Project\Gyro\.venv\lib\site-packages\flet_desktop\app\flet\flet.exe
+2025-12-12 14:42:41,443 - flet - INFO - App session started
+2025-12-12 14:42:44,164 - __main__ - INFO - �������ݷ���ƽ̨�ѹر�
+2025-12-12 14:43:05,714 - __main__ - INFO - �ɹ����������ļ�: D:\Project\Gyro\operator\config\default_config.json
+2025-12-12 14:43:05,714 - __main__ - INFO - �����������ݷ���ƽ̨
+2025-12-12 14:43:07,688 - flet - INFO - Assets path configured: D:\Project\Gyro\operator\assets
+2025-12-12 14:43:07,689 - flet - INFO - Starting up TCP server on localhost:64271
+2025-12-12 14:43:07,694 - flet - INFO - Flet app has started...
+2025-12-12 14:43:07,695 - flet - INFO - App URL: tcp://localhost:64271
+2025-12-12 14:43:07,696 - flet_desktop - INFO - Starting Flet View app...
+2025-12-12 14:43:07,696 - flet_desktop - INFO - Looking for Flet executable at: D:\Project\Gyro\.venv\lib\site-packages\flet_desktop\app\flet\flet.exe
+2025-12-12 14:43:07,696 - flet_desktop - INFO - Flet View found in: D:\Project\Gyro\.venv\lib\site-packages\flet_desktop\app\flet\flet.exe
+2025-12-12 14:43:07,872 - flet - INFO - App session started
+2025-12-12 14:43:11,327 - __main__ - INFO - �������ݷ���ƽ̨�ѹر�
+2025-12-12 14:45:37,248 - __main__ - INFO - �ɹ����������ļ�: D:\Project\Gyro\operator\config\default_config.json
+2025-12-12 14:45:37,248 - __main__ - INFO - �����������ݷ���ƽ̨
+2025-12-12 14:45:39,249 - flet - INFO - Assets path configured: D:\Project\Gyro\operator\assets
+2025-12-12 14:45:39,251 - flet - INFO - Starting up TCP server on localhost:64092
+2025-12-12 14:45:39,255 - flet - INFO - Flet app has started...
+2025-12-12 14:45:39,258 - flet - INFO - App URL: tcp://localhost:64092
+2025-12-12 14:45:39,259 - flet_desktop - INFO - Starting Flet View app...
+2025-12-12 14:45:39,260 - flet_desktop - INFO - Looking for Flet executable at: D:\Project\Gyro\.venv\lib\site-packages\flet_desktop\app\flet\flet.exe
+2025-12-12 14:45:39,260 - flet_desktop - INFO - Flet View found in: D:\Project\Gyro\.venv\lib\site-packages\flet_desktop\app\flet\flet.exe
+2025-12-12 14:45:39,460 - flet - INFO - App session started
+2025-12-12 14:45:42,126 - __main__ - INFO - �������ݷ���ƽ̨�ѹر�
+2025-12-12 14:56:58,210 - __main__ - INFO - 成功加载配置文件: D:\Project\Gyro\operator\config\default_config.json
+2025-12-12 14:56:58,211 - __main__ - INFO - 启动激光陀螺仿真平台
+2025-12-12 14:57:05,665 - root - INFO - [SUCCESS] 成功导入系统级仿真器
+2025-12-12 14:57:05,665 - root - INFO - [SUCCESS] 仿真控制器初始化完成
+2025-12-12 14:57:05,668 - flet - INFO - Assets path configured: D:\Project\Gyro\operator\assets
+2025-12-12 14:57:05,676 - flet - INFO - Starting up TCP server on localhost:49843
+2025-12-12 14:57:05,688 - flet - INFO - Flet app has started...
+2025-12-12 14:57:05,695 - flet - INFO - App URL: tcp://localhost:49843
+2025-12-12 14:57:05,695 - flet_desktop - INFO - Starting Flet View app...
+2025-12-12 14:57:05,696 - flet_desktop - INFO - Looking for Flet executable at: D:\Project\Gyro\.venv\lib\site-packages\flet_desktop\app\flet\flet.exe
+2025-12-12 14:57:05,697 - flet_desktop - INFO - Flet View found in: D:\Project\Gyro\.venv\lib\site-packages\flet_desktop\app\flet\flet.exe
+2025-12-12 14:57:06,890 - flet - INFO - App session started
+2025-12-12 14:57:06,904 - gui.main_window - INFO - [SUCCESS] 主窗口初始化完成
+2025-12-12 14:57:06,906 - gui.config_panel - INFO - ✅ 配置面板初始化完成
+2025-12-12 14:59:17,756 - __main__ - INFO - 成功加载配置文件: D:\Project\Gyro\operator\config\default_config.json
+2025-12-12 14:59:17,756 - __main__ - INFO - 启动激光陀螺仿真平台
+2025-12-12 14:59:25,958 - root - INFO - [SUCCESS] 成功导入系统级仿真器
+2025-12-12 14:59:25,959 - root - INFO - [SUCCESS] 仿真控制器初始化完成
+2025-12-12 14:59:25,962 - flet - INFO - Assets path configured: D:\Project\Gyro\operator\assets
+2025-12-12 14:59:25,969 - flet - INFO - Starting up TCP server on localhost:50020
+2025-12-12 14:59:25,980 - flet - INFO - Flet app has started...
+2025-12-12 14:59:25,984 - flet - INFO - App URL: tcp://localhost:50020
+2025-12-12 14:59:25,985 - flet_desktop - INFO - Starting Flet View app...
+2025-12-12 14:59:25,985 - flet_desktop - INFO - Looking for Flet executable at: D:\Project\Gyro\.venv\lib\site-packages\flet_desktop\app\flet\flet.exe
+2025-12-12 14:59:25,986 - flet_desktop - INFO - Flet View found in: D:\Project\Gyro\.venv\lib\site-packages\flet_desktop\app\flet\flet.exe
+2025-12-12 14:59:26,453 - flet - INFO - App session started
+2025-12-12 14:59:26,489 - gui.main_window - INFO - [SUCCESS] 主窗口初始化完成
+2025-12-12 14:59:26,493 - gui.config_panel - INFO - [SUCCESS] 配置面板初始化完成
+2025-12-12 15:06:01,017 - __main__ - INFO - 成功加载配置文件: D:\Project\Gyro\operator\config\default_config.json
+2025-12-12 15:06:01,018 - __main__ - INFO - 启动激光陀螺仿真平台
+2025-12-12 15:06:11,638 - __main__ - INFO - 成功加载配置文件: D:\Project\Gyro\operator\config\default_config.json
+2025-12-12 15:06:11,639 - __main__ - INFO - 启动激光陀螺仿真平台
+2025-12-12 15:06:20,355 - root - INFO - [SUCCESS] 成功导入系统级仿真器
+2025-12-12 15:06:20,357 - root - INFO - [SUCCESS] 仿真控制器初始化完成
+2025-12-12 15:06:20,361 - flet - INFO - Assets path configured: D:\Project\Gyro\operator\assets
+2025-12-12 15:06:20,365 - flet - INFO - Starting up TCP server on localhost:65002
+2025-12-12 15:06:20,381 - flet - INFO - Flet app has started...
+2025-12-12 15:06:20,387 - flet - INFO - App URL: tcp://localhost:65002
+2025-12-12 15:06:20,388 - flet_desktop - INFO - Starting Flet View app...
+2025-12-12 15:06:20,389 - flet_desktop - INFO - Looking for Flet executable at: D:\Project\Gyro\.venv\lib\site-packages\flet_desktop\app\flet\flet.exe
+2025-12-12 15:06:20,390 - flet_desktop - INFO - Flet View found in: D:\Project\Gyro\.venv\lib\site-packages\flet_desktop\app\flet\flet.exe
+2025-12-12 15:06:20,870 - flet - INFO - App session started
+2025-12-12 15:06:20,925 - gui.main_window - INFO - [SUCCESS] 主窗口初始化完成
+2025-12-12 15:06:20,928 - gui.config_panel - INFO - [SUCCESS] 配置面板初始化完成
+2025-12-12 15:06:20,930 - gui.monitor_panel - INFO - [SUCCESS] 监控面板初始化完成
+2025-12-12 15:06:20,931 - gui.analysis_panel - INFO - [SUCCESS] 分析面板初始化完成
+2025-12-12 15:06:59,651 - __main__ - INFO - 成功加载配置文件: D:\Project\Gyro\operator\config\default_config.json
+2025-12-12 15:06:59,652 - __main__ - INFO - 启动激光陀螺仿真平台
+2025-12-12 15:07:08,198 - root - INFO - [SUCCESS] 成功导入系统级仿真器
+2025-12-12 15:07:08,199 - root - INFO - [SUCCESS] 仿真控制器初始化完成
+2025-12-12 15:07:08,201 - flet - INFO - Assets path configured: D:\Project\Gyro\operator\assets
+2025-12-12 15:07:08,207 - flet - INFO - Starting up TCP server on localhost:65067
+2025-12-12 15:07:08,220 - flet - INFO - Flet app has started...
+2025-12-12 15:07:08,226 - flet - INFO - App URL: tcp://localhost:65067
+2025-12-12 15:07:08,227 - flet_desktop - INFO - Starting Flet View app...
+2025-12-12 15:07:08,228 - flet_desktop - INFO - Looking for Flet executable at: D:\Project\Gyro\.venv\lib\site-packages\flet_desktop\app\flet\flet.exe
+2025-12-12 15:07:08,229 - flet_desktop - INFO - Flet View found in: D:\Project\Gyro\.venv\lib\site-packages\flet_desktop\app\flet\flet.exe
+2025-12-12 15:07:08,670 - flet - INFO - App session started
+2025-12-12 15:07:08,692 - gui.main_window - INFO - [SUCCESS] 主窗口初始化完成
+2025-12-12 15:07:08,695 - gui.config_panel - INFO - [SUCCESS] 配置面板初始化完成
+2025-12-12 15:07:08,697 - gui.monitor_panel - INFO - [SUCCESS] 监控面板初始化完成
+2025-12-12 15:07:08,699 - gui.analysis_panel - INFO - [SUCCESS] 分析面板初始化完成
+2025-12-12 15:07:51,384 - __main__ - INFO - 成功加载配置文件: D:\Project\Gyro\operator\config\default_config.json
+2025-12-12 15:07:51,384 - __main__ - INFO - 启动激光陀螺仿真平台
+2025-12-12 15:08:00,566 - root - INFO - [SUCCESS] 成功导入系统级仿真器
+2025-12-12 15:08:00,567 - root - INFO - [SUCCESS] 仿真控制器初始化完成
+2025-12-12 15:08:00,571 - flet - INFO - Assets path configured: D:\Project\Gyro\operator\assets
+2025-12-12 15:08:00,579 - flet - INFO - Starting up TCP server on localhost:65122
+2025-12-12 15:08:00,594 - flet - INFO - Flet app has started...
+2025-12-12 15:08:00,605 - flet - INFO - App URL: tcp://localhost:65122
+2025-12-12 15:08:00,605 - flet_desktop - INFO - Starting Flet View app...
+2025-12-12 15:08:00,606 - flet_desktop - INFO - Looking for Flet executable at: D:\Project\Gyro\.venv\lib\site-packages\flet_desktop\app\flet\flet.exe
+2025-12-12 15:08:00,607 - flet_desktop - INFO - Flet View found in: D:\Project\Gyro\.venv\lib\site-packages\flet_desktop\app\flet\flet.exe
+2025-12-12 15:08:01,140 - flet - INFO - App session started
+2025-12-12 15:08:01,161 - gui.main_window - INFO - [SUCCESS] 主窗口初始化完成
+2025-12-12 15:08:01,164 - gui.config_panel - INFO - [SUCCESS] 配置面板初始化完成
+2025-12-12 15:08:01,166 - gui.monitor_panel - INFO - [SUCCESS] 监控面板初始化完成
+2025-12-12 15:08:01,168 - gui.analysis_panel - INFO - [SUCCESS] 分析面板初始化完成
+2025-12-12 15:09:07,285 - __main__ - INFO - 成功加载配置文件: D:\Project\Gyro\operator\config\default_config.json
+2025-12-12 15:09:07,286 - __main__ - INFO - 启动激光陀螺仿真平台
+2025-12-12 15:09:15,321 - root - INFO - [SUCCESS] 成功导入系统级仿真器
+2025-12-12 15:09:15,321 - root - INFO - [SUCCESS] 仿真控制器初始化完成
+2025-12-12 15:09:15,325 - flet - INFO - Assets path configured: D:\Project\Gyro\operator\assets
+2025-12-12 15:09:15,330 - flet - INFO - Starting up TCP server on localhost:65182
+2025-12-12 15:09:15,341 - flet - INFO - Flet app has started...
+2025-12-12 15:09:15,346 - flet - INFO - App URL: tcp://localhost:65182
+2025-12-12 15:09:15,347 - flet_desktop - INFO - Starting Flet View app...
+2025-12-12 15:09:15,348 - flet_desktop - INFO - Looking for Flet executable at: D:\Project\Gyro\.venv\lib\site-packages\flet_desktop\app\flet\flet.exe
+2025-12-12 15:09:15,349 - flet_desktop - INFO - Flet View found in: D:\Project\Gyro\.venv\lib\site-packages\flet_desktop\app\flet\flet.exe
+2025-12-12 15:09:15,865 - flet - INFO - App session started
+2025-12-12 15:09:15,890 - gui.main_window - INFO - [SUCCESS] 主窗口初始化完成
+2025-12-12 15:09:15,894 - gui.config_panel - INFO - [SUCCESS] 配置面板初始化完成
+2025-12-12 15:09:15,895 - gui.monitor_panel - INFO - [SUCCESS] 监控面板初始化完成
+2025-12-12 15:09:15,897 - gui.analysis_panel - INFO - [SUCCESS] 分析面板初始化完成
+2025-12-12 15:10:01,848 - __main__ - INFO - 成功加载配置文件: D:\Project\Gyro\operator\config\default_config.json
+2025-12-12 15:10:01,849 - __main__ - INFO - 启动激光陀螺仿真平台
+2025-12-12 15:10:10,521 - root - INFO - [SUCCESS] 成功导入系统级仿真器
+2025-12-12 15:10:10,521 - root - INFO - [SUCCESS] 仿真控制器初始化完成
+2025-12-12 15:10:10,528 - flet - INFO - Assets path configured: D:\Project\Gyro\operator\assets
+2025-12-12 15:10:10,536 - flet - INFO - Starting up TCP server on localhost:65240
+2025-12-12 15:10:10,550 - flet - INFO - Flet app has started...
+2025-12-12 15:10:10,559 - flet - INFO - App URL: tcp://localhost:65240
+2025-12-12 15:10:10,559 - flet_desktop - INFO - Starting Flet View app...
+2025-12-12 15:10:10,563 - flet_desktop - INFO - Looking for Flet executable at: D:\Project\Gyro\.venv\lib\site-packages\flet_desktop\app\flet\flet.exe
+2025-12-12 15:10:10,564 - flet_desktop - INFO - Flet View found in: D:\Project\Gyro\.venv\lib\site-packages\flet_desktop\app\flet\flet.exe
+2025-12-12 15:10:10,991 - flet - INFO - App session started
+2025-12-12 15:10:11,011 - gui.main_window - INFO - [SUCCESS] 主窗口初始化完成
+2025-12-12 15:10:11,013 - gui.config_panel - INFO - [SUCCESS] 配置面板初始化完成
+2025-12-12 15:10:11,014 - gui.monitor_panel - INFO - [SUCCESS] 监控面板初始化完成
+2025-12-12 15:10:11,018 - gui.analysis_panel - INFO - [SUCCESS] 分析面板初始化完成
+2025-12-12 15:10:11,030 - gui.main_window - INFO - [SUCCESS] 主窗口界面构建完成
+2025-12-12 15:11:32,843 - __main__ - INFO - 成功加载配置文件: D:\Project\Gyro\operator\config\default_config.json
+2025-12-12 15:11:32,844 - __main__ - INFO - 启动激光陀螺仿真平台
+2025-12-12 15:11:41,507 - root - INFO - [SUCCESS] 成功导入系统级仿真器
+2025-12-12 15:11:41,508 - root - INFO - [SUCCESS] 仿真控制器初始化完成
+2025-12-12 15:11:41,512 - flet - INFO - Assets path configured: D:\Project\Gyro\operator\assets
+2025-12-12 15:11:41,518 - flet - INFO - Starting up TCP server on localhost:65306
+2025-12-12 15:11:41,532 - flet - INFO - Flet app has started...
+2025-12-12 15:11:41,541 - flet - INFO - App URL: tcp://localhost:65306
+2025-12-12 15:11:41,542 - flet_desktop - INFO - Starting Flet View app...
+2025-12-12 15:11:41,543 - flet_desktop - INFO - Looking for Flet executable at: D:\Project\Gyro\.venv\lib\site-packages\flet_desktop\app\flet\flet.exe
+2025-12-12 15:11:41,544 - flet_desktop - INFO - Flet View found in: D:\Project\Gyro\.venv\lib\site-packages\flet_desktop\app\flet\flet.exe
+2025-12-12 15:11:42,136 - flet - INFO - App session started
+2025-12-12 15:11:42,155 - gui.main_window - INFO - [SUCCESS] 主窗口初始化完成
+2025-12-12 15:11:42,159 - gui.config_panel - INFO - [SUCCESS] 配置面板初始化完成
+2025-12-12 15:11:42,160 - gui.monitor_panel - INFO - [SUCCESS] 监控面板初始化完成
+2025-12-12 15:11:42,163 - gui.analysis_panel - INFO - [SUCCESS] 分析面板初始化完成
+2025-12-12 15:11:42,186 - gui.main_window - INFO - [SUCCESS] 主窗口界面构建完成
+2025-12-12 15:28:24,535 - __main__ - INFO - 成功加载配置文件: d:\Project\Gyro\operator\config\default_config.json
+2025-12-12 15:28:24,536 - __main__ - INFO - 启动激光陀螺仿真平台
+2025-12-12 15:28:32,856 - root - INFO - [SUCCESS] 成功导入系统级仿真器
+2025-12-12 15:28:32,857 - root - INFO - [SUCCESS] 仿真控制器初始化完成
+2025-12-12 15:28:32,859 - flet - INFO - Assets path configured: D:\Project\Gyro\operator\assets
+2025-12-12 15:28:32,866 - flet - INFO - Starting up TCP server on localhost:54278
+2025-12-12 15:28:32,879 - flet - INFO - Flet app has started...
+2025-12-12 15:28:32,884 - flet - INFO - App URL: tcp://localhost:54278
+2025-12-12 15:28:32,884 - flet_desktop - INFO - Starting Flet View app...
+2025-12-12 15:28:32,885 - flet_desktop - INFO - Looking for Flet executable at: D:\Project\Gyro\.venv\lib\site-packages\flet_desktop\app\flet\flet.exe
+2025-12-12 15:28:32,885 - flet_desktop - INFO - Flet View found in: D:\Project\Gyro\.venv\lib\site-packages\flet_desktop\app\flet\flet.exe
+2025-12-12 15:28:33,293 - flet - INFO - App session started
+2025-12-12 15:28:33,314 - gui.main_window - INFO - [SUCCESS] 主窗口初始化完成
+2025-12-12 15:28:33,316 - gui.config_panel - INFO - [SUCCESS] 配置面板初始化完成
+2025-12-12 15:28:33,319 - gui.monitor_panel - INFO - [SUCCESS] 监控面板初始化完成
+2025-12-12 15:28:33,322 - gui.analysis_panel - INFO - [SUCCESS] 分析面板初始化完成
+2025-12-12 15:28:33,333 - gui.main_window - INFO - [SUCCESS] 主窗口界面构建完成
+2025-12-12 15:28:50,212 - root - INFO - [SUCCESS] 仿真配置已更新
+2025-12-12 15:28:50,218 - gui.config_panel - INFO - [SUCCESS] 配置已应用到仿真控制器
+2025-12-12 15:28:52,628 - gui.monitor_panel - INFO - [INFO] 开始仿真
+2025-12-12 15:28:52,630 - root - WARNING - [WARNING] 仿真已经在运行中，无法初始化
+2025-12-12 15:28:52,630 - root - INFO - [SUCCESS] 仿真已启动
+2025-12-12 15:28:52,640 - gui.main_window - INFO - [INFO] 状态更新: 仿真开始
+2025-12-12 15:28:52,641 - root - ERROR - [ERROR] 仿真执行失败: 'NoneType' object has no attribute 'simulate'
+2025-12-12 15:28:52,647 - gui.main_window - INFO - [INFO] 状态更新: 仿真失败: 'NoneType' object has no attribute 'simulate'
+2025-12-12 15:29:10,021 - __main__ - INFO - 激光陀螺仿真平台已关闭
+2025-12-12 15:29:32,441 - __main__ - INFO - 成功加载配置文件: d:\Project\Gyro\operator\config\default_config.json
+2025-12-12 15:29:32,442 - __main__ - INFO - 启动激光陀螺仿真平台
+2025-12-12 15:29:38,708 - root - INFO - [SUCCESS] 成功导入系统级仿真器
+2025-12-12 15:29:38,709 - root - INFO - [SUCCESS] 仿真控制器初始化完成
+2025-12-12 15:29:38,711 - flet - INFO - Assets path configured: D:\Project\Gyro\operator\assets
+2025-12-12 15:29:38,715 - flet - INFO - Starting up TCP server on localhost:49712
+2025-12-12 15:29:38,726 - flet - INFO - Flet app has started...
+2025-12-12 15:29:38,730 - flet - INFO - App URL: tcp://localhost:49712
+2025-12-12 15:29:38,732 - flet_desktop - INFO - Starting Flet View app...
+2025-12-12 15:29:38,732 - flet_desktop - INFO - Looking for Flet executable at: D:\Project\Gyro\.venv\lib\site-packages\flet_desktop\app\flet\flet.exe
+2025-12-12 15:29:38,733 - flet_desktop - INFO - Flet View found in: D:\Project\Gyro\.venv\lib\site-packages\flet_desktop\app\flet\flet.exe
+2025-12-12 15:29:39,161 - flet - INFO - App session started
+2025-12-12 15:29:39,181 - gui.main_window - INFO - [SUCCESS] 主窗口初始化完成
+2025-12-12 15:29:39,184 - gui.config_panel - INFO - [SUCCESS] 配置面板初始化完成
+2025-12-12 15:29:39,186 - gui.monitor_panel - INFO - [SUCCESS] 监控面板初始化完成
+2025-12-12 15:29:39,188 - gui.analysis_panel - INFO - [SUCCESS] 分析面板初始化完成
+2025-12-12 15:29:39,208 - gui.main_window - INFO - [SUCCESS] 主窗口界面构建完成
+2025-12-12 15:30:08,429 - gui.monitor_panel - INFO - [INFO] 开始仿真
+2025-12-12 15:30:08,432 - root - WARNING - [WARNING] 仿真已经在运行中，无法初始化
+2025-12-12 15:30:08,432 - root - INFO - [SUCCESS] 仿真已启动
+2025-12-12 15:30:08,438 - gui.main_window - INFO - [INFO] 状态更新: 仿真开始
+2025-12-12 15:30:08,439 - root - ERROR - [ERROR] 仿真执行失败: 'NoneType' object has no attribute 'simulate'
+2025-12-12 15:30:08,445 - gui.main_window - INFO - [INFO] 状态更新: 仿真失败: 'NoneType' object has no attribute 'simulate'
+2025-12-12 15:30:13,067 - __main__ - INFO - 激光陀螺仿真平台已关闭
+2025-12-12 15:33:35,614 - __main__ - INFO - 成功加载配置文件: D:\Project\Gyro\operator\config\default_config.json
+2025-12-12 15:33:35,615 - __main__ - INFO - 启动激光陀螺仿真平台
+2025-12-12 15:33:44,397 - root - INFO - [SUCCESS] 成功导入系统级仿真器
+2025-12-12 15:33:44,398 - root - INFO - [SUCCESS] 仿真控制器初始化完成
+2025-12-12 15:33:44,401 - flet - INFO - Assets path configured: D:\Project\Gyro\operator\assets
+2025-12-12 15:33:44,407 - flet - INFO - Starting up TCP server on localhost:49935
+2025-12-12 15:33:44,419 - flet - INFO - Flet app has started...
+2025-12-12 15:33:44,425 - flet - INFO - App URL: tcp://localhost:49935
+2025-12-12 15:33:44,425 - flet_desktop - INFO - Starting Flet View app...
+2025-12-12 15:33:44,426 - flet_desktop - INFO - Looking for Flet executable at: D:\Project\Gyro\.venv\lib\site-packages\flet_desktop\app\flet\flet.exe
+2025-12-12 15:33:44,427 - flet_desktop - INFO - Flet View found in: D:\Project\Gyro\.venv\lib\site-packages\flet_desktop\app\flet\flet.exe
+2025-12-12 15:33:44,823 - flet - INFO - App session started
+2025-12-12 15:33:44,838 - gui.main_window - INFO - [SUCCESS] 主窗口初始化完成
+2025-12-12 15:33:44,840 - gui.config_panel - INFO - [SUCCESS] 配置面板初始化完成
+2025-12-12 15:33:44,841 - gui.monitor_panel - INFO - [SUCCESS] 监控面板初始化完成
+2025-12-12 15:33:44,843 - gui.analysis_panel - INFO - [SUCCESS] 分析面板初始化完成
+2025-12-12 15:33:44,859 - gui.main_window - INFO - [SUCCESS] 主窗口界面构建完成
+2025-12-12 15:49:10,785 - gui.monitor_panel - INFO - [INFO] 开始仿真
+2025-12-12 15:49:10,787 - root - INFO - [SUCCESS] 仿真已启动
+2025-12-12 15:49:10,790 - root - ERROR - [ERROR] 仿真器初始化失败: [Errno 2] No such file or directory: 'config/system_specs.yaml'
+2025-12-12 15:49:10,795 - gui.main_window - INFO - [INFO] 状态更新: 初始化失败: [Errno 2] No such file or directory: 'config/system_specs.yaml'
+2025-12-12 15:49:10,795 - root - ERROR - [ERROR] 仿真初始化失败
+2025-12-12 15:49:10,798 - gui.main_window - INFO - [INFO] 状态更新: 仿真初始化失败
+2025-12-12 15:49:13,450 - __main__ - INFO - 激光陀螺仿真平台已关闭
+2025-12-12 15:53:59,277 - __main__ - INFO - 成功加载配置文件: d:\Project\Gyro\operator\config\default_config.json
+2025-12-12 15:53:59,277 - __main__ - INFO - 启动激光陀螺仿真平台
+2025-12-12 15:54:01,353 - root - INFO - [SUCCESS] 成功导入系统级仿真器
+2025-12-12 15:54:01,353 - root - INFO - [SUCCESS] 仿真控制器初始化完成
+2025-12-12 15:54:01,354 - flet - INFO - Assets path configured: D:\Project\Gyro\operator\assets
+2025-12-12 15:54:01,355 - flet - INFO - Starting up TCP server on localhost:53529
+2025-12-12 15:54:01,359 - flet - INFO - Flet app has started...
+2025-12-12 15:54:01,361 - flet - INFO - App URL: tcp://localhost:53529
+2025-12-12 15:54:01,361 - flet_desktop - INFO - Starting Flet View app...
+2025-12-12 15:54:01,362 - flet_desktop - INFO - Looking for Flet executable at: D:\Project\Gyro\.venv\lib\site-packages\flet_desktop\app\flet\flet.exe
+2025-12-12 15:54:01,362 - flet_desktop - INFO - Flet View found in: D:\Project\Gyro\.venv\lib\site-packages\flet_desktop\app\flet\flet.exe
+2025-12-12 15:54:01,630 - flet - INFO - App session started
+2025-12-12 15:54:01,639 - gui.main_window - INFO - [SUCCESS] 主窗口初始化完成
+2025-12-12 15:54:01,641 - gui.config_panel - INFO - [SUCCESS] 配置面板初始化完成
+2025-12-12 15:54:01,642 - gui.monitor_panel - INFO - [SUCCESS] 监控面板初始化完成
+2025-12-12 15:54:01,643 - gui.analysis_panel - INFO - [SUCCESS] 分析面板初始化完成
+2025-12-12 15:54:01,649 - gui.main_window - INFO - [SUCCESS] 主窗口界面构建完成
+2025-12-12 15:54:05,378 - gui.monitor_panel - INFO - [INFO] 开始仿真
+2025-12-12 15:54:05,380 - root - INFO - [SUCCESS] 仿真已启动
+2025-12-12 15:54:05,390 - gui.main_window - INFO - [INFO] 状态更新: 初始化完成
+2025-12-12 15:54:05,391 - root - INFO - [SUCCESS] 仿真器初始化完成
+2025-12-12 15:54:05,393 - gui.main_window - INFO - [INFO] 状态更新: 仿真开始
+2025-12-12 15:54:05,943 - gui.main_window - INFO - [INFO] 状态更新: 仿真完成
+2025-12-12 15:54:06,102 - gui.analysis_panel - INFO - [SUCCESS] 分析面板数据已更新
+2025-12-12 15:54:06,102 - gui.main_window - INFO - [INFO] 接收到仿真数据，已更新面板
+2025-12-12 15:54:06,106 - root - INFO - [SUCCESS] 仿真执行完成
+2025-12-12 15:54:18,474 - root - INFO - [SUCCESS] 仿真配置已更新
+2025-12-12 15:54:18,478 - gui.config_panel - INFO - [SUCCESS] 配置已应用到仿真控制器
+2025-12-12 15:54:20,829 - gui.config_panel - WARNING - [WARNING] 配置文件不存在
+2025-12-12 15:54:23,529 - gui.config_panel - INFO - [SUCCESS] 配置已保存到文件
+2025-12-12 15:54:25,616 - gui.config_panel - INFO - [SUCCESS] 配置已从文件加载
+2025-12-12 15:54:28,250 - gui.monitor_panel - INFO - [INFO] 开始仿真
+2025-12-12 15:54:28,251 - root - INFO - [SUCCESS] 仿真已启动
+2025-12-12 15:54:28,262 - gui.main_window - INFO - [INFO] 状态更新: 初始化完成
+2025-12-12 15:54:28,262 - root - INFO - [SUCCESS] 仿真器初始化完成
+2025-12-12 15:54:28,266 - gui.main_window - INFO - [INFO] 状态更新: 仿真开始
+2025-12-12 15:54:29,777 - gui.main_window - INFO - [INFO] 状态更新: 仿真完成
+2025-12-12 15:54:31,565 - gui.analysis_panel - INFO - [SUCCESS] 分析面板数据已更新
+2025-12-12 15:54:31,565 - gui.main_window - INFO - [INFO] 接收到仿真数据，已更新面板
+2025-12-12 15:54:31,569 - root - INFO - [SUCCESS] 仿真执行完成
+2025-12-12 15:54:48,493 - gui.analysis_panel - INFO - [INFO] 分析类型已切换为: 时域分析
+2025-12-12 15:54:51,208 - gui.analysis_panel - INFO - [INFO] 分析类型已切换为: 频域分析
+2025-12-12 15:54:54,138 - gui.analysis_panel - INFO - [INFO] 分析类型已切换为: Allan方差分析
+2025-12-12 15:54:57,250 - gui.analysis_panel - INFO - [INFO] 分析类型已切换为: 噪声分布分析
+2025-12-12 15:54:59,807 - gui.analysis_panel - INFO - [INFO] 分析类型已切换为: 性能对比
+2025-12-12 15:55:11,603 - gui.monitor_panel - INFO - [INFO] 停止仿真
+2025-12-12 15:55:11,603 - root - WARNING - [WARNING] 仿真未在运行中
+2025-12-12 15:55:15,591 - __main__ - INFO - 激光陀螺仿真平台已关闭
+2025-12-12 16:05:01,791 - __main__ - INFO - 成功加载配置文件: D:\Project\Gyro\operator\config\default_config.json
+2025-12-12 16:05:01,791 - __main__ - INFO - 启动激光陀螺仿真平台
+2025-12-12 16:05:04,373 - root - INFO - [SUCCESS] 成功导入系统级仿真器
+2025-12-12 16:05:04,373 - root - INFO - [SUCCESS] 仿真控制器初始化完成
+2025-12-12 16:05:04,374 - flet - INFO - Assets path configured: D:\Project\Gyro\operator\assets
+2025-12-12 16:05:04,375 - flet - INFO - Starting up TCP server on localhost:56999
+2025-12-12 16:05:04,380 - flet - INFO - Flet app has started...
+2025-12-12 16:05:04,381 - flet - INFO - App URL: tcp://localhost:56999
+2025-12-12 16:05:04,381 - flet_desktop - INFO - Starting Flet View app...
+2025-12-12 16:05:04,381 - flet_desktop - INFO - Looking for Flet executable at: D:\Project\Gyro\.venv\lib\site-packages\flet_desktop\app\flet\flet.exe
+2025-12-12 16:05:04,381 - flet_desktop - INFO - Flet View found in: D:\Project\Gyro\.venv\lib\site-packages\flet_desktop\app\flet\flet.exe
+2025-12-12 16:05:04,655 - flet - INFO - App session started
+2025-12-12 16:05:04,666 - gui.main_window - INFO - [SUCCESS] 主窗口初始化完成
+2025-12-12 16:05:04,669 - gui.config_panel - INFO - [SUCCESS] 配置面板初始化完成
+2025-12-12 16:05:04,670 - gui.monitor_panel - INFO - [SUCCESS] 监控面板初始化完成
+2025-12-12 16:05:04,671 - gui.analysis_panel - INFO - [SUCCESS] 分析面板初始化完成
+2025-12-12 16:05:04,678 - gui.main_window - INFO - [SUCCESS] 主窗口界面构建完成
+2025-12-12 16:05:17,084 - root - INFO - [SUCCESS] 仿真配置已更新
+2025-12-12 16:05:17,086 - gui.config_panel - INFO - [SUCCESS] 配置已应用到仿真控制器
+2025-12-12 16:05:18,639 - gui.config_panel - INFO - [SUCCESS] 配置已保存到文件
+2025-12-12 16:05:19,989 - gui.config_panel - INFO - [SUCCESS] 配置已从文件加载
+2025-12-12 16:05:30,234 - root - INFO - [SUCCESS] 仿真配置已更新
+2025-12-12 16:05:30,237 - gui.config_panel - INFO - [SUCCESS] 配置已应用到仿真控制器
+2025-12-12 16:05:31,840 - gui.config_panel - INFO - [SUCCESS] 配置已保存到文件
+2025-12-12 16:05:32,878 - gui.config_panel - INFO - [SUCCESS] 配置已从文件加载
+2025-12-12 16:05:37,217 - gui.monitor_panel - INFO - [INFO] 开始仿真
+2025-12-12 16:05:37,219 - root - INFO - [SUCCESS] 仿真已启动
+2025-12-12 16:05:37,231 - gui.main_window - INFO - [INFO] 状态更新: 初始化完成
+2025-12-12 16:05:37,231 - root - INFO - [SUCCESS] 仿真器初始化完成
+2025-12-12 16:05:37,233 - gui.main_window - INFO - [INFO] 状态更新: 仿真开始
+2025-12-12 16:05:37,249 - gui.main_window - INFO - [INFO] 状态更新: 仿真完成
+2025-12-12 16:05:37,253 - root - ERROR - [ERROR] 计算性能指标失败: integer division or modulo by zero
+2025-12-12 16:05:37,257 - gui.analysis_panel - INFO - [SUCCESS] 分析面板数据已更新
+2025-12-12 16:05:37,257 - gui.main_window - INFO - [INFO] 接收到仿真数据，已更新面板
+2025-12-12 16:05:37,263 - root - INFO - [SUCCESS] 仿真执行完成
+2025-12-12 16:07:18,907 - __main__ - INFO - 激光陀螺仿真平台已关闭
+2025-12-12 16:43:59,269 - __main__ - INFO - 成功加载配置文件: D:\Project\Gyro\operator\config\default_config.json
+2025-12-12 16:43:59,269 - __main__ - INFO - 启动激光陀螺仿真平台
+2025-12-12 16:44:01,252 - root - INFO - [SUCCESS] 成功导入系统级仿真器
+2025-12-12 16:44:01,252 - root - INFO - [SUCCESS] 仿真控制器初始化完成
+2025-12-12 16:44:01,253 - __main__ - INFO - 以Web模式启动，访问地址: http://0.0.0.0:8550
+2025-12-12 16:44:01,253 - __main__ - ERROR - 应用运行失败: module 'flet' has no attribute 'MainView'
+Traceback (most recent call last):
+  File "D:\Project\Gyro\operator\main.py", line 170, in main
+    app.run(web_mode=args.web, host=args.host, port=args.port)
+  File "D:\Project\Gyro\operator\main.py", line 129, in run
+    view=ft.MainView.WEB_BROWSER,
+AttributeError: module 'flet' has no attribute 'MainView'. Did you mean: 'GridView'?
+2025-12-12 16:45:47,327 - __main__ - INFO - 成功加载配置文件: D:\Project\Gyro\operator\config\default_config.json
+2025-12-12 16:45:47,327 - __main__ - INFO - 启动激光陀螺仿真平台
+2025-12-12 16:45:49,228 - root - INFO - [SUCCESS] 成功导入系统级仿真器
+2025-12-12 16:45:49,228 - root - INFO - [SUCCESS] 仿真控制器初始化完成
+2025-12-12 16:45:49,228 - __main__ - INFO - 以Web模式启动，访问地址: http://0.0.0.0:8550
+2025-12-12 16:45:49,229 - flet - INFO - Assets path configured: D:\Project\Gyro\operator\assets
+2025-12-12 16:45:49,230 - flet - INFO - Starting up TCP server on localhost:8550
+2025-12-12 16:45:49,233 - flet - INFO - Flet app has started...
+2025-12-12 16:45:49,235 - flet - INFO - App URL: tcp://localhost:8550
+2025-12-12 16:45:49,235 - flet_desktop - INFO - Starting Flet View app...
+2025-12-12 16:45:49,235 - flet_desktop - INFO - Looking for Flet executable at: D:\Project\Gyro\.venv\lib\site-packages\flet_desktop\app\flet\flet.exe
+2025-12-12 16:45:49,236 - flet_desktop - INFO - Flet View found in: D:\Project\Gyro\.venv\lib\site-packages\flet_desktop\app\flet\flet.exe
+2025-12-12 16:45:49,409 - flet - INFO - App session started
+2025-12-12 16:45:49,419 - gui.main_window - INFO - [SUCCESS] 主窗口初始化完成
+2025-12-12 16:45:49,421 - gui.config_panel - INFO - [SUCCESS] 配置面板初始化完成
+2025-12-12 16:45:49,422 - gui.monitor_panel - INFO - [SUCCESS] 监控面板初始化完成
+2025-12-12 16:45:49,423 - gui.analysis_panel - INFO - [SUCCESS] 分析面板初始化完成
+2025-12-12 16:45:49,429 - gui.main_window - INFO - [SUCCESS] 主窗口界面构建完成
+2025-12-12 16:46:52,641 - root - INFO - [SUCCESS] 仿真配置已更新
+2025-12-12 16:46:52,644 - gui.config_panel - INFO - [SUCCESS] 配置已应用到仿真控制器
+2025-12-12 16:46:55,673 - gui.monitor_panel - INFO - [INFO] 开始仿真
+2025-12-12 16:46:55,675 - root - INFO - [SUCCESS] 仿真已启动
+2025-12-12 16:46:55,678 - root - ERROR - [ERROR] 仿真器初始化失败: [Errno 2] No such file or directory: 'config/system_specs.yaml'
+2025-12-12 16:46:55,681 - gui.main_window - INFO - [INFO] 状态更新: 初始化失败: [Errno 2] No such file or directory: 'config/system_specs.yaml'
+2025-12-12 16:46:55,681 - root - ERROR - [ERROR] 仿真初始化失败
+2025-12-12 16:46:55,683 - gui.main_window - INFO - [INFO] 状态更新: 仿真初始化失败
+2025-12-12 16:47:00,148 - __main__ - INFO - 激光陀螺仿真平台已关闭
+2025-12-12 16:52:23,455 - __main__ - INFO - 成功加载配置文件: D:\Project\Gyro\operator\config\default_config.json
+2025-12-12 16:52:23,455 - __main__ - INFO - 启动激光陀螺仿真平台
+2025-12-12 16:52:25,532 - root - INFO - [SUCCESS] 成功导入系统级仿真器
+2025-12-12 16:52:25,532 - root - INFO - [SUCCESS] 仿真控制器初始化完成
+2025-12-12 16:52:25,532 - __main__ - INFO - 以Web模式启动，访问地址: http://0.0.0.0:8550
+2025-12-12 16:52:25,533 - flet - INFO - Assets path configured: D:\Project\Gyro\operator\assets
+2025-12-12 16:52:25,534 - flet - INFO - Starting up TCP server on localhost:8550
+2025-12-12 16:52:25,538 - flet - INFO - Flet app has started...
+2025-12-12 16:52:25,540 - flet - INFO - App URL: tcp://localhost:8550
+2025-12-12 16:52:25,540 - flet_desktop - INFO - Starting Flet View app...
+2025-12-12 16:52:25,540 - flet_desktop - INFO - Looking for Flet executable at: D:\Project\Gyro\.venv\lib\site-packages\flet_desktop\app\flet\flet.exe
+2025-12-12 16:52:25,540 - flet_desktop - INFO - Flet View found in: D:\Project\Gyro\.venv\lib\site-packages\flet_desktop\app\flet\flet.exe
+2025-12-12 16:52:25,719 - flet - INFO - App session started
+2025-12-12 16:52:25,731 - gui.main_window - INFO - [SUCCESS] 主窗口初始化完成
+2025-12-12 16:52:25,733 - gui.config_panel - INFO - [SUCCESS] 配置面板初始化完成
+2025-12-12 16:52:25,734 - gui.monitor_panel - INFO - [SUCCESS] 监控面板初始化完成
+2025-12-12 16:52:25,735 - gui.analysis_panel - INFO - [SUCCESS] 分析面板初始化完成
+2025-12-12 16:52:25,741 - gui.main_window - INFO - [SUCCESS] 主窗口界面构建完成
+2025-12-12 16:53:40,272 - __main__ - INFO - 激光陀螺仿真平台已关闭
+2025-12-12 17:17:20,341 - __main__ - INFO - 成功加载配置文件: d:\Project\Gyro\operator\config\default_config.json
+2025-12-12 17:17:20,341 - __main__ - INFO - 启动激光陀螺仿真平台
+2025-12-12 17:17:22,394 - root - INFO - [SUCCESS] 成功导入系统级仿真器
+2025-12-12 17:17:22,395 - root - INFO - [SUCCESS] 仿真控制器初始化完成
+2025-12-12 17:17:22,395 - __main__ - INFO - 以本地模式启动
+2025-12-12 17:17:22,396 - flet - INFO - Assets path configured: D:\Project\Gyro\operator\assets
+2025-12-12 17:17:22,397 - flet - INFO - Starting up TCP server on localhost:49179
+2025-12-12 17:17:22,401 - flet - INFO - Flet app has started...
+2025-12-12 17:17:22,403 - flet - INFO - App URL: tcp://localhost:49179
+2025-12-12 17:17:22,403 - flet_desktop - INFO - Starting Flet View app...
+2025-12-12 17:17:22,403 - flet_desktop - INFO - Looking for Flet executable at: D:\Project\Gyro\.venv\lib\site-packages\flet_desktop\app\flet\flet.exe
+2025-12-12 17:17:22,403 - flet_desktop - INFO - Flet View found in: D:\Project\Gyro\.venv\lib\site-packages\flet_desktop\app\flet\flet.exe
+2025-12-12 17:17:22,677 - flet - INFO - App session started
+2025-12-12 17:17:22,698 - gui.main_window - INFO - [SUCCESS] 主窗口初始化完成
+2025-12-12 17:17:22,701 - gui.config_panel - INFO - [SUCCESS] 配置面板初始化完成
+2025-12-12 17:17:22,702 - gui.monitor_panel - INFO - [SUCCESS] 监控面板初始化完成
+2025-12-12 17:17:22,703 - gui.analysis_panel - INFO - [SUCCESS] 分析面板初始化完成
+2025-12-12 17:17:22,711 - gui.main_window - INFO - [SUCCESS] 主窗口界面构建完成
+2025-12-12 17:17:39,999 - __main__ - INFO - 激光陀螺仿真平台已关闭
+2025-12-12 17:17:53,065 - __main__ - INFO - 成功加载配置文件: d:\Project\Gyro\operator\config\default_config.json
+2025-12-12 17:17:53,066 - __main__ - INFO - 启动激光陀螺仿真平台
+2025-12-12 17:17:55,150 - root - INFO - [SUCCESS] 成功导入系统级仿真器
+2025-12-12 17:17:55,150 - root - INFO - [SUCCESS] 仿真控制器初始化完成
+2025-12-12 17:17:55,150 - __main__ - INFO - 以本地模式启动
+2025-12-12 17:17:55,151 - flet - INFO - Assets path configured: D:\Project\Gyro\operator\assets
+2025-12-12 17:17:55,153 - flet - INFO - Starting up TCP server on localhost:49265
+2025-12-12 17:17:55,156 - flet - INFO - Flet app has started...
+2025-12-12 17:17:55,158 - flet - INFO - App URL: tcp://localhost:49265
+2025-12-12 17:17:55,158 - flet_desktop - INFO - Starting Flet View app...
+2025-12-12 17:17:55,159 - flet_desktop - INFO - Looking for Flet executable at: D:\Project\Gyro\.venv\lib\site-packages\flet_desktop\app\flet\flet.exe
+2025-12-12 17:17:55,159 - flet_desktop - INFO - Flet View found in: D:\Project\Gyro\.venv\lib\site-packages\flet_desktop\app\flet\flet.exe
+2025-12-12 17:17:55,328 - flet - INFO - App session started
+2025-12-12 17:17:55,335 - gui.main_window - INFO - [SUCCESS] 主窗口初始化完成
+2025-12-12 17:17:55,337 - gui.config_panel - INFO - [SUCCESS] 配置面板初始化完成
+2025-12-12 17:17:55,338 - gui.monitor_panel - INFO - [SUCCESS] 监控面板初始化完成
+2025-12-12 17:17:55,339 - gui.analysis_panel - INFO - [SUCCESS] 分析面板初始化完成
+2025-12-12 17:17:55,345 - gui.main_window - INFO - [SUCCESS] 主窗口界面构建完成
+2025-12-12 17:18:00,222 - __main__ - INFO - 激光陀螺仿真平台已关闭
+2025-12-12 17:23:05,714 - __main__ - INFO - 成功加载配置文件: d:\Project\Gyro\operator\config\default_config.json
+2025-12-12 17:23:05,714 - __main__ - INFO - 启动激光陀螺仿真平台
+2025-12-12 17:23:07,863 - root - INFO - [SUCCESS] 成功导入系统级仿真器
+2025-12-12 17:23:07,863 - root - INFO - [SUCCESS] 仿真控制器初始化完成
+2025-12-12 17:23:07,863 - __main__ - INFO - 以本地模式启动
+2025-12-12 17:23:07,864 - flet - INFO - Assets path configured: D:\Project\Gyro\operator\assets
+2025-12-12 17:23:07,866 - flet - INFO - Starting up TCP server on localhost:64176
+2025-12-12 17:23:07,870 - flet - INFO - Flet app has started...
+2025-12-12 17:23:07,872 - flet - INFO - App URL: tcp://localhost:64176
+2025-12-12 17:23:07,872 - flet_desktop - INFO - Starting Flet View app...
+2025-12-12 17:23:07,872 - flet_desktop - INFO - Looking for Flet executable at: D:\Project\Gyro\.venv\lib\site-packages\flet_desktop\app\flet\flet.exe
+2025-12-12 17:23:07,872 - flet_desktop - INFO - Flet View found in: D:\Project\Gyro\.venv\lib\site-packages\flet_desktop\app\flet\flet.exe
+2025-12-12 17:23:08,029 - flet - INFO - App session started
+2025-12-12 17:23:08,035 - gui.main_window - INFO - [SUCCESS] 主窗口初始化完成
+2025-12-12 17:23:08,038 - gui.config_panel - INFO - [SUCCESS] 配置面板初始化完成
+2025-12-12 17:23:08,039 - gui.monitor_panel - INFO - [SUCCESS] 监控面板初始化完成
+2025-12-12 17:23:08,039 - gui.analysis_panel - INFO - [SUCCESS] 分析面板初始化完成
+2025-12-12 17:23:08,043 - gui.main_window - INFO - [SUCCESS] 主窗口界面构建完成
+2025-12-12 17:23:14,333 - __main__ - INFO - 激光陀螺仿真平台已关闭
+2025-12-12 17:25:29,318 - __main__ - INFO - 成功加载配置文件: d:\Project\Gyro\operator\config\default_config.json
+2025-12-12 17:25:29,319 - __main__ - INFO - 启动激光陀螺仿真平台
+2025-12-12 17:25:31,377 - root - INFO - [SUCCESS] 成功导入系统级仿真器
+2025-12-12 17:25:31,377 - root - INFO - [SUCCESS] 仿真控制器初始化完成
+2025-12-12 17:25:31,377 - __main__ - INFO - 以本地模式启动
+2025-12-12 17:25:31,377 - __main__ - ERROR - 应用运行失败: app() got an unexpected keyword argument 'window_width'
+Traceback (most recent call last):
+  File "d:\Project\Gyro\operator\main.py", line 173, in main
+    app.run(web_mode=args.web, host=args.host, port=args.port)
+  File "d:\Project\Gyro\operator\main.py", line 136, in run
+    ft.app(
+TypeError: app() got an unexpected keyword argument 'window_width'
+2025-12-12 17:28:46,717 - __main__ - INFO - 成功加载配置文件: D:\Project\Gyro\operator\config\default_config.json
+2025-12-12 17:28:46,717 - __main__ - INFO - 启动激光陀螺仿真平台
+2025-12-12 17:28:49,145 - root - INFO - [SUCCESS] 成功导入系统级仿真器
+2025-12-12 17:28:49,145 - root - INFO - [SUCCESS] 仿真控制器初始化完成
+2025-12-12 17:28:49,145 - __main__ - INFO - 以本地模式启动
+2025-12-12 17:28:49,146 - flet - INFO - Assets path configured: D:\Project\Gyro\operator\assets
+2025-12-12 17:28:49,148 - flet - INFO - Starting up TCP server on localhost:52196
+2025-12-12 17:28:49,153 - flet - INFO - Flet app has started...
+2025-12-12 17:28:49,156 - flet - INFO - App URL: tcp://localhost:52196
+2025-12-12 17:28:49,156 - flet_desktop - INFO - Starting Flet View app...
+2025-12-12 17:28:49,156 - flet_desktop - INFO - Looking for Flet executable at: D:\Project\Gyro\.venv\lib\site-packages\flet_desktop\app\flet\flet.exe
+2025-12-12 17:28:49,156 - flet_desktop - INFO - Flet View found in: D:\Project\Gyro\.venv\lib\site-packages\flet_desktop\app\flet\flet.exe
+2025-12-12 17:28:49,336 - flet - INFO - App session started
+2025-12-12 17:28:49,343 - gui.main_window - INFO - [SUCCESS] 主窗口初始化完成
+2025-12-12 17:28:49,346 - gui.config_panel - INFO - [SUCCESS] 配置面板初始化完成
+2025-12-12 17:28:49,347 - gui.monitor_panel - INFO - [SUCCESS] 监控面板初始化完成
+2025-12-12 17:28:49,348 - gui.analysis_panel - INFO - [SUCCESS] 分析面板初始化完成
+2025-12-12 17:28:49,355 - gui.main_window - INFO - [SUCCESS] 主窗口界面构建完成
+2025-12-12 17:28:56,996 - __main__ - INFO - 激光陀螺仿真平台已关闭
+2025-12-12 17:30:20,394 - __main__ - INFO - 成功加载配置文件: D:\Project\Gyro\operator\config\default_config.json
+2025-12-12 17:30:20,394 - __main__ - INFO - 启动激光陀螺仿真平台
+2025-12-12 17:30:22,488 - root - INFO - [SUCCESS] 成功导入系统级仿真器
+2025-12-12 17:30:22,488 - root - INFO - [SUCCESS] 仿真控制器初始化完成
+2025-12-12 17:30:22,488 - __main__ - INFO - 以本地模式启动
+2025-12-12 17:30:22,489 - flet - INFO - Assets path configured: D:\Project\Gyro\operator\assets
+2025-12-12 17:30:22,490 - flet - INFO - Starting up TCP server on localhost:52289
+2025-12-12 17:30:22,494 - flet - INFO - Flet app has started...
+2025-12-12 17:30:22,497 - flet - INFO - App URL: tcp://localhost:52289
+2025-12-12 17:30:22,497 - flet_desktop - INFO - Starting Flet View app...
+2025-12-12 17:30:22,497 - flet_desktop - INFO - Looking for Flet executable at: D:\Project\Gyro\.venv\lib\site-packages\flet_desktop\app\flet\flet.exe
+2025-12-12 17:30:22,497 - flet_desktop - INFO - Flet View found in: D:\Project\Gyro\.venv\lib\site-packages\flet_desktop\app\flet\flet.exe
+2025-12-12 17:30:22,669 - flet - INFO - App session started
+2025-12-12 17:30:22,677 - gui.main_window - INFO - [SUCCESS] 主窗口初始化完成
+2025-12-12 17:30:22,679 - gui.config_panel - INFO - [SUCCESS] 配置面板初始化完成
+2025-12-12 17:30:22,680 - gui.monitor_panel - INFO - [SUCCESS] 监控面板初始化完成
+2025-12-12 17:30:22,682 - gui.analysis_panel - INFO - [SUCCESS] 分析面板初始化完成
+2025-12-12 17:30:22,688 - gui.main_window - INFO - [SUCCESS] 主窗口界面构建完成
+2025-12-12 17:30:59,375 - __main__ - INFO - 成功加载配置文件: D:\Project\Gyro\operator\config\default_config.json
+2025-12-12 17:30:59,375 - __main__ - INFO - 启动激光陀螺仿真平台
+2025-12-12 17:31:01,446 - root - INFO - [SUCCESS] 成功导入系统级仿真器
+2025-12-12 17:31:01,446 - root - INFO - [SUCCESS] 仿真控制器初始化完成
+2025-12-12 17:31:01,446 - __main__ - INFO - 以Web模式启动，访问地址: http://0.0.0.0:8550
+2025-12-12 17:31:01,447 - flet - INFO - Assets path configured: D:\Project\Gyro\operator\assets
+2025-12-12 17:31:01,448 - flet - INFO - Starting up TCP server on localhost:8550
+2025-12-12 17:31:01,452 - flet - INFO - Flet app has started...
+2025-12-12 17:31:01,454 - flet - INFO - App URL: tcp://localhost:8550
+2025-12-12 17:31:01,454 - flet_desktop - INFO - Starting Flet View app...
+2025-12-12 17:31:01,454 - flet_desktop - INFO - Looking for Flet executable at: D:\Project\Gyro\.venv\lib\site-packages\flet_desktop\app\flet\flet.exe
+2025-12-12 17:31:01,454 - flet_desktop - INFO - Flet View found in: D:\Project\Gyro\.venv\lib\site-packages\flet_desktop\app\flet\flet.exe
+2025-12-12 17:31:01,652 - flet - INFO - App session started
+2025-12-12 17:31:01,657 - gui.main_window - INFO - [SUCCESS] 主窗口初始化完成
+2025-12-12 17:31:01,660 - gui.config_panel - INFO - [SUCCESS] 配置面板初始化完成
+2025-12-12 17:31:01,661 - gui.monitor_panel - INFO - [SUCCESS] 监控面板初始化完成
+2025-12-12 17:31:01,662 - gui.analysis_panel - INFO - [SUCCESS] 分析面板初始化完成
+2025-12-12 17:31:01,668 - gui.main_window - INFO - [SUCCESS] 主窗口界面构建完成
+2025-12-12 17:34:18,445 - __main__ - INFO - 激光陀螺仿真平台已关闭
+2025-12-12 17:34:45,584 - __main__ - INFO - 成功加载配置文件: D:\Project\Gyro\operator\config\default_config.json
+2025-12-12 17:34:45,584 - __main__ - INFO - 启动激光陀螺仿真平台
+2025-12-12 17:34:47,625 - root - INFO - [SUCCESS] 成功导入系统级仿真器
+2025-12-12 17:34:47,626 - root - INFO - [SUCCESS] 仿真控制器初始化完成
+2025-12-12 17:34:47,626 - __main__ - INFO - 以本地模式启动
+2025-12-12 17:34:47,627 - flet - INFO - Assets path configured: D:\Project\Gyro\operator\assets
+2025-12-12 17:34:47,628 - flet - INFO - Starting up TCP server on localhost:52559
+2025-12-12 17:34:47,631 - flet - INFO - Flet app has started...
+2025-12-12 17:34:47,633 - flet - INFO - App URL: tcp://localhost:52559
+2025-12-12 17:34:47,633 - flet_desktop - INFO - Starting Flet View app...
+2025-12-12 17:34:47,633 - flet_desktop - INFO - Looking for Flet executable at: D:\Project\Gyro\.venv\lib\site-packages\flet_desktop\app\flet\flet.exe
+2025-12-12 17:34:47,633 - flet_desktop - INFO - Flet View found in: D:\Project\Gyro\.venv\lib\site-packages\flet_desktop\app\flet\flet.exe
+2025-12-12 17:34:47,793 - flet - INFO - App session started
+2025-12-12 17:34:47,800 - gui.main_window - INFO - [SUCCESS] 主窗口初始化完成
+2025-12-12 17:34:47,802 - gui.config_panel - INFO - [SUCCESS] 配置面板初始化完成
+2025-12-12 17:34:47,803 - gui.monitor_panel - INFO - [SUCCESS] 监控面板初始化完成
+2025-12-12 17:34:47,804 - gui.analysis_panel - INFO - [SUCCESS] 分析面板初始化完成
+2025-12-12 17:34:47,811 - gui.main_window - INFO - [SUCCESS] 主窗口界面构建完成
+2025-12-12 17:35:14,690 - root - INFO - [SUCCESS] 仿真配置已更新
+2025-12-12 17:35:14,693 - gui.config_panel - INFO - [SUCCESS] 配置已应用到仿真控制器
+2025-12-12 17:35:17,986 - gui.monitor_panel - INFO - [INFO] 开始仿真
+2025-12-12 17:35:17,987 - root - INFO - [SUCCESS] 仿真已启动
+2025-12-12 17:35:17,994 - gui.main_window - INFO - [INFO] 状态更新: 初始化完成
+2025-12-12 17:35:17,994 - root - INFO - [SUCCESS] 仿真器初始化完成
+2025-12-12 17:35:17,998 - gui.main_window - INFO - [INFO] 状态更新: 仿真开始
+2025-12-12 17:35:18,210 - gui.main_window - INFO - [INFO] 状态更新: 仿真完成
+2025-12-12 17:35:18,432 - gui.analysis_panel - INFO - [SUCCESS] 分析面板数据已更新
+2025-12-12 17:35:18,432 - gui.main_window - INFO - [INFO] 接收到仿真数据，已更新面板
+2025-12-12 17:35:18,437 - root - INFO - [SUCCESS] 仿真执行完成
+2025-12-12 17:35:23,673 - root - INFO - [SUCCESS] 仿真数据已保存到: D:\Project\Gyro\results\gyro_data_20251212_173523.npz
+2025-12-12 17:35:23,675 - gui.analysis_panel - INFO - [SUCCESS] 数据已导出到: D:\Project\Gyro\results\gyro_data_20251212_173523.npz
+2025-12-12 17:36:00,772 - __main__ - INFO - 激光陀螺仿真平台已关闭
+2025-12-12 17:39:01,318 - __main__ - INFO - 成功加载配置文件: D:\Project\Gyro\operator\config\default_config.json
+2025-12-12 17:39:01,319 - __main__ - INFO - 启动激光陀螺仿真平台
+2025-12-12 17:39:03,379 - root - INFO - [SUCCESS] 成功导入系统级仿真器
+2025-12-12 17:39:03,380 - root - INFO - [SUCCESS] 仿真控制器初始化完成
+2025-12-12 17:39:03,380 - __main__ - INFO - 以本地模式启动
+2025-12-12 17:39:03,381 - flet - INFO - Assets path configured: D:\Project\Gyro\operator\assets
+2025-12-12 17:39:03,382 - flet - INFO - Starting up TCP server on localhost:58918
+2025-12-12 17:39:03,385 - flet - INFO - Flet app has started...
+2025-12-12 17:39:03,387 - flet - INFO - App URL: tcp://localhost:58918
+2025-12-12 17:39:03,388 - flet_desktop - INFO - Starting Flet View app...
+2025-12-12 17:39:03,388 - flet_desktop - INFO - Looking for Flet executable at: D:\Project\Gyro\.venv\lib\site-packages\flet_desktop\app\flet\flet.exe
+2025-12-12 17:39:03,388 - flet_desktop - INFO - Flet View found in: D:\Project\Gyro\.venv\lib\site-packages\flet_desktop\app\flet\flet.exe
+2025-12-12 17:39:03,536 - flet - INFO - App session started
+2025-12-12 17:39:03,544 - gui.main_window - INFO - [SUCCESS] 主窗口初始化完成
+2025-12-12 17:39:03,545 - gui.config_panel - INFO - [SUCCESS] 配置面板初始化完成
+2025-12-12 17:39:03,545 - gui.monitor_panel - INFO - [SUCCESS] 监控面板初始化完成
+2025-12-12 17:39:03,546 - gui.analysis_panel - INFO - [SUCCESS] 分析面板初始化完成
+2025-12-12 17:39:11,268 - __main__ - INFO - 激光陀螺仿真平台已关闭
+2025-12-12 17:39:22,319 - __main__ - INFO - 成功加载配置文件: D:\Project\Gyro\operator\config\default_config.json
+2025-12-12 17:39:22,319 - __main__ - INFO - 启动激光陀螺仿真平台
+2025-12-12 17:39:24,323 - root - INFO - [SUCCESS] 成功导入系统级仿真器
+2025-12-12 17:39:24,323 - root - INFO - [SUCCESS] 仿真控制器初始化完成
+2025-12-12 17:39:24,323 - __main__ - INFO - 以本地模式启动
+2025-12-12 17:39:24,324 - flet - INFO - Assets path configured: D:\Project\Gyro\operator\assets
+2025-12-12 17:39:24,325 - flet - INFO - Starting up TCP server on localhost:58947
+2025-12-12 17:39:24,329 - flet - INFO - Flet app has started...
+2025-12-12 17:39:24,331 - flet - INFO - App URL: tcp://localhost:58947
+2025-12-12 17:39:24,331 - flet_desktop - INFO - Starting Flet View app...
+2025-12-12 17:39:24,331 - flet_desktop - INFO - Looking for Flet executable at: D:\Project\Gyro\.venv\lib\site-packages\flet_desktop\app\flet\flet.exe
+2025-12-12 17:39:24,331 - flet_desktop - INFO - Flet View found in: D:\Project\Gyro\.venv\lib\site-packages\flet_desktop\app\flet\flet.exe
+2025-12-12 17:39:24,486 - flet - INFO - App session started
+2025-12-12 17:39:24,494 - gui.main_window - INFO - [SUCCESS] 主窗口初始化完成
+2025-12-12 17:39:24,496 - gui.config_panel - INFO - [SUCCESS] 配置面板初始化完成
+2025-12-12 17:39:24,496 - gui.monitor_panel - INFO - [SUCCESS] 监控面板初始化完成
+2025-12-12 17:39:24,497 - gui.analysis_panel - INFO - [SUCCESS] 分析面板初始化完成
+2025-12-12 17:39:24,503 - gui.replay_panel - INFO - [SUCCESS] 回放面板初始化完成
+2025-12-12 17:39:33,906 - __main__ - INFO - 激光陀螺仿真平台已关闭
+2025-12-12 17:39:56,968 - __main__ - INFO - 成功加载配置文件: D:\Project\Gyro\operator\config\default_config.json
+2025-12-12 17:39:56,969 - __main__ - INFO - 启动激光陀螺仿真平台
+2025-12-12 17:39:58,928 - root - INFO - [SUCCESS] 成功导入系统级仿真器
+2025-12-12 17:39:58,929 - root - INFO - [SUCCESS] 仿真控制器初始化完成
+2025-12-12 17:39:58,929 - __main__ - INFO - 以本地模式启动
+2025-12-12 17:39:58,930 - flet - INFO - Assets path configured: D:\Project\Gyro\operator\assets
+2025-12-12 17:39:58,931 - flet - INFO - Starting up TCP server on localhost:58998
+2025-12-12 17:39:58,934 - flet - INFO - Flet app has started...
+2025-12-12 17:39:58,937 - flet - INFO - App URL: tcp://localhost:58998
+2025-12-12 17:39:58,937 - flet_desktop - INFO - Starting Flet View app...
+2025-12-12 17:39:58,937 - flet_desktop - INFO - Looking for Flet executable at: D:\Project\Gyro\.venv\lib\site-packages\flet_desktop\app\flet\flet.exe
+2025-12-12 17:39:58,937 - flet_desktop - INFO - Flet View found in: D:\Project\Gyro\.venv\lib\site-packages\flet_desktop\app\flet\flet.exe
+2025-12-12 17:39:59,096 - flet - INFO - App session started
+2025-12-12 17:39:59,105 - gui.main_window - INFO - [SUCCESS] 主窗口初始化完成
+2025-12-12 17:39:59,108 - gui.config_panel - INFO - [SUCCESS] 配置面板初始化完成
+2025-12-12 17:39:59,109 - gui.monitor_panel - INFO - [SUCCESS] 监控面板初始化完成
+2025-12-12 17:39:59,110 - gui.analysis_panel - INFO - [SUCCESS] 分析面板初始化完成
+2025-12-12 17:39:59,115 - gui.replay_panel - INFO - [SUCCESS] 回放面板初始化完成
+2025-12-12 17:40:01,346 - __main__ - INFO - 激光陀螺仿真平台已关闭
+2025-12-12 17:40:23,267 - __main__ - INFO - 成功加载配置文件: D:\Project\Gyro\operator\config\default_config.json
+2025-12-12 17:40:23,267 - __main__ - INFO - 启动激光陀螺仿真平台
+2025-12-12 17:40:25,415 - root - INFO - [SUCCESS] 成功导入系统级仿真器
+2025-12-12 17:40:25,415 - root - INFO - [SUCCESS] 仿真控制器初始化完成
+2025-12-12 17:40:25,415 - __main__ - INFO - 以本地模式启动
+2025-12-12 17:40:25,416 - flet - INFO - Assets path configured: D:\Project\Gyro\operator\assets
+2025-12-12 17:40:25,417 - flet - INFO - Starting up TCP server on localhost:59024
+2025-12-12 17:40:25,420 - flet - INFO - Flet app has started...
+2025-12-12 17:40:25,422 - flet - INFO - App URL: tcp://localhost:59024
+2025-12-12 17:40:25,423 - flet_desktop - INFO - Starting Flet View app...
+2025-12-12 17:40:25,423 - flet_desktop - INFO - Looking for Flet executable at: D:\Project\Gyro\.venv\lib\site-packages\flet_desktop\app\flet\flet.exe
+2025-12-12 17:40:25,423 - flet_desktop - INFO - Flet View found in: D:\Project\Gyro\.venv\lib\site-packages\flet_desktop\app\flet\flet.exe
+2025-12-12 17:40:25,573 - flet - INFO - App session started
+2025-12-12 17:40:25,578 - gui.main_window - INFO - [SUCCESS] 主窗口初始化完成
+2025-12-12 17:40:25,579 - gui.config_panel - INFO - [SUCCESS] 配置面板初始化完成
+2025-12-12 17:40:25,579 - gui.monitor_panel - INFO - [SUCCESS] 监控面板初始化完成
+2025-12-12 17:40:25,580 - gui.analysis_panel - INFO - [SUCCESS] 分析面板初始化完成
+2025-12-12 17:40:25,583 - gui.replay_panel - INFO - [SUCCESS] 回放面板初始化完成
+2025-12-12 17:40:30,825 - __main__ - INFO - 激光陀螺仿真平台已关闭
+2025-12-12 17:41:06,112 - __main__ - INFO - 成功加载配置文件: D:\Project\Gyro\operator\config\default_config.json
+2025-12-12 17:41:06,113 - __main__ - INFO - 启动激光陀螺仿真平台
+2025-12-12 17:41:08,413 - root - INFO - [SUCCESS] 成功导入系统级仿真器
+2025-12-12 17:41:08,414 - root - INFO - [SUCCESS] 仿真控制器初始化完成
+2025-12-12 17:41:08,414 - __main__ - INFO - 以本地模式启动
+2025-12-12 17:41:08,415 - flet - INFO - Assets path configured: D:\Project\Gyro\operator\assets
+2025-12-12 17:41:08,417 - flet - INFO - Starting up TCP server on localhost:49701
+2025-12-12 17:41:08,423 - flet - INFO - Flet app has started...
+2025-12-12 17:41:08,428 - flet - INFO - App URL: tcp://localhost:49701
+2025-12-12 17:41:08,429 - flet_desktop - INFO - Starting Flet View app...
+2025-12-12 17:41:08,429 - flet_desktop - INFO - Looking for Flet executable at: D:\Project\Gyro\.venv\lib\site-packages\flet_desktop\app\flet\flet.exe
+2025-12-12 17:41:08,429 - flet_desktop - INFO - Flet View found in: D:\Project\Gyro\.venv\lib\site-packages\flet_desktop\app\flet\flet.exe
+2025-12-12 17:41:08,596 - flet - INFO - App session started
+2025-12-12 17:41:08,603 - gui.main_window - INFO - [SUCCESS] 主窗口初始化完成
+2025-12-12 17:41:08,604 - gui.config_panel - INFO - [SUCCESS] 配置面板初始化完成
+2025-12-12 17:41:08,604 - gui.monitor_panel - INFO - [SUCCESS] 监控面板初始化完成
+2025-12-12 17:41:08,605 - gui.analysis_panel - INFO - [SUCCESS] 分析面板初始化完成
+2025-12-12 17:41:08,609 - gui.replay_panel - INFO - [SUCCESS] 回放面板初始化完成
+2025-12-12 17:41:18,400 - __main__ - INFO - 激光陀螺仿真平台已关闭
+2025-12-12 17:41:37,407 - __main__ - INFO - 成功加载配置文件: D:\Project\Gyro\operator\config\default_config.json
+2025-12-12 17:41:37,408 - __main__ - INFO - 启动激光陀螺仿真平台
+2025-12-12 17:41:39,413 - root - INFO - [SUCCESS] 成功导入系统级仿真器
+2025-12-12 17:41:39,413 - root - INFO - [SUCCESS] 仿真控制器初始化完成
+2025-12-12 17:41:39,413 - __main__ - INFO - 以本地模式启动
+2025-12-12 17:41:39,414 - flet - INFO - Assets path configured: D:\Project\Gyro\operator\assets
+2025-12-12 17:41:39,415 - flet - INFO - Starting up TCP server on localhost:49742
+2025-12-12 17:41:39,419 - flet - INFO - Flet app has started...
+2025-12-12 17:41:39,420 - flet - INFO - App URL: tcp://localhost:49742
+2025-12-12 17:41:39,421 - flet_desktop - INFO - Starting Flet View app...
+2025-12-12 17:41:39,421 - flet_desktop - INFO - Looking for Flet executable at: D:\Project\Gyro\.venv\lib\site-packages\flet_desktop\app\flet\flet.exe
+2025-12-12 17:41:39,421 - flet_desktop - INFO - Flet View found in: D:\Project\Gyro\.venv\lib\site-packages\flet_desktop\app\flet\flet.exe
+2025-12-12 17:41:39,568 - flet - INFO - App session started
+2025-12-12 17:41:39,573 - gui.main_window - INFO - [SUCCESS] 主窗口初始化完成
+2025-12-12 17:41:39,575 - gui.config_panel - INFO - [SUCCESS] 配置面板初始化完成
+2025-12-12 17:41:39,575 - gui.monitor_panel - INFO - [SUCCESS] 监控面板初始化完成
+2025-12-12 17:41:39,577 - gui.analysis_panel - INFO - [SUCCESS] 分析面板初始化完成
+2025-12-12 17:41:39,582 - gui.replay_panel - INFO - [SUCCESS] 回放面板初始化完成
+2025-12-12 17:41:39,590 - gui.main_window - INFO - [SUCCESS] 主窗口界面构建完成
+2025-12-12 17:41:58,652 - __main__ - INFO - 激光陀螺仿真平台已关闭
+2025-12-12 17:43:54,728 - __main__ - INFO - 成功加载配置文件: D:\Project\Gyro\operator\config\default_config.json
+2025-12-12 17:43:54,728 - __main__ - INFO - 启动激光陀螺仿真平台
+2025-12-12 17:43:56,968 - root - INFO - [SUCCESS] 成功导入系统级仿真器
+2025-12-12 17:43:56,969 - root - INFO - [SUCCESS] 仿真控制器初始化完成
+2025-12-12 17:43:56,969 - __main__ - INFO - 以本地模式启动
+2025-12-12 17:43:56,970 - flet - INFO - Assets path configured: D:\Project\Gyro\operator\assets
+2025-12-12 17:43:56,971 - flet - INFO - Starting up TCP server on localhost:49859
+2025-12-12 17:43:56,975 - flet - INFO - Flet app has started...
+2025-12-12 17:43:56,976 - flet - INFO - App URL: tcp://localhost:49859
+2025-12-12 17:43:56,976 - flet_desktop - INFO - Starting Flet View app...
+2025-12-12 17:43:56,977 - flet_desktop - INFO - Looking for Flet executable at: D:\Project\Gyro\.venv\lib\site-packages\flet_desktop\app\flet\flet.exe
+2025-12-12 17:43:56,977 - flet_desktop - INFO - Flet View found in: D:\Project\Gyro\.venv\lib\site-packages\flet_desktop\app\flet\flet.exe
+2025-12-12 17:43:57,153 - flet - INFO - App session started
+2025-12-12 17:43:57,159 - gui.main_window - INFO - [SUCCESS] 主窗口初始化完成
+2025-12-12 17:43:57,162 - gui.config_panel - INFO - [SUCCESS] 配置面板初始化完成
+2025-12-12 17:43:57,163 - gui.monitor_panel - INFO - [SUCCESS] 监控面板初始化完成
+2025-12-12 17:43:57,163 - gui.analysis_panel - INFO - [SUCCESS] 分析面板初始化完成
+2025-12-12 17:43:57,170 - gui.replay_panel - INFO - [SUCCESS] 回放面板初始化完成
+2025-12-12 17:43:57,177 - gui.main_window - INFO - [SUCCESS] 主窗口界面构建完成
+2025-12-12 17:44:38,210 - root - INFO - [SUCCESS] 仿真配置已更新
+2025-12-12 17:44:38,214 - gui.config_panel - INFO - [SUCCESS] 配置已应用到仿真控制器
+2025-12-12 17:44:40,393 - gui.monitor_panel - INFO - [INFO] 开始仿真
+2025-12-12 17:44:40,395 - root - INFO - [SUCCESS] 仿真已启动
+2025-12-12 17:44:40,401 - gui.main_window - INFO - [INFO] 状态更新: 初始化完成
+2025-12-12 17:44:40,402 - root - INFO - [SUCCESS] 仿真器初始化完成
+2025-12-12 17:44:40,404 - gui.main_window - INFO - [INFO] 状态更新: 仿真开始
+2025-12-12 17:44:40,616 - gui.main_window - INFO - [INFO] 状态更新: 仿真完成
+2025-12-12 17:44:40,821 - gui.analysis_panel - INFO - [SUCCESS] 分析面板数据已更新
+2025-12-12 17:44:40,821 - gui.main_window - INFO - [INFO] 接收到仿真数据，已更新面板
+2025-12-12 17:44:40,825 - root - INFO - [SUCCESS] 仿真执行完成
+2025-12-12 17:44:43,104 - root - INFO - [SUCCESS] 仿真数据已保存到: D:\Project\Gyro\results\gyro_data_20251212_174443.npz
+2025-12-12 17:44:43,109 - gui.analysis_panel - INFO - [SUCCESS] 数据已导出到: D:\Project\Gyro\results\gyro_data_20251212_174443.npz
+2025-12-12 17:44:51,864 - gui.replay_panel - ERROR - [ERROR] 加载文件失败: MEDIUM
+2025-12-12 17:45:05,723 - __main__ - INFO - 激光陀螺仿真平台已关闭
+2025-12-12 17:47:57,858 - __main__ - INFO - 成功加载配置文件: D:\Project\Gyro\operator\config\default_config.json
+2025-12-12 17:47:57,858 - __main__ - INFO - 启动激光陀螺仿真平台
+2025-12-12 17:47:59,834 - root - INFO - [SUCCESS] 成功导入系统级仿真器
+2025-12-12 17:47:59,834 - root - INFO - [SUCCESS] 仿真控制器初始化完成
+2025-12-12 17:47:59,834 - __main__ - INFO - 以本地模式启动
+2025-12-12 17:47:59,835 - flet - INFO - Assets path configured: D:\Project\Gyro\operator\assets
+2025-12-12 17:47:59,836 - flet - INFO - Starting up TCP server on localhost:50095
+2025-12-12 17:47:59,839 - flet - INFO - Flet app has started...
+2025-12-12 17:47:59,841 - flet - INFO - App URL: tcp://localhost:50095
+2025-12-12 17:47:59,842 - flet_desktop - INFO - Starting Flet View app...
+2025-12-12 17:47:59,842 - flet_desktop - INFO - Looking for Flet executable at: D:\Project\Gyro\.venv\lib\site-packages\flet_desktop\app\flet\flet.exe
+2025-12-12 17:47:59,842 - flet_desktop - INFO - Flet View found in: D:\Project\Gyro\.venv\lib\site-packages\flet_desktop\app\flet\flet.exe
+2025-12-12 17:48:00,023 - flet - INFO - App session started
+2025-12-12 17:48:00,031 - gui.main_window - INFO - [SUCCESS] 主窗口初始化完成
+2025-12-12 17:48:00,033 - gui.config_panel - INFO - [SUCCESS] 配置面板初始化完成
+2025-12-12 17:48:00,034 - gui.monitor_panel - INFO - [SUCCESS] 监控面板初始化完成
+2025-12-12 17:48:00,035 - gui.analysis_panel - INFO - [SUCCESS] 分析面板初始化完成
+2025-12-12 17:48:00,041 - gui.replay_panel - INFO - [SUCCESS] 回放面板初始化完成
+2025-12-12 17:48:00,049 - gui.main_window - INFO - [SUCCESS] 主窗口界面构建完成
+2025-12-12 17:48:05,882 - root - INFO - [SUCCESS] 仿真配置已更新
+2025-12-12 17:48:05,888 - gui.config_panel - INFO - [SUCCESS] 配置已应用到仿真控制器
+2025-12-12 17:48:08,330 - gui.monitor_panel - INFO - [INFO] 开始仿真
+2025-12-12 17:48:08,332 - root - INFO - [SUCCESS] 仿真已启动
+2025-12-12 17:48:08,337 - gui.main_window - INFO - [INFO] 状态更新: 初始化完成
+2025-12-12 17:48:08,338 - root - INFO - [SUCCESS] 仿真器初始化完成
+2025-12-12 17:48:08,340 - gui.main_window - INFO - [INFO] 状态更新: 仿真开始
+2025-12-12 17:48:08,554 - gui.main_window - INFO - [INFO] 状态更新: 仿真完成
+2025-12-12 17:48:08,843 - gui.analysis_panel - INFO - [SUCCESS] 分析面板数据已更新
+2025-12-12 17:48:08,843 - gui.main_window - INFO - [INFO] 接收到仿真数据，已更新面板
+2025-12-12 17:48:08,849 - root - INFO - [SUCCESS] 仿真执行完成
+2025-12-12 17:48:14,877 - gui.analysis_panel - INFO - [INFO] 分析类型已切换为: 性能对比
+2025-12-12 17:48:19,302 - gui.analysis_panel - INFO - [INFO] 分析类型已切换为: 频域分析
+2025-12-12 17:48:24,423 - gui.analysis_panel - INFO - [INFO] 分析类型已切换为: Allan方差分析
+2025-12-12 17:48:27,348 - gui.analysis_panel - INFO - [INFO] 分析类型已切换为: 噪声分布分析
+2025-12-12 17:49:11,213 - gui.replay_panel - INFO - [INFO] 选择文件: D:\Project\Gyro\results\gyro_data_20251212_174443.npz
+2025-12-12 17:49:14,291 - gui.replay_panel - INFO - [INFO] 开始加载文件: D:\Project\Gyro\results\gyro_data_20251212_174443.npz
+2025-12-12 17:49:14,309 - gui.replay_panel - ERROR - [ERROR] 加载文件失败: AttributeError: MEDIUM
+2025-12-12 17:49:16,795 - gui.replay_panel - INFO - [INFO] 开始加载文件: D:\Project\Gyro\results\gyro_data_20251212_174443.npz
+2025-12-12 17:49:16,811 - gui.replay_panel - ERROR - [ERROR] 加载文件失败: AttributeError: MEDIUM
+2025-12-12 17:49:20,714 - __main__ - INFO - 激光陀螺仿真平台已关闭
+2025-12-12 17:53:17,076 - __main__ - INFO - 成功加载配置文件: D:\Project\Gyro\operator\config\default_config.json
+2025-12-12 17:53:17,076 - __main__ - INFO - 启动激光陀螺仿真平台
+2025-12-12 17:53:19,285 - root - INFO - [SUCCESS] 成功导入系统级仿真器
+2025-12-12 17:53:19,285 - root - INFO - [SUCCESS] 仿真控制器初始化完成
+2025-12-12 17:53:19,285 - __main__ - INFO - 以本地模式启动
+2025-12-12 17:53:19,286 - flet - INFO - Assets path configured: D:\Project\Gyro\operator\assets
+2025-12-12 17:53:19,288 - flet - INFO - Starting up TCP server on localhost:49732
+2025-12-12 17:53:19,291 - flet - INFO - Flet app has started...
+2025-12-12 17:53:19,293 - flet - INFO - App URL: tcp://localhost:49732
+2025-12-12 17:53:19,293 - flet_desktop - INFO - Starting Flet View app...
+2025-12-12 17:53:19,294 - flet_desktop - INFO - Looking for Flet executable at: D:\Project\Gyro\.venv\lib\site-packages\flet_desktop\app\flet\flet.exe
+2025-12-12 17:53:19,294 - flet_desktop - INFO - Flet View found in: D:\Project\Gyro\.venv\lib\site-packages\flet_desktop\app\flet\flet.exe
+2025-12-12 17:53:19,442 - flet - INFO - App session started
+2025-12-12 17:53:19,450 - gui.main_window - INFO - [SUCCESS] 主窗口初始化完成
+2025-12-12 17:53:19,452 - gui.config_panel - INFO - [SUCCESS] 配置面板初始化完成
+2025-12-12 17:53:19,453 - gui.monitor_panel - INFO - [SUCCESS] 监控面板初始化完成
+2025-12-12 17:53:19,454 - gui.analysis_panel - INFO - [SUCCESS] 分析面板初始化完成
+2025-12-12 17:53:19,458 - gui.replay_panel - INFO - [SUCCESS] 回放面板初始化完成
+2025-12-12 17:53:19,464 - gui.main_window - INFO - [SUCCESS] 主窗口界面构建完成
+2025-12-12 17:53:25,243 - root - INFO - [SUCCESS] 仿真配置已更新
+2025-12-12 17:53:25,247 - gui.config_panel - INFO - [SUCCESS] 配置已应用到仿真控制器
+2025-12-12 17:53:27,425 - gui.monitor_panel - INFO - [INFO] 开始仿真
+2025-12-12 17:53:27,427 - root - INFO - [SUCCESS] 仿真已启动
+2025-12-12 17:53:27,432 - gui.main_window - INFO - [INFO] 状态更新: 初始化完成
+2025-12-12 17:53:27,433 - root - INFO - [SUCCESS] 仿真器初始化完成
+2025-12-12 17:53:27,435 - gui.main_window - INFO - [INFO] 状态更新: 仿真开始
+2025-12-12 17:53:27,639 - gui.main_window - INFO - [INFO] 状态更新: 仿真完成
+2025-12-12 17:53:27,877 - gui.analysis_panel - INFO - [SUCCESS] 分析面板数据已更新
+2025-12-12 17:53:27,879 - gui.main_window - INFO - [INFO] 接收到仿真数据，已更新面板
+2025-12-12 17:53:27,883 - root - INFO - [SUCCESS] 仿真执行完成
+2025-12-12 17:53:39,768 - root - INFO - [SUCCESS] 仿真数据已保存到: D:\Project\Gyro\results\gyro_data_20251212_175339.npz
+2025-12-12 17:53:39,773 - gui.analysis_panel - INFO - [SUCCESS] 数据已导出到: D:\Project\Gyro\results\gyro_data_20251212_175339.npz
+2025-12-12 17:53:46,798 - gui.replay_panel - INFO - [INFO] 选择文件: D:\Project\Gyro\results\gyro_data_20251212_175339.npz
+2025-12-12 17:53:48,651 - gui.replay_panel - INFO - [INFO] 开始加载文件: D:\Project\Gyro\results\gyro_data_20251212_175339.npz
+2025-12-12 17:53:48,665 - gui.replay_panel - INFO - [INFO] 加载数据通道: time, 形状: (1000000,)
+2025-12-12 17:53:48,675 - gui.replay_panel - INFO - [INFO] 加载数据通道: rotation_rate, 形状: (1000000,)
+2025-12-12 17:53:48,687 - gui.replay_panel - INFO - [INFO] 加载数据通道: true_rotation_rate, 形状: (1000000,)
+2025-12-12 17:53:48,700 - gui.replay_panel - INFO - [INFO] 加载数据通道: frequency_shift, 形状: (1000000,)
+2025-12-12 17:53:48,710 - gui.replay_panel - INFO - [INFO] 加载数据通道: beat_frequency, 形状: (1000000,)
+2025-12-12 17:53:48,722 - gui.replay_panel - INFO - [INFO] 加载数据通道: phase_output, 形状: (1000000,)
+2025-12-12 17:53:48,733 - gui.replay_panel - INFO - [INFO] 加载数据通道: accumulated_phase, 形状: (1000000,)
+2025-12-12 17:53:48,733 - gui.replay_panel - WARNING - [WARNING] 跳过数据通道 control_results: Object arrays cannot be loaded when allow_pickle=False
+2025-12-12 17:53:48,734 - gui.replay_panel - WARNING - [WARNING] 跳过数据通道 error_budget: Object arrays cannot be loaded when allow_pickle=False
+2025-12-12 17:53:48,735 - gui.replay_panel - ERROR - [ERROR] 加载文件失败: AttributeError: MEDIUM
+2025-12-12 17:53:54,780 - gui.replay_panel - INFO - [INFO] 开始加载文件: D:\Project\Gyro\results\gyro_data_20251212_175339.npz
+2025-12-12 17:53:54,796 - gui.replay_panel - INFO - [INFO] 加载数据通道: time, 形状: (1000000,)
+2025-12-12 17:53:54,808 - gui.replay_panel - INFO - [INFO] 加载数据通道: rotation_rate, 形状: (1000000,)
+2025-12-12 17:53:54,820 - gui.replay_panel - INFO - [INFO] 加载数据通道: true_rotation_rate, 形状: (1000000,)
+2025-12-12 17:53:54,833 - gui.replay_panel - INFO - [INFO] 加载数据通道: frequency_shift, 形状: (1000000,)
+2025-12-12 17:53:54,844 - gui.replay_panel - INFO - [INFO] 加载数据通道: beat_frequency, 形状: (1000000,)
+2025-12-12 17:53:54,855 - gui.replay_panel - INFO - [INFO] 加载数据通道: phase_output, 形状: (1000000,)
+2025-12-12 17:53:54,866 - gui.replay_panel - INFO - [INFO] 加载数据通道: accumulated_phase, 形状: (1000000,)
+2025-12-12 17:53:54,867 - gui.replay_panel - WARNING - [WARNING] 跳过数据通道 control_results: Object arrays cannot be loaded when allow_pickle=False
+2025-12-12 17:53:54,868 - gui.replay_panel - WARNING - [WARNING] 跳过数据通道 error_budget: Object arrays cannot be loaded when allow_pickle=False
+2025-12-12 17:53:54,868 - gui.replay_panel - ERROR - [ERROR] 加载文件失败: AttributeError: MEDIUM
+2025-12-12 17:53:57,026 - __main__ - INFO - 激光陀螺仿真平台已关闭
+2025-12-12 17:57:03,910 - __main__ - INFO - 成功加载配置文件: D:\Project\Gyro\operator\config\default_config.json
+2025-12-12 17:57:03,910 - __main__ - INFO - 启动激光陀螺仿真平台
+2025-12-12 17:57:05,936 - root - INFO - [SUCCESS] 成功导入系统级仿真器
+2025-12-12 17:57:05,936 - root - INFO - [SUCCESS] 仿真控制器初始化完成
+2025-12-12 17:57:05,936 - __main__ - INFO - 以本地模式启动
+2025-12-12 17:57:05,937 - flet - INFO - Assets path configured: D:\Project\Gyro\operator\assets
+2025-12-12 17:57:05,938 - flet - INFO - Starting up TCP server on localhost:62775
+2025-12-12 17:57:05,941 - flet - INFO - Flet app has started...
+2025-12-12 17:57:05,943 - flet - INFO - App URL: tcp://localhost:62775
+2025-12-12 17:57:05,943 - flet_desktop - INFO - Starting Flet View app...
+2025-12-12 17:57:05,943 - flet_desktop - INFO - Looking for Flet executable at: D:\Project\Gyro\.venv\lib\site-packages\flet_desktop\app\flet\flet.exe
+2025-12-12 17:57:05,943 - flet_desktop - INFO - Flet View found in: D:\Project\Gyro\.venv\lib\site-packages\flet_desktop\app\flet\flet.exe
+2025-12-12 17:57:06,112 - flet - INFO - App session started
+2025-12-12 17:57:06,121 - gui.main_window - INFO - [SUCCESS] 主窗口初始化完成
+2025-12-12 17:57:06,123 - gui.config_panel - INFO - [SUCCESS] 配置面板初始化完成
+2025-12-12 17:57:06,124 - gui.monitor_panel - INFO - [SUCCESS] 监控面板初始化完成
+2025-12-12 17:57:06,125 - gui.analysis_panel - INFO - [SUCCESS] 分析面板初始化完成
+2025-12-12 17:57:06,130 - gui.replay_panel - INFO - [SUCCESS] 回放面板初始化完成
+2025-12-12 17:57:06,138 - gui.main_window - INFO - [SUCCESS] 主窗口界面构建完成
+2025-12-12 17:57:15,553 - gui.monitor_panel - INFO - [INFO] 开始仿真
+2025-12-12 17:57:15,555 - root - INFO - [SUCCESS] 仿真已启动
+2025-12-12 17:57:15,561 - gui.main_window - INFO - [INFO] 状态更新: 初始化完成
+2025-12-12 17:57:15,562 - root - INFO - [SUCCESS] 仿真器初始化完成
+2025-12-12 17:57:15,568 - gui.main_window - INFO - [INFO] 状态更新: 仿真开始
+2025-12-12 17:57:15,765 - gui.main_window - INFO - [INFO] 状态更新: 仿真完成
+2025-12-12 17:57:15,975 - gui.analysis_panel - INFO - [SUCCESS] 分析面板数据已更新
+2025-12-12 17:57:15,975 - gui.main_window - INFO - [INFO] 接收到仿真数据，已更新面板
+2025-12-12 17:57:15,981 - root - INFO - [SUCCESS] 仿真执行完成
+2025-12-12 17:57:21,820 - gui.replay_panel - INFO - [INFO] 选择文件: D:\Project\Gyro\results\gyro_data_20251212_175339.npz
+2025-12-12 17:57:23,634 - gui.replay_panel - INFO - [INFO] 开始加载文件: D:\Project\Gyro\results\gyro_data_20251212_175339.npz
+2025-12-12 17:57:23,647 - gui.replay_panel - INFO - [INFO] 加载数据通道: time, 形状: (1000000,)
+2025-12-12 17:57:23,657 - gui.replay_panel - INFO - [INFO] 加载数据通道: rotation_rate, 形状: (1000000,)
+2025-12-12 17:57:23,667 - gui.replay_panel - INFO - [INFO] 加载数据通道: true_rotation_rate, 形状: (1000000,)
+2025-12-12 17:57:23,680 - gui.replay_panel - INFO - [INFO] 加载数据通道: frequency_shift, 形状: (1000000,)
+2025-12-12 17:57:23,690 - gui.replay_panel - INFO - [INFO] 加载数据通道: beat_frequency, 形状: (1000000,)
+2025-12-12 17:57:23,698 - gui.replay_panel - INFO - [INFO] 加载数据通道: phase_output, 形状: (1000000,)
+2025-12-12 17:57:23,709 - gui.replay_panel - INFO - [INFO] 加载数据通道: accumulated_phase, 形状: (1000000,)
+2025-12-12 17:57:23,710 - gui.replay_panel - WARNING - [WARNING] 跳过数据通道 control_results: Object arrays cannot be loaded when allow_pickle=False
+2025-12-12 17:57:23,710 - gui.replay_panel - WARNING - [WARNING] 跳过数据通道 error_budget: Object arrays cannot be loaded when allow_pickle=False
+2025-12-12 17:57:23,713 - gui.replay_panel - INFO - [INFO] 成功加载文件: D:\Project\Gyro\results\gyro_data_20251212_175339.npz
+2025-12-12 17:57:23,713 - gui.replay_panel - INFO - [INFO] 数据包含键: ['time', 'rotation_rate', 'true_rotation_rate', 'frequency_shift', 'beat_frequency', 'phase_output', 'accumulated_phase']
+2025-12-12 17:57:29,323 - gui.replay_panel - ERROR - [ERROR] 绘制数据失败: partially initialized module 'tkinter' has no attribute 'mainloop' (most likely due to a circular import)
+2025-12-12 17:57:32,102 - gui.replay_panel - INFO - [INFO] 绘制数据: time
+2025-12-12 17:57:40,903 - gui.replay_panel - INFO - [INFO] 绘制数据: time
+2025-12-12 17:57:40,903 - gui.replay_panel - INFO - [INFO] 开始回放数据: time
+2025-12-12 17:57:44,528 - gui.replay_panel - INFO - [INFO] 绘制数据: rotation_rate
+2025-12-12 17:57:52,083 - gui.replay_panel - INFO - [INFO] 绘制数据: true_rotation_rate
+2025-12-12 17:57:58,317 - gui.replay_panel - INFO - [INFO] 绘制数据: frequency_shift
+2025-12-12 17:58:06,766 - gui.replay_panel - INFO - [INFO] 绘制数据: accumulated_phase
+2025-12-12 17:58:15,508 - gui.replay_panel - INFO - [INFO] 绘制数据: frequency_shift
+2025-12-12 17:58:20,147 - gui.replay_panel - INFO - [INFO] 绘制数据: true_rotation_rate
+2025-12-12 17:58:21,335 - gui.replay_panel - INFO - [INFO] 绘制数据: rotation_rate
+2025-12-12 18:01:03,097 - __main__ - INFO - 成功加载配置文件: D:\Project\Gyro\operator\config\default_config.json
+2025-12-12 18:01:03,097 - __main__ - INFO - 启动激光陀螺仿真平台
+2025-12-12 18:01:05,124 - root - INFO - [SUCCESS] 成功导入系统级仿真器
+2025-12-12 18:01:05,124 - root - INFO - [SUCCESS] 仿真控制器初始化完成
+2025-12-12 18:01:05,124 - __main__ - INFO - 以本地模式启动
+2025-12-12 18:01:05,125 - flet - INFO - Assets path configured: D:\Project\Gyro\operator\assets
+2025-12-12 18:01:05,127 - flet - INFO - Starting up TCP server on localhost:54190
+2025-12-12 18:01:05,131 - flet - INFO - Flet app has started...
+2025-12-12 18:01:05,133 - flet - INFO - App URL: tcp://localhost:54190
+2025-12-12 18:01:05,133 - flet_desktop - INFO - Starting Flet View app...
+2025-12-12 18:01:05,134 - flet_desktop - INFO - Looking for Flet executable at: D:\Project\Gyro\.venv\lib\site-packages\flet_desktop\app\flet\flet.exe
+2025-12-12 18:01:05,134 - flet_desktop - INFO - Flet View found in: D:\Project\Gyro\.venv\lib\site-packages\flet_desktop\app\flet\flet.exe
+2025-12-12 18:01:05,328 - flet - INFO - App session started
+2025-12-12 18:01:05,336 - gui.main_window - INFO - [SUCCESS] 主窗口初始化完成
+2025-12-12 18:01:05,339 - gui.config_panel - INFO - [SUCCESS] 配置面板初始化完成
+2025-12-12 18:01:05,340 - gui.monitor_panel - INFO - [SUCCESS] 监控面板初始化完成
+2025-12-12 18:01:05,341 - gui.analysis_panel - INFO - [SUCCESS] 分析面板初始化完成
+2025-12-12 18:01:05,349 - gui.replay_panel - INFO - [SUCCESS] 回放面板初始化完成
+2025-12-12 18:01:05,361 - gui.main_window - INFO - [SUCCESS] 主窗口界面构建完成
+2025-12-12 18:01:13,224 - gui.replay_panel - INFO - [INFO] 选择文件: D:\Project\Gyro\results\gyro_data_20251212_175339.npz
+2025-12-12 18:01:14,681 - gui.replay_panel - INFO - [INFO] 开始加载文件: D:\Project\Gyro\results\gyro_data_20251212_175339.npz
+2025-12-12 18:01:14,689 - gui.replay_panel - INFO - [INFO] 加载数据通道: time, 形状: (1000000,)
+2025-12-12 18:01:14,702 - gui.replay_panel - INFO - [INFO] 加载数据通道: rotation_rate, 形状: (1000000,)
+2025-12-12 18:01:14,713 - gui.replay_panel - INFO - [INFO] 加载数据通道: true_rotation_rate, 形状: (1000000,)
+2025-12-12 18:01:14,723 - gui.replay_panel - INFO - [INFO] 加载数据通道: frequency_shift, 形状: (1000000,)
+2025-12-12 18:01:14,731 - gui.replay_panel - INFO - [INFO] 加载数据通道: beat_frequency, 形状: (1000000,)
+2025-12-12 18:01:14,740 - gui.replay_panel - INFO - [INFO] 加载数据通道: phase_output, 形状: (1000000,)
+2025-12-12 18:01:14,752 - gui.replay_panel - INFO - [INFO] 加载数据通道: accumulated_phase, 形状: (1000000,)
+2025-12-12 18:01:14,753 - gui.replay_panel - WARNING - [WARNING] 跳过数据通道 control_results: Object arrays cannot be loaded when allow_pickle=False
+2025-12-12 18:01:14,753 - gui.replay_panel - WARNING - [WARNING] 跳过数据通道 error_budget: Object arrays cannot be loaded when allow_pickle=False
+2025-12-12 18:01:14,757 - gui.replay_panel - INFO - [INFO] 成功加载文件: D:\Project\Gyro\results\gyro_data_20251212_175339.npz
+2025-12-12 18:01:14,758 - gui.replay_panel - INFO - [INFO] 数据包含键: ['time', 'rotation_rate', 'true_rotation_rate', 'frequency_shift', 'beat_frequency', 'phase_output', 'accumulated_phase']
+2025-12-12 18:01:18,018 - gui.replay_panel - INFO - [INFO] 开始绘制数据: frequency_shift, 数据形状: (1000000,), 数据类型: float64
+2025-12-12 18:01:18,340 - gui.replay_panel - INFO - [INFO] 绘制数据完成: frequency_shift
+2025-12-12 18:01:20,090 - gui.replay_panel - INFO - [INFO] 开始绘制数据: beat_frequency, 数据形状: (1000000,), 数据类型: float64
+2025-12-12 18:01:20,391 - gui.replay_panel - INFO - [INFO] 绘制数据完成: beat_frequency
+2025-12-12 18:01:22,795 - gui.replay_panel - INFO - [INFO] 开始绘制数据: phase_output, 数据形状: (1000000,), 数据类型: float64
+2025-12-12 18:01:23,079 - gui.replay_panel - INFO - [INFO] 绘制数据完成: phase_output
+2025-12-12 18:01:23,905 - gui.replay_panel - INFO - [INFO] 开始绘制数据: accumulated_phase, 数据形状: (1000000,), 数据类型: float64
+2025-12-12 18:01:24,162 - gui.replay_panel - INFO - [INFO] 绘制数据完成: accumulated_phase
+2025-12-12 18:01:25,104 - gui.replay_panel - INFO - [INFO] 开始绘制数据: rotation_rate, 数据形状: (1000000,), 数据类型: float64
+2025-12-12 18:01:25,378 - gui.replay_panel - INFO - [INFO] 绘制数据完成: rotation_rate
+2025-12-12 18:01:26,233 - gui.replay_panel - INFO - [INFO] 开始绘制数据: time, 数据形状: (1000000,), 数据类型: float64
+2025-12-12 18:01:26,482 - gui.replay_panel - INFO - [INFO] 绘制数据完成: time
+2025-12-12 18:01:28,513 - gui.replay_panel - INFO - [INFO] 开始绘制数据: rotation_rate, 数据形状: (1000000,), 数据类型: float64
+2025-12-12 18:01:28,781 - gui.replay_panel - INFO - [INFO] 绘制数据完成: rotation_rate
+2025-12-12 18:01:30,467 - __main__ - INFO - 激光陀螺仿真平台已关闭
+2025-12-12 18:14:00,495 - __main__ - INFO - 成功加载配置文件: D:\Project\Gyro\operator\config\default_config.json
+2025-12-12 18:14:00,495 - __main__ - INFO - 启动激光陀螺仿真平台
+2025-12-12 18:14:02,484 - root - INFO - [SUCCESS] 成功导入系统级仿真器
+2025-12-12 18:14:02,484 - root - INFO - [SUCCESS] 仿真控制器初始化完成
+2025-12-12 18:14:02,484 - __main__ - INFO - 以本地模式启动
+2025-12-12 18:14:02,485 - flet - INFO - Assets path configured: D:\Project\Gyro\operator\assets
+2025-12-12 18:14:02,486 - flet - INFO - Starting up TCP server on localhost:53478
+2025-12-12 18:14:02,490 - flet - INFO - Flet app has started...
+2025-12-12 18:14:02,492 - flet - INFO - App URL: tcp://localhost:53478
+2025-12-12 18:14:02,492 - flet_desktop - INFO - Starting Flet View app...
+2025-12-12 18:14:02,492 - flet_desktop - INFO - Looking for Flet executable at: D:\Project\Gyro\.venv\lib\site-packages\flet_desktop\app\flet\flet.exe
+2025-12-12 18:14:02,493 - flet_desktop - INFO - Flet View found in: D:\Project\Gyro\.venv\lib\site-packages\flet_desktop\app\flet\flet.exe
+2025-12-12 18:14:02,660 - flet - INFO - App session started
+2025-12-12 18:14:02,671 - gui.main_window - INFO - [SUCCESS] 主窗口初始化完成
+2025-12-12 18:14:02,673 - gui.config_panel - INFO - [SUCCESS] 配置面板初始化完成
+2025-12-12 18:14:02,674 - gui.monitor_panel - INFO - [SUCCESS] 监控面板初始化完成
+2025-12-12 18:14:02,675 - gui.analysis_panel - INFO - [SUCCESS] 分析面板初始化完成
+2025-12-12 18:14:02,681 - gui.replay_panel - INFO - [SUCCESS] 回放面板初始化完成
+2025-12-12 18:14:02,689 - gui.main_window - INFO - [SUCCESS] 主窗口界面构建完成
+2025-12-12 18:16:23,067 - __main__ - INFO - 激光陀螺仿真平台已关闭
+2025-12-12 18:19:44,151 - __main__ - INFO - 成功加载配置文件: D:\Project\Gyro\operator\config\default_config.json
+2025-12-12 18:19:44,152 - __main__ - INFO - 启动激光陀螺仿真平台
+2025-12-12 18:19:46,155 - root - INFO - [SUCCESS] 成功导入系统级仿真器
+2025-12-12 18:19:46,156 - root - INFO - [SUCCESS] 仿真控制器初始化完成
+2025-12-12 18:19:46,156 - __main__ - INFO - 以本地模式启动
+2025-12-12 18:19:46,158 - flet - INFO - Assets path configured: D:\Project\Gyro\operator\assets
+2025-12-12 18:19:46,159 - flet - INFO - Starting up TCP server on localhost:57434
+2025-12-12 18:19:46,162 - flet - INFO - Flet app has started...
+2025-12-12 18:19:46,165 - flet - INFO - App URL: tcp://localhost:57434
+2025-12-12 18:19:46,165 - flet_desktop - INFO - Starting Flet View app...
+2025-12-12 18:19:46,165 - flet_desktop - INFO - Looking for Flet executable at: D:\Project\Gyro\.venv\lib\site-packages\flet_desktop\app\flet\flet.exe
+2025-12-12 18:19:46,165 - flet_desktop - INFO - Flet View found in: D:\Project\Gyro\.venv\lib\site-packages\flet_desktop\app\flet\flet.exe
+2025-12-12 18:19:46,342 - flet - INFO - App session started
+2025-12-12 18:19:46,357 - gui.main_window - INFO - [SUCCESS] 主窗口初始化完成
+2025-12-12 18:19:46,359 - gui.config_panel - INFO - [SUCCESS] 配置面板初始化完成
+2025-12-12 18:19:46,360 - gui.monitor_panel - INFO - [SUCCESS] 监控面板初始化完成
+2025-12-12 18:19:46,360 - gui.analysis_panel - INFO - [SUCCESS] 分析面板初始化完成
+2025-12-12 18:19:46,362 - gui.replay_panel - INFO - [SUCCESS] 回放面板初始化完成
+2025-12-12 18:19:46,369 - gui.main_window - INFO - [SUCCESS] 主窗口界面构建完成
+2025-12-12 18:19:55,146 - gui.replay_panel - INFO - [INFO] 取消选择文件
+2025-12-12 18:21:29,962 - __main__ - INFO - 激光陀螺仿真平台已关闭
+2025-12-12 18:23:31,531 - __main__ - INFO - 成功加载配置文件: D:\Project\Gyro\operator\config\default_config.json
+2025-12-12 18:23:31,531 - __main__ - INFO - 启动激光陀螺仿真平台
+2025-12-12 18:23:33,618 - root - INFO - [SUCCESS] 成功导入系统级仿真器
+2025-12-12 18:23:33,618 - root - INFO - [SUCCESS] 仿真控制器初始化完成
+2025-12-12 18:23:33,618 - __main__ - INFO - 以本地模式启动
+2025-12-12 18:23:33,619 - flet - INFO - Assets path configured: D:\Project\Gyro\operator\assets
+2025-12-12 18:23:33,620 - flet - INFO - Starting up TCP server on localhost:64309
+2025-12-12 18:23:33,624 - flet - INFO - Flet app has started...
+2025-12-12 18:23:33,626 - flet - INFO - App URL: tcp://localhost:64309
+2025-12-12 18:23:33,627 - flet_desktop - INFO - Starting Flet View app...
+2025-12-12 18:23:33,627 - flet_desktop - INFO - Looking for Flet executable at: D:\Project\Gyro\.venv\lib\site-packages\flet_desktop\app\flet\flet.exe
+2025-12-12 18:23:33,627 - flet_desktop - INFO - Flet View found in: D:\Project\Gyro\.venv\lib\site-packages\flet_desktop\app\flet\flet.exe
+2025-12-12 18:23:33,796 - flet - INFO - App session started
+2025-12-12 18:23:33,812 - gui.main_window - INFO - [SUCCESS] 主窗口初始化完成
+2025-12-12 18:23:33,815 - gui.config_panel - INFO - [SUCCESS] 配置面板初始化完成
+2025-12-12 18:23:33,815 - gui.monitor_panel - INFO - [SUCCESS] 监控面板初始化完成
+2025-12-12 18:23:33,817 - gui.analysis_panel - INFO - [SUCCESS] 分析面板初始化完成
+2025-12-12 18:23:33,818 - gui.replay_panel - INFO - [SUCCESS] 回放面板初始化完成
+2025-12-12 18:23:33,825 - gui.main_window - INFO - [SUCCESS] 主窗口界面构建完成
+2025-12-12 18:24:53,682 - root - INFO - [SUCCESS] 仿真配置已更新
+2025-12-12 18:24:53,685 - gui.config_panel - INFO - [SUCCESS] 配置已应用到仿真控制器
+2025-12-12 18:24:56,418 - gui.monitor_panel - INFO - [INFO] 开始仿真
+2025-12-12 18:24:56,421 - root - INFO - [SUCCESS] 仿真已启动
+2025-12-12 18:24:56,426 - gui.main_window - INFO - [INFO] 状态更新: 初始化完成
+2025-12-12 18:24:56,426 - root - INFO - [SUCCESS] 仿真器初始化完成
+2025-12-12 18:24:56,430 - gui.main_window - INFO - [INFO] 状态更新: 仿真开始
+2025-12-12 18:24:56,675 - gui.main_window - INFO - [INFO] 状态更新: 仿真完成
+2025-12-12 18:24:56,876 - gui.analysis_panel - INFO - [SUCCESS] 分析面板数据已更新
+2025-12-12 18:24:56,876 - gui.main_window - INFO - [INFO] 接收到仿真数据，已更新面板
+2025-12-12 18:24:56,882 - root - INFO - [SUCCESS] 仿真执行完成
+2025-12-12 18:25:02,819 - root - INFO - [SUCCESS] 仿真数据已保存到: D:\Project\Gyro\results\gyro_data_20251212_182502.npz
+2025-12-12 18:25:02,823 - gui.analysis_panel - INFO - [SUCCESS] 数据已导出到: D:\Project\Gyro\results\gyro_data_20251212_182502.npz
+2025-12-12 18:25:07,095 - gui.replay_panel - INFO - [INFO] 选择文件: D:\Project\Gyro\results\gyro_data_20251212_182502.npz
+2025-12-12 18:25:08,171 - gui.replay_panel - INFO - [INFO] 开始加载文件: D:\Project\Gyro\results\gyro_data_20251212_182502.npz
+2025-12-12 18:25:08,186 - gui.replay_panel - INFO - [INFO] 加载数据通道: time, 形状: (1000000,)
+2025-12-12 18:25:08,200 - gui.replay_panel - INFO - [INFO] 加载数据通道: rotation_rate, 形状: (1000000,)
+2025-12-12 18:25:08,210 - gui.replay_panel - INFO - [INFO] 加载数据通道: true_rotation_rate, 形状: (1000000,)
+2025-12-12 18:25:08,221 - gui.replay_panel - INFO - [INFO] 加载数据通道: frequency_shift, 形状: (1000000,)
+2025-12-12 18:25:08,234 - gui.replay_panel - INFO - [INFO] 加载数据通道: beat_frequency, 形状: (1000000,)
+2025-12-12 18:25:08,247 - gui.replay_panel - INFO - [INFO] 加载数据通道: phase_output, 形状: (1000000,)
+2025-12-12 18:25:08,257 - gui.replay_panel - INFO - [INFO] 加载数据通道: accumulated_phase, 形状: (1000000,)
+2025-12-12 18:25:08,258 - gui.replay_panel - WARNING - [WARNING] 跳过数据通道 control_results: Object arrays cannot be loaded when allow_pickle=False
+2025-12-12 18:25:08,258 - gui.replay_panel - WARNING - [WARNING] 跳过数据通道 error_budget: Object arrays cannot be loaded when allow_pickle=False
+2025-12-12 18:25:08,261 - gui.replay_panel - INFO - [INFO] 成功加载文件: D:\Project\Gyro\results\gyro_data_20251212_182502.npz
+2025-12-12 18:25:08,261 - gui.replay_panel - INFO - [INFO] 数据包含键: ['time', 'rotation_rate', 'true_rotation_rate', 'frequency_shift', 'beat_frequency', 'phase_output', 'accumulated_phase']
+2025-12-12 18:25:10,138 - gui.replay_panel - INFO - [INFO] 开始绘制数据: accumulated_phase, 数据形状: (1000000,), 数据类型: float64
+2025-12-12 18:25:10,448 - gui.replay_panel - INFO - [INFO] 绘制数据完成: accumulated_phase
+2025-12-12 18:25:11,315 - gui.replay_panel - INFO - [INFO] 开始绘制数据: phase_output, 数据形状: (1000000,), 数据类型: float64
+2025-12-12 18:25:11,613 - gui.replay_panel - INFO - [INFO] 绘制数据完成: phase_output
+2025-12-12 18:25:13,498 - gui.replay_panel - INFO - [INFO] 开始绘制数据: beat_frequency, 数据形状: (1000000,), 数据类型: float64
+2025-12-12 18:25:13,793 - gui.replay_panel - INFO - [INFO] 绘制数据完成: beat_frequency
+2025-12-12 18:25:14,314 - gui.replay_panel - INFO - [INFO] 开始绘制数据: frequency_shift, 数据形状: (1000000,), 数据类型: float64
+2025-12-12 18:25:14,608 - gui.replay_panel - INFO - [INFO] 绘制数据完成: frequency_shift
+2025-12-12 18:25:15,283 - gui.replay_panel - INFO - [INFO] 开始绘制数据: true_rotation_rate, 数据形状: (1000000,), 数据类型: float64
+2025-12-12 18:25:15,591 - gui.replay_panel - INFO - [INFO] 绘制数据完成: true_rotation_rate
+2025-12-12 18:25:15,892 - gui.replay_panel - INFO - [INFO] 开始绘制数据: rotation_rate, 数据形状: (1000000,), 数据类型: float64
+2025-12-12 18:25:16,198 - gui.replay_panel - INFO - [INFO] 绘制数据完成: rotation_rate
+2025-12-12 18:25:16,521 - gui.replay_panel - INFO - [INFO] 开始绘制数据: time, 数据形状: (1000000,), 数据类型: float64
+2025-12-12 18:25:16,793 - gui.replay_panel - INFO - [INFO] 绘制数据完成: time
+2025-12-12 18:25:18,561 - gui.replay_panel - INFO - [INFO] 开始绘制数据: rotation_rate, 数据形状: (1000000,), 数据类型: float64
+2025-12-12 18:25:18,885 - gui.replay_panel - INFO - [INFO] 绘制数据完成: rotation_rate
+2025-12-12 18:25:19,105 - gui.replay_panel - INFO - [INFO] 开始绘制数据: true_rotation_rate, 数据形状: (1000000,), 数据类型: float64
+2025-12-12 18:25:19,407 - gui.replay_panel - INFO - [INFO] 绘制数据完成: true_rotation_rate
+2025-12-12 18:25:19,562 - gui.replay_panel - INFO - [INFO] 开始绘制数据: frequency_shift, 数据形状: (1000000,), 数据类型: float64
+2025-12-12 18:25:20,027 - gui.replay_panel - INFO - [INFO] 开始绘制数据: beat_frequency, 数据形状: (1000000,), 数据类型: float64
+2025-12-12 18:25:20,037 - gui.replay_panel - INFO - [INFO] 绘制数据完成: frequency_shift
+2025-12-12 18:25:20,292 - gui.replay_panel - INFO - [INFO] 绘制数据完成: beat_frequency
+2025-12-12 18:25:20,514 - gui.replay_panel - INFO - [INFO] 开始绘制数据: phase_output, 数据形状: (1000000,), 数据类型: float64
+2025-12-12 18:25:20,795 - gui.replay_panel - INFO - [INFO] 绘制数据完成: phase_output
+2025-12-12 18:25:28,394 - root - INFO - [SUCCESS] 仿真配置已更新
+2025-12-12 18:25:28,400 - gui.config_panel - INFO - [SUCCESS] 配置已应用到仿真控制器
+2025-12-12 18:25:30,969 - gui.monitor_panel - INFO - [INFO] 开始仿真
+2025-12-12 18:25:30,971 - root - INFO - [SUCCESS] 仿真已启动
+2025-12-12 18:25:30,977 - gui.main_window - INFO - [INFO] 状态更新: 初始化完成
+2025-12-12 18:25:30,977 - root - INFO - [SUCCESS] 仿真器初始化完成
+2025-12-12 18:25:30,980 - gui.main_window - INFO - [INFO] 状态更新: 仿真开始
+2025-12-12 18:25:31,224 - gui.main_window - INFO - [INFO] 状态更新: 仿真完成
+2025-12-12 18:25:31,451 - gui.analysis_panel - INFO - [SUCCESS] 分析面板数据已更新
+2025-12-12 18:25:31,452 - gui.main_window - INFO - [INFO] 接收到仿真数据，已更新面板
+2025-12-12 18:25:31,457 - root - INFO - [SUCCESS] 仿真执行完成
+2025-12-12 18:25:40,192 - gui.analysis_panel - INFO - [INFO] 分析类型已切换为: Allan方差分析
+2025-12-12 18:25:42,397 - gui.analysis_panel - INFO - [INFO] 分析类型已切换为: 时域分析
+2025-12-12 18:25:44,753 - gui.analysis_panel - INFO - [INFO] 分析类型已切换为: Allan方差分析
+2025-12-12 18:25:49,696 - gui.analysis_panel - INFO - [INFO] 分析类型已切换为: 频域分析
+2025-12-12 18:25:51,384 - gui.analysis_panel - INFO - [INFO] 分析类型已切换为: 噪声分布分析
+2025-12-12 18:25:55,489 - gui.analysis_panel - INFO - [INFO] 分析类型已切换为: 性能对比
+2025-12-12 18:26:06,139 - root - INFO - [SUCCESS] 仿真数据已保存到: D:\Project\Gyro\results\gyro_data_20251212_182606.npz
+2025-12-12 18:26:06,146 - gui.analysis_panel - INFO - [SUCCESS] 数据已导出到: D:\Project\Gyro\results\gyro_data_20251212_182606.npz
+2025-12-12 18:26:12,040 - gui.replay_panel - INFO - [INFO] 选择文件: D:\Project\Gyro\results\gyro_data_20251212_182606.npz
+2025-12-12 18:26:13,075 - gui.replay_panel - INFO - [INFO] 开始加载文件: D:\Project\Gyro\results\gyro_data_20251212_182606.npz
+2025-12-12 18:26:13,103 - gui.replay_panel - INFO - [INFO] 加载数据通道: time, 形状: (1000000,)
+2025-12-12 18:26:13,122 - gui.replay_panel - INFO - [INFO] 加载数据通道: rotation_rate, 形状: (1000000,)
+2025-12-12 18:26:13,143 - gui.replay_panel - INFO - [INFO] 加载数据通道: true_rotation_rate, 形状: (1000000,)
+2025-12-12 18:26:13,163 - gui.replay_panel - INFO - [INFO] 加载数据通道: frequency_shift, 形状: (1000000,)
+2025-12-12 18:26:13,183 - gui.replay_panel - INFO - [INFO] 加载数据通道: beat_frequency, 形状: (1000000,)
+2025-12-12 18:26:13,194 - gui.replay_panel - INFO - [INFO] 加载数据通道: phase_output, 形状: (1000000,)
+2025-12-12 18:26:13,212 - gui.replay_panel - INFO - [INFO] 加载数据通道: accumulated_phase, 形状: (1000000,)
+2025-12-12 18:26:13,214 - gui.replay_panel - WARNING - [WARNING] 跳过数据通道 control_results: Object arrays cannot be loaded when allow_pickle=False
+2025-12-12 18:26:13,214 - gui.replay_panel - WARNING - [WARNING] 跳过数据通道 error_budget: Object arrays cannot be loaded when allow_pickle=False
+2025-12-12 18:26:13,219 - gui.replay_panel - INFO - [INFO] 成功加载文件: D:\Project\Gyro\results\gyro_data_20251212_182606.npz
+2025-12-12 18:26:13,220 - gui.replay_panel - INFO - [INFO] 数据包含键: ['time', 'rotation_rate', 'true_rotation_rate', 'frequency_shift', 'beat_frequency', 'phase_output', 'accumulated_phase']
+2025-12-12 18:26:17,283 - gui.replay_panel - INFO - [INFO] 开始绘制数据: accumulated_phase, 数据形状: (1000000,), 数据类型: float64
+2025-12-12 18:26:17,710 - gui.replay_panel - INFO - [INFO] 绘制数据完成: accumulated_phase
+2025-12-12 18:26:18,738 - gui.replay_panel - INFO - [INFO] 开始绘制数据: phase_output, 数据形状: (1000000,), 数据类型: float64
+2025-12-12 18:26:19,181 - gui.replay_panel - INFO - [INFO] 绘制数据完成: phase_output
+2025-12-12 18:26:19,636 - gui.replay_panel - INFO - [INFO] 开始绘制数据: beat_frequency, 数据形状: (1000000,), 数据类型: float64
+2025-12-12 18:26:20,093 - gui.replay_panel - INFO - [INFO] 绘制数据完成: beat_frequency
+2025-12-12 18:26:20,371 - gui.replay_panel - INFO - [INFO] 开始绘制数据: frequency_shift, 数据形状: (1000000,), 数据类型: float64
+2025-12-12 18:26:20,797 - gui.replay_panel - INFO - [INFO] 绘制数据完成: frequency_shift
+2025-12-12 18:26:21,034 - gui.replay_panel - INFO - [INFO] 开始绘制数据: true_rotation_rate, 数据形状: (1000000,), 数据类型: float64
+2025-12-12 18:26:21,431 - gui.replay_panel - INFO - [INFO] 绘制数据完成: true_rotation_rate
+2025-12-12 18:26:21,463 - gui.replay_panel - INFO - [INFO] 开始绘制数据: rotation_rate, 数据形状: (1000000,), 数据类型: float64
+2025-12-12 18:26:21,912 - gui.replay_panel - INFO - [INFO] 绘制数据完成: rotation_rate
+2025-12-12 18:26:22,228 - gui.replay_panel - INFO - [INFO] 开始绘制数据: time, 数据形状: (1000000,), 数据类型: float64
+2025-12-12 18:26:22,693 - gui.replay_panel - INFO - [INFO] 绘制数据完成: time
+2025-12-12 18:26:24,187 - __main__ - INFO - 激光陀螺仿真平台已关闭
+2025-12-12 18:31:33,528 - __main__ - INFO - 成功加载配置文件: D:\Project\Gyro\operator\config\default_config.json
+2025-12-12 18:31:33,528 - __main__ - INFO - 启动激光陀螺仿真平台
+2025-12-12 18:31:35,592 - root - INFO - [SUCCESS] 成功导入系统级仿真器
+2025-12-12 18:31:35,592 - root - INFO - [SUCCESS] 仿真控制器初始化完成
+2025-12-12 18:31:35,594 - __main__ - INFO - 以本地模式启动
+2025-12-12 18:31:35,595 - flet - INFO - Assets path configured: D:\Project\Gyro\operator\assets
+2025-12-12 18:31:35,596 - flet - INFO - Starting up TCP server on localhost:49874
+2025-12-12 18:31:35,600 - flet - INFO - Flet app has started...
+2025-12-12 18:31:35,602 - flet - INFO - App URL: tcp://localhost:49874
+2025-12-12 18:31:35,602 - flet_desktop - INFO - Starting Flet View app...
+2025-12-12 18:31:35,602 - flet_desktop - INFO - Looking for Flet executable at: D:\Project\Gyro\.venv\lib\site-packages\flet_desktop\app\flet\flet.exe
+2025-12-12 18:31:35,602 - flet_desktop - INFO - Flet View found in: D:\Project\Gyro\.venv\lib\site-packages\flet_desktop\app\flet\flet.exe
+2025-12-12 18:31:35,759 - flet - INFO - App session started
+2025-12-12 18:31:35,774 - gui.main_window - INFO - [SUCCESS] 主窗口初始化完成
+2025-12-12 18:31:35,776 - gui.config_panel - INFO - [SUCCESS] 配置面板初始化完成
+2025-12-12 18:31:35,778 - gui.monitor_panel - INFO - [SUCCESS] 监控面板初始化完成
+2025-12-12 18:31:35,779 - gui.analysis_panel - INFO - [SUCCESS] 分析面板初始化完成
+2025-12-12 18:31:35,781 - gui.replay_panel - INFO - [SUCCESS] 回放面板初始化完成
+2025-12-12 18:31:35,788 - gui.main_window - INFO - [SUCCESS] 主窗口界面构建完成
+2025-12-12 18:34:57,445 - __main__ - INFO - 激光陀螺仿真平台已关闭
+2025-12-12 18:38:20,218 - __main__ - INFO - 成功加载配置文件: D:\Project\Gyro\operator\config\default_config.json
+2025-12-12 18:38:20,218 - __main__ - INFO - 启动激光陀螺仿真平台
+2025-12-12 18:38:22,248 - root - INFO - [SUCCESS] 成功导入系统级仿真器
+2025-12-12 18:38:22,248 - root - INFO - [SUCCESS] 仿真控制器初始化完成
+2025-12-12 18:38:22,248 - __main__ - INFO - 以本地模式启动
+2025-12-12 18:38:22,249 - flet - INFO - Assets path configured: D:\Project\Gyro\operator\assets
+2025-12-12 18:38:22,251 - flet - INFO - Starting up TCP server on localhost:50211
+2025-12-12 18:38:22,254 - flet - INFO - Flet app has started...
+2025-12-12 18:38:22,256 - flet - INFO - App URL: tcp://localhost:50211
+2025-12-12 18:38:22,256 - flet_desktop - INFO - Starting Flet View app...
+2025-12-12 18:38:22,256 - flet_desktop - INFO - Looking for Flet executable at: D:\Project\Gyro\.venv\lib\site-packages\flet_desktop\app\flet\flet.exe
+2025-12-12 18:38:22,256 - flet_desktop - INFO - Flet View found in: D:\Project\Gyro\.venv\lib\site-packages\flet_desktop\app\flet\flet.exe
+2025-12-12 18:38:22,416 - flet - INFO - App session started
+2025-12-12 18:38:22,435 - gui.main_window - INFO - [SUCCESS] 主窗口初始化完成
+2025-12-12 18:38:22,437 - gui.config_panel - INFO - [SUCCESS] 配置面板初始化完成
+2025-12-12 18:38:22,438 - gui.monitor_panel - INFO - [SUCCESS] 监控面板初始化完成
+2025-12-12 18:38:22,439 - gui.analysis_panel - INFO - [SUCCESS] 分析面板初始化完成
+2025-12-12 18:38:22,445 - gui.replay_panel - INFO - [SUCCESS] 回放面板初始化完成
+2025-12-12 18:38:22,455 - gui.main_window - INFO - [SUCCESS] 主窗口界面构建完成
+2025-12-12 18:38:37,554 - root - INFO - [SUCCESS] 仿真配置已更新
+2025-12-12 18:38:37,559 - gui.config_panel - INFO - [SUCCESS] 配置已应用到仿真控制器
+2025-12-12 18:39:01,675 - __main__ - INFO - 激光陀螺仿真平台已关闭

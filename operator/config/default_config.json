@@ -1,0 +1,49 @@
+{
+  "simulation": {
+    "duration": 1.0,
+    "sample_rate": 1000000,
+    "temperature": 25.0,
+    "rotation_profile": "sine",
+    "rotation_amplitude": 5.0,
+    "noise_enabled": true,
+    "disturbances_enabled": true,
+    "fault_type": "none",
+    "fault_severity": 0.5,
+    "fault_injection_time": 0.0
+  },
+  "laser_gyro": {
+    "cavity_length": 0.1,
+    "laser_wavelength": 632.8e-9,
+    "mirror_reflectivity": 0.999,
+    "detector_responsivity": 0.8,
+    "preamp_gain": 1000
+  },
+  "control": {
+    "pid_gains": {
+      "kp": 0.1,
+      "ki": 0.01,
+      "kd": 0.001
+    },
+    "bandwidth": 1000,
+    "settling_time": 0.01
+  },
+  "noise": {
+    "angle_random_walk": 1.0e-5,
+    "bias_instability": 1.0e-6,
+    "rate_random_walk": 1.0e-7,
+    "quantization_noise": 1.0e-8
+  },
+  "visualization": {
+    "update_rate": 10,
+    "show_real_time": true,
+    "show_performance_metrics": true,
+    "plot_types": ["time_series", "frequency", "allan_variance"]
+  },
+  "output": {
+    "save_data": true,
+    "save_plots": true,
+    "data_format": "npz",
+    "plot_format": "png",
+    "output_dir": "results"
+  }
+}

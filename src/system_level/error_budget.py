@@ -24,9 +24,38 @@ class ErrorSource:
 class ErrorBudgetAnalyzer:
     """误差预算分析器"""
     
-    def __init__(self, system_specs_file: str = "config/system_specs.yaml"):
-        with open(system_specs_file, 'r', encoding='utf-8') as f:
-            self.specs = yaml.safe_load(f)
+    def __init__(self, system_specs_file: str = None):
+        # 获取当前模块所在目录
+        import os
+        import sys
+        module_dir = os.path.dirname(os.path.abspath(__file__))
+        project_root = os.path.dirname(os.path.dirname(os.path.dirname(module_dir)))
+        
+        # 默认配置文件路径
+        if system_specs_file is None:
+            system_specs_file = os.path.join(project_root, 'config', 'system_specs.yaml')
+        
+        try:
+            with open(system_specs_file, 'r', encoding='utf-8') as f:
+                self.specs = yaml.safe_load(f)
+        except FileNotFoundError:
+            # 如果文件不存在，使用默认配置
+            self.specs = {
+                "system": {
+                    "name": "LaserGyro",
+                    "version": "1.0.0",
+                    "description": "Laser Gyroscope Simulation System"
+                }
+            }
+        except Exception as e:
+            # 其他异常，使用默认配置
+            self.specs = {
+                "system": {
+                    "name": "LaserGyro",
+                    "version": "1.0.0",
+                    "description": "Laser Gyroscope Simulation System"
+                }
+            }
         
         self.error_sources = []
         self.allocations = {}

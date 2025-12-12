@@ -225,6 +225,59 @@ class LaserGyroSystemSimulator:
         # 生成误差信号
         error_signal = np.random.normal(0, adjusted_rss_error, len(accumulated_phase))
         
+        # 动态故障注入逻辑
+        # 检查是否有外部传递的故障配置
+        if hasattr(self, 'fault_config'):
+            fault_config = self.fault_config
+            fault_type = fault_config.get('fault_type', 'none')
+            fault_severity = fault_config.get('fault_severity', 0.5)
+            fault_injection_time = fault_config.get('fault_injection_time', 0.0)
+            
+            if fault_type != 'none':
+                # 找到故障注入时间点的索引
+                injection_index = np.where(self.time_vector >= fault_injection_time)[0]
+                if len(injection_index) > 0:
+                    injection_index = injection_index[0]
+                    
+                    # 根据故障类型调整误差信号
+                    if fault_type == 'optical_imperfection':
+                        # 光学缺陷：增加相位误差
+                        optical_error = np.random.normal(0, adjusted_rss_error * fault_severity * 2, len(accumulated_phase))
+                        error_signal[injection_index:] += optical_error[injection_index:]
+                    elif fault_type == 'detector_noise':
+                        # 探测器噪声：增加高频噪声
+                        detector_noise = np.random.normal(0, adjusted_rss_error * fault_severity * 3, len(accumulated_phase))
+                        error_signal[injection_index:] += detector_noise[injection_index:]
+                    elif fault_type == 'amplifier_offset':
+                        # 放大器偏移：添加直流偏移
+                        offset = np.mean(error_signal[:injection_index]) * fault_severity * 5
+                        error_signal[injection_index:] += offset
+                    elif fault_type == 'thermal_drift':
+                        # 热漂移：随时间变化的漂移
+                        drift = np.linspace(0, adjusted_rss_error * fault_severity * 4, len(accumulated_phase))
+                        error_signal[injection_index:] += drift[injection_index:]
+                    elif fault_type == 'mechanical_vibration':
+                        # 机械振动：正弦振动
+                        vibration_freq = 10.0  # 10Hz振动
+                        vibration = np.sin(2 * np.pi * vibration_freq * self.time_vector) * adjusted_rss_error * fault_severity * 3
+                        error_signal[injection_index:] += vibration[injection_index:]
+                    elif fault_type == 'cavity_leak':
+                        # 谐振腔漏气：增加相位噪声
+                        cavity_error = np.random.normal(0, adjusted_rss_error * fault_severity * 2.5, len(accumulated_phase))
+                        error_signal[injection_index:] += cavity_error[injection_index:]
+                    elif fault_type == 'mirror_loss':
+                        # 反射镜损耗：降低信号幅度（通过增加误差实现）
+                        mirror_loss = np.random.normal(0, adjusted_rss_error * fault_severity * 1.5, len(accumulated_phase))
+                        error_signal[injection_index:] += mirror_loss[injection_index:]
+                    elif fault_type == 'electrode_short':
+                        # 电极短路：增加大的随机误差
+                        electrode_error = np.random.normal(0, adjusted_rss_error * fault_severity * 4, len(accumulated_phase))
+                        error_signal[injection_index:] += electrode_error[injection_index:]
+                    elif fault_type == 'control_loop_failure':
+                        # 控制环路故障：增加控制误差
+                        control_error = np.random.normal(0, adjusted_rss_error * fault_severity * 3.5, len(accumulated_phase))
+                        error_signal[injection_index:] += control_error[injection_index:]
+        
         # 应用误差到输出
         corrupted_phase = accumulated_phase + error_signal
         corrupted_phase_output = phase_output + error_signal[:len(phase_output)]
