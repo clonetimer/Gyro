@@ -1085,3 +1085,73 @@ TypeError: app() got an unexpected keyword argument 'window_width'
 2025-12-12 18:38:37,554 - root - INFO - [SUCCESS] 仿真配置已更新
 2025-12-12 18:38:37,559 - gui.config_panel - INFO - [SUCCESS] 配置已应用到仿真控制器
 2025-12-12 18:39:01,675 - __main__ - INFO - 激光陀螺仿真平台已关闭
+2025-12-12 18:41:44,718 - __main__ - INFO - 成功加载配置文件: D:\Project\Gyro\operator\config\default_config.json
+2025-12-12 18:41:44,718 - __main__ - INFO - 启动激光陀螺仿真平台
+2025-12-12 18:41:46,740 - root - INFO - [SUCCESS] 成功导入系统级仿真器
+2025-12-12 18:41:46,741 - root - INFO - [SUCCESS] 仿真控制器初始化完成
+2025-12-12 18:41:46,741 - __main__ - INFO - 以本地模式启动
+2025-12-12 18:41:46,742 - flet - INFO - Assets path configured: D:\Project\Gyro\operator\assets
+2025-12-12 18:41:46,743 - flet - INFO - Starting up TCP server on localhost:50390
+2025-12-12 18:41:46,746 - flet - INFO - Flet app has started...
+2025-12-12 18:41:46,749 - flet - INFO - App URL: tcp://localhost:50390
+2025-12-12 18:41:46,749 - flet_desktop - INFO - Starting Flet View app...
+2025-12-12 18:41:46,749 - flet_desktop - INFO - Looking for Flet executable at: D:\Project\Gyro\.venv\lib\site-packages\flet_desktop\app\flet\flet.exe
+2025-12-12 18:41:46,749 - flet_desktop - INFO - Flet View found in: D:\Project\Gyro\.venv\lib\site-packages\flet_desktop\app\flet\flet.exe
+2025-12-12 18:41:46,917 - flet - INFO - App session started
+2025-12-12 18:41:46,930 - gui.main_window - INFO - [SUCCESS] 主窗口初始化完成
+2025-12-12 18:41:46,933 - gui.config_panel - INFO - [SUCCESS] 配置面板初始化完成
+2025-12-12 18:41:46,933 - gui.monitor_panel - INFO - [SUCCESS] 监控面板初始化完成
+2025-12-12 18:41:46,935 - gui.analysis_panel - INFO - [SUCCESS] 分析面板初始化完成
+2025-12-12 18:41:46,936 - gui.replay_panel - INFO - [SUCCESS] 回放面板初始化完成
+2025-12-12 18:41:46,944 - gui.main_window - INFO - [SUCCESS] 主窗口界面构建完成
+2025-12-12 18:42:00,266 - root - INFO - [SUCCESS] 仿真配置已更新
+2025-12-12 18:42:00,272 - gui.config_panel - INFO - [SUCCESS] 配置已应用到仿真控制器
+2025-12-12 18:42:09,212 - root - INFO - [SUCCESS] 仿真配置已更新
+2025-12-12 18:42:09,217 - gui.config_panel - INFO - [SUCCESS] 配置已应用到仿真控制器
+2025-12-12 18:42:18,169 - root - INFO - [SUCCESS] 仿真配置已更新
+2025-12-12 18:42:18,174 - gui.config_panel - INFO - [SUCCESS] 配置已应用到仿真控制器
+2025-12-12 18:42:31,306 - root - INFO - [SUCCESS] 仿真配置已更新
+2025-12-12 18:42:31,313 - gui.config_panel - INFO - [SUCCESS] 配置已应用到仿真控制器
+2025-12-12 18:42:37,218 - gui.monitor_panel - INFO - [INFO] 开始仿真
+2025-12-12 18:42:37,220 - root - INFO - [SUCCESS] 仿真已启动
+2025-12-12 18:42:37,228 - gui.main_window - INFO - [INFO] 状态更新: 初始化完成
+2025-12-12 18:42:37,229 - root - INFO - [SUCCESS] 仿真器初始化完成
+2025-12-12 18:42:37,234 - gui.main_window - INFO - [INFO] 状态更新: 仿真开始
+2025-12-12 18:42:37,473 - gui.main_window - INFO - [INFO] 状态更新: 仿真完成
+2025-12-12 18:42:37,667 - gui.analysis_panel - INFO - [SUCCESS] 分析面板数据已更新
+2025-12-12 18:42:37,667 - gui.main_window - INFO - [INFO] 接收到仿真数据，已更新面板
+2025-12-12 18:42:37,672 - root - INFO - [SUCCESS] 仿真执行完成
+2025-12-12 18:42:43,071 - gui.analysis_panel - INFO - [INFO] 分析类型已切换为: 频域分析
+2025-12-12 18:42:44,476 - gui.analysis_panel - INFO - [INFO] 分析类型已切换为: Allan方差分析
+2025-12-12 18:42:46,018 - gui.analysis_panel - INFO - [INFO] 分析类型已切换为: 噪声分布分析
+2025-12-12 18:42:48,358 - gui.analysis_panel - INFO - [INFO] 分析类型已切换为: 性能对比
+2025-12-12 18:42:52,174 - root - INFO - [SUCCESS] 仿真数据已保存到: D:\Project\Gyro\results\gyro_data_20251212_184252.npz
+2025-12-12 18:42:52,179 - gui.analysis_panel - INFO - [SUCCESS] 数据已导出到: D:\Project\Gyro\results\gyro_data_20251212_184252.npz
+2025-12-12 18:42:57,176 - gui.replay_panel - INFO - [INFO] 选择文件: D:\Project\Gyro\results\gyro_data_20251212_184252.npz
+2025-12-12 18:42:58,060 - gui.replay_panel - INFO - [INFO] 开始加载文件: D:\Project\Gyro\results\gyro_data_20251212_184252.npz
+2025-12-12 18:42:58,077 - gui.replay_panel - INFO - [INFO] 加载数据通道: time, 形状: (1000000,)
+2025-12-12 18:42:58,091 - gui.replay_panel - INFO - [INFO] 加载数据通道: rotation_rate, 形状: (1000000,)
+2025-12-12 18:42:58,106 - gui.replay_panel - INFO - [INFO] 加载数据通道: true_rotation_rate, 形状: (1000000,)
+2025-12-12 18:42:58,123 - gui.replay_panel - INFO - [INFO] 加载数据通道: frequency_shift, 形状: (1000000,)
+2025-12-12 18:42:58,138 - gui.replay_panel - INFO - [INFO] 加载数据通道: beat_frequency, 形状: (1000000,)
+2025-12-12 18:42:58,153 - gui.replay_panel - INFO - [INFO] 加载数据通道: phase_output, 形状: (1000000,)
+2025-12-12 18:42:58,169 - gui.replay_panel - INFO - [INFO] 加载数据通道: accumulated_phase, 形状: (1000000,)
+2025-12-12 18:42:58,170 - gui.replay_panel - WARNING - [WARNING] 跳过数据通道 control_results: Object arrays cannot be loaded when allow_pickle=False
+2025-12-12 18:42:58,171 - gui.replay_panel - WARNING - [WARNING] 跳过数据通道 error_budget: Object arrays cannot be loaded when allow_pickle=False
+2025-12-12 18:42:58,175 - gui.replay_panel - INFO - [INFO] 成功加载文件: D:\Project\Gyro\results\gyro_data_20251212_184252.npz
+2025-12-12 18:42:58,175 - gui.replay_panel - INFO - [INFO] 数据包含键: ['time', 'rotation_rate', 'true_rotation_rate', 'frequency_shift', 'beat_frequency', 'phase_output', 'accumulated_phase']
+2025-12-12 18:43:04,523 - gui.replay_panel - INFO - [INFO] 开始绘制数据: time, 数据形状: (1000000,), 数据类型: float64
+2025-12-12 18:43:04,861 - gui.replay_panel - INFO - [INFO] 绘制数据完成: time
+2025-12-12 18:43:05,450 - gui.replay_panel - INFO - [INFO] 开始绘制数据: rotation_rate, 数据形状: (1000000,), 数据类型: float64
+2025-12-12 18:43:05,758 - gui.replay_panel - INFO - [INFO] 绘制数据完成: rotation_rate
+2025-12-12 18:43:06,682 - gui.replay_panel - INFO - [INFO] 开始绘制数据: true_rotation_rate, 数据形状: (1000000,), 数据类型: float64
+2025-12-12 18:43:06,993 - gui.replay_panel - INFO - [INFO] 绘制数据完成: true_rotation_rate
+2025-12-12 18:43:07,770 - gui.replay_panel - INFO - [INFO] 开始绘制数据: frequency_shift, 数据形状: (1000000,), 数据类型: float64
+2025-12-12 18:43:08,084 - gui.replay_panel - INFO - [INFO] 绘制数据完成: frequency_shift
+2025-12-12 18:43:08,635 - gui.replay_panel - INFO - [INFO] 开始绘制数据: beat_frequency, 数据形状: (1000000,), 数据类型: float64
+2025-12-12 18:43:08,937 - gui.replay_panel - INFO - [INFO] 绘制数据完成: beat_frequency
+2025-12-12 18:43:09,714 - gui.replay_panel - INFO - [INFO] 开始绘制数据: phase_output, 数据形状: (1000000,), 数据类型: float64
+2025-12-12 18:43:10,056 - gui.replay_panel - INFO - [INFO] 绘制数据完成: phase_output
+2025-12-12 18:43:10,675 - gui.replay_panel - INFO - [INFO] 开始绘制数据: accumulated_phase, 数据形状: (1000000,), 数据类型: float64
+2025-12-12 18:43:11,025 - gui.replay_panel - INFO - [INFO] 绘制数据完成: accumulated_phase
+2025-12-12 18:43:15,933 - __main__ - INFO - 激光陀螺仿真平台已关闭
