@@ -1,0 +1,9 @@
+{
+  "gyro_type": "gyro1",
+  "simulation": {
+    "duration": 10,
+    "sample_rate": 100,
+    "temperature": 25,
+    "voltage": 5.0
+  }
+}

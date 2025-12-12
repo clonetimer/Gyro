@@ -1,0 +1,44 @@
+2025-12-11 22:59:43,893 - main_program_debugger - INFO - 开始调试主程序
+2025-12-11 22:59:43,895 - main_program_debugger - INFO - 开始测试导入
+2025-12-11 22:59:49,627 - matplotlib - DEBUG - matplotlib data path: D:\Project\py\Gyro\gyro\lib\site-packages\matplotlib\mpl-data
+2025-12-11 22:59:49,643 - matplotlib - DEBUG - CONFIGDIR=C:\Users\deng'yuan'hang\.matplotlib
+2025-12-11 22:59:49,647 - matplotlib - DEBUG - interactive is False
+2025-12-11 22:59:49,647 - matplotlib - DEBUG - platform is win32
+2025-12-11 22:59:49,701 - matplotlib - DEBUG - CACHEDIR=C:\Users\deng'yuan'hang\.matplotlib
+2025-12-11 22:59:49,710 - matplotlib.font_manager - DEBUG - Using fontManager instance from C:\Users\deng'yuan'hang\.matplotlib\fontlist-v390.json
+2025-12-11 22:59:50,190 - main_program_debugger - INFO - 成功导入 interface.base
+2025-12-11 22:59:50,190 - main_program_debugger - INFO - 成功导入 interface.components
+2025-12-11 22:59:50,190 - main_program_debugger - INFO - 成功导入 interface.utils
+2025-12-11 22:59:50,191 - main_program_debugger - INFO - 成功导入 interface.events
+2025-12-11 22:59:54,014 - h5py._conv - DEBUG - Creating converter from 7 to 5
+2025-12-11 22:59:54,015 - h5py._conv - DEBUG - Creating converter from 5 to 7
+2025-12-11 22:59:54,015 - h5py._conv - DEBUG - Creating converter from 7 to 5
+2025-12-11 22:59:54,015 - h5py._conv - DEBUG - Creating converter from 5 to 7
+2025-12-11 22:59:54,059 - main_program_debugger - INFO - 成功导入 src.main_program
+2025-12-11 22:59:54,059 - main_program_debugger - INFO - 所有导入测试通过
+2025-12-11 22:59:54,060 - main_program_debugger - INFO - 开始测试组件注册机制
+2025-12-11 22:59:54,060 - main_program_debugger - INFO - 组件注册表: ['Button', 'IconButton', 'FloatingActionButton', 'Input', 'TextField', 'NumericInput', 'Slider', 'Checkbox', 'Switch', 'Dropdown', 'RadioGroup', 'DataTable', 'Container', 'Card', 'Column', 'Row', 'Text', 'ProgressBar', 'CircularProgress', 'MatplotlibChart', 'LineChart', 'BarChart']
+2025-12-11 22:59:54,061 - main_program_debugger - INFO - 所有核心组件均已注册
+2025-12-11 22:59:54,061 - main_program_debugger - INFO - 组件注册机制测试完成
+2025-12-11 22:59:54,061 - main_program_debugger - INFO - 开始测试事件系统
+2025-12-11 22:59:54,061 - main_program_debugger - INFO - 成功订阅事件 'test_event'
+2025-12-11 22:59:54,062 - main_program_debugger - DEBUG - 事件处理函数被调用，数据: 测试数据1
+2025-12-11 22:59:54,062 - main_program_debugger - DEBUG - 事件处理函数被调用，数据: 测试数据2
+2025-12-11 22:59:54,062 - main_program_debugger - INFO - 成功发布事件 'test_event'
+2025-12-11 22:59:54,062 - main_program_debugger - INFO - 事件系统测试通过
+2025-12-11 22:59:54,062 - main_program_debugger - INFO - 开始测试配置管理器
+2025-12-11 22:59:54,064 - main_program_debugger - INFO - 成功设置配置
+2025-12-11 22:59:54,064 - main_program_debugger - INFO - 获取配置结果: value1=value1, value2=123, value3=True, value4=default
+2025-12-11 22:59:54,064 - main_program_debugger - INFO - 配置设置和获取测试通过
+2025-12-11 22:59:54,068 - main_program_debugger - INFO - 成功保存配置到 C:\Users\DENG'Y~1\AppData\Local\Temp\tmp2znr0r1q.json
+2025-12-11 22:59:54,071 - main_program_debugger - INFO - 配置保存和加载测试通过
+2025-12-11 22:59:54,072 - main_program_debugger - INFO - 配置管理器测试完成
+2025-12-11 22:59:54,073 - main_program_debugger - INFO - 
+测试结果汇总:
+2025-12-11 22:59:54,075 - main_program_debugger - INFO - imports: 通过
+2025-12-11 22:59:54,075 - main_program_debugger - INFO - component_registry: 通过
+2025-12-11 22:59:54,076 - main_program_debugger - INFO - event_system: 通过
+2025-12-11 22:59:54,076 - main_program_debugger - INFO - config_manager: 通过
+2025-12-11 22:59:54,077 - main_program_debugger - INFO - 
+总体测试结果: 4/4 通过
+2025-12-11 22:59:54,077 - main_program_debugger - INFO - 所有测试均已通过，主程序基本功能正常

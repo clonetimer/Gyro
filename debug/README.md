@@ -213,6 +213,90 @@ python debug/test_phase_detector.py
 python debug/test_photodiode.py
 ```
 
+### 2.10 test_opamp_models.py
+
+**主要功能**：测试运算放大器模型的功能和性能。
+
+**实现逻辑**：
+- 导入运算放大器类
+- 测试放大器特性（增益、带宽等）
+- 验证模型的准确性
+
+**关键技术点**：
+- 运算放大器特性测试
+- 模型准确性验证
+
+**依赖关系**：
+- src/circuit_level/opamp_models.py
+
+**使用示例**：
+```python
+python debug/test_opamp_models.py
+```
+
+### 2.11 test_transimpedance.py
+
+**主要功能**：测试跨阻放大器的功能和性能。
+
+**实现逻辑**：
+- 导入跨阻放大器类
+- 测试放大特性
+- 验证噪声模型
+
+**关键技术点**：
+- 放大特性测试
+- 噪声模型验证
+
+**依赖关系**：
+- src/circuit_level/transimpedance.py
+
+**使用示例**：
+```python
+python debug/test_transimpedance.py
+```
+
+### 2.12 test_system_simulation.py
+
+**主要功能**：测试系统级仿真的功能和性能。
+
+**实现逻辑**：
+- 导入系统仿真类
+- 测试仿真流程
+- 验证仿真结果的准确性
+
+**关键技术点**：
+- 系统仿真流程测试
+- 仿真结果验证
+
+**依赖关系**：
+- src/system_level/system_simulator.py
+
+**使用示例**：
+```python
+python debug/test_system_simulation.py
+```
+
+### 2.13 test_interface.py
+
+**主要功能**：测试界面组件和功能的完整性。
+
+**实现逻辑**：
+- 导入界面相关模块
+- 测试界面组件的初始化
+- 验证界面事件处理
+
+**关键技术点**：
+- 界面组件测试
+- 事件处理验证
+
+**依赖关系**：
+- src/interface/ 相关模块
+
+**使用示例**：
+```python
+python debug/test_interface.py
+```
+
 ## 3. 使用示例
 
 ### 3.1 检测和修复编码问题
@@ -243,6 +327,18 @@ python debug/test_photodiode.py
 
 # 测试相位检测器
 python debug/test_phase_detector.py
+
+# 测试运算放大器模型
+python debug/test_opamp_models.py
+
+# 测试跨阻放大器
+python debug/test_transimpedance.py
+
+# 测试系统级仿真
+python debug/test_system_simulation.py
+
+# 测试界面组件
+python debug/test_interface.py
 ```
 
 ## 4. 注意事项
