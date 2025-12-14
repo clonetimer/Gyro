@@ -130,34 +130,42 @@ def visualize_results(cavity_params, sagnac, rotation_curve, freq_shifts, time):
     
     print("   正在生成可视化结果...")
     
-    # 1. 创建图形，包含3个子图
-    plt.figure(figsize=(15, 12))
+    # 使用更简洁的图形设置
+    fig, axes = plt.subplots(3, 1, figsize=(10, 12))
     
+    # 为每个子图应用统一的美化设置
+    for ax in axes:
+        # 添加完整的四周图框
+        for spine in ax.spines.values():
+            spine.set_visible(True)
+            spine.set_color('black')
+            spine.set_linewidth(1)
+        
+        # 设置纯白色背景
+        ax.set_facecolor('white')
+        
     # 子图1: 旋转速率曲线
-    plt.subplot(3, 1, 1)
-    plt.plot(time, rotation_curve, 'b-', linewidth=2)
-    plt.title('旋转速率曲线')
-    plt.xlabel('时间 (s)')
-    plt.ylabel('旋转速率 (rad/s)')
-    plt.grid(True, alpha=0.3)
+    axes[0].plot(time, rotation_curve)
+    axes[0].set_title('旋转速率曲线')
+    axes[0].set_xlabel('时间 (s)')
+    axes[0].set_ylabel('旋转速率 (rad/s)')
+    axes[0].grid(True, color='black')
     
     # 子图2: 萨格纳克频移曲线
-    plt.subplot(3, 1, 2)
-    plt.plot(time, freq_shifts, 'r-', linewidth=2)
-    plt.title('萨格纳克频移曲线')
-    plt.xlabel('时间 (s)')
-    plt.ylabel('频移 (Hz)')
-    plt.grid(True, alpha=0.3)
+    axes[1].plot(time, freq_shifts, 'r')
+    axes[1].set_title('萨格纳克频移曲线')
+    axes[1].set_xlabel('时间 (s)')
+    axes[1].set_ylabel('频移 (Hz)')
+    axes[1].grid(True, color='black')
     
     # 子图3: 旋转速率与频移关系
-    plt.subplot(3, 1, 3)
-    plt.scatter(rotation_curve, freq_shifts, s=10, alpha=0.5, color='g')
-    plt.title('旋转速率与频移关系')
-    plt.xlabel('旋转速率 (rad/s)')
-    plt.ylabel('频移 (Hz)')
-    plt.grid(True, alpha=0.3)
+    axes[2].scatter(rotation_curve, freq_shifts, s=10, alpha=0.6)
+    axes[2].set_title('旋转速率与频移关系')
+    axes[2].set_xlabel('旋转速率 (rad/s)')
+    axes[2].set_ylabel('频移 (Hz)')
+    axes[2].grid(True, color='black')
     
-    # 调整布局
+    # 自动调整布局
     plt.tight_layout()
     
     # 保存图像

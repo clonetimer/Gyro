@@ -71,21 +71,26 @@ def sagnac_effect_demo():
     
     plt.figure(figsize=(12, 8))
     
+    # 创建子图并应用统一的美化设置
+    axes = []
+    
     # 子图1: 旋转速率 vs 频移
-    plt.subplot(2, 2, 1)
-    plt.plot(rotation_rates, freq_shifts, linewidth=2, color='blue')
-    plt.title('旋转速率与萨格纳克频移的关系')
-    plt.xlabel('旋转速率 (rad/s)')
-    plt.ylabel('萨格纳克频移 (Hz)')
-    plt.grid(True, alpha=0.3)
+    ax1 = plt.subplot(2, 2, 1)
+    axes.append(ax1)
+    ax1.plot(rotation_rates, freq_shifts, linewidth=2, color='blue')
+    ax1.set_title('旋转速率与萨格纳克频移的关系')
+    ax1.set_xlabel('旋转速率 (rad/s)')
+    ax1.set_ylabel('萨格纳克频移 (Hz)')
+    ax1.grid(True, color='black')
     
     # 子图2: 旋转速率 vs 相位差
-    plt.subplot(2, 2, 2)
-    plt.plot(rotation_rates, phase_diffs, linewidth=2, color='red')
-    plt.title('旋转速率与相位差的关系')
-    plt.xlabel('旋转速率 (rad/s)')
-    plt.ylabel('相位差 (rad)')
-    plt.grid(True, alpha=0.3)
+    ax2 = plt.subplot(2, 2, 2)
+    axes.append(ax2)
+    ax2.plot(rotation_rates, phase_diffs, linewidth=2, color='red')
+    ax2.set_title('旋转速率与相位差的关系')
+    ax2.set_xlabel('旋转速率 (rad/s)')
+    ax2.set_ylabel('相位差 (rad)')
+    ax2.grid(True, color='black')
     
     # 4. 不同旋转曲线下的频移
     print("\n4. 不同旋转曲线下的频移")
@@ -104,35 +109,48 @@ def sagnac_effect_demo():
     }
     
     # 子图3: 不同旋转曲线
-    plt.subplot(2, 2, 3)
+    ax3 = plt.subplot(2, 2, 3)
+    axes.append(ax3)
     for name, curve in rotation_curves.items():
-        plt.plot(time, curve, label=name, linewidth=1.5)
-    plt.title('不同类型的旋转曲线')
-    plt.xlabel('时间 (s)')
-    plt.ylabel('旋转速率 (rad/s)')
-    plt.grid(True, alpha=0.3)
-    plt.legend()
+        ax3.plot(time, curve, label=name, linewidth=1.5)
+    ax3.set_title('不同类型的旋转曲线')
+    ax3.set_xlabel('时间 (s)')
+    ax3.set_ylabel('旋转速率 (rad/s)')
+    ax3.grid(True, color='black')
+    ax3.legend()
     
     # 子图4: 对应的频移曲线
-    plt.subplot(2, 2, 4)
+    ax4 = plt.subplot(2, 2, 4)
+    axes.append(ax4)
     for name, curve in rotation_curves.items():
         # 计算频移
         curve_freq_shifts = np.zeros_like(curve)
         for i, rate in enumerate(curve):
             curve_freq_shifts[i] = sagnac.frequency_shift(rate)
-        plt.plot(time, curve_freq_shifts, label=name, linewidth=1.5)
-    plt.title('对应的萨格纳克频移曲线')
-    plt.xlabel('时间 (s)')
-    plt.ylabel('频移 (Hz)')
-    plt.grid(True, alpha=0.3)
-    plt.legend()
+        ax4.plot(time, curve_freq_shifts, label=name, linewidth=1.5)
+    ax4.set_title('对应的萨格纳克频移曲线')
+    ax4.set_xlabel('时间 (s)')
+    ax4.set_ylabel('频移 (Hz)')
+    ax4.grid(True, color='black')
+    ax4.legend()
+    
+    # 为每个子图应用统一的美化设置
+    for ax in axes:
+        # 添加完整的四周图框
+        for spine in ax.spines.values():
+            spine.set_visible(True)
+            spine.set_color('black')
+            spine.set_linewidth(1)
+        
+        # 设置纯白色背景
+        ax.set_facecolor('white')
     
     plt.tight_layout()
     
     # 保存图像
     output_dir = os.path.join(project_root, 'results')
     os.makedirs(output_dir, exist_ok=True)
-    image_path = os.path.join(output_dir, 'sagnac_effect_demo.png')
+    image_path = os.path.join(output_dir, '03_sagnac_effect_demo.png')
     plt.savefig(image_path, dpi=300, bbox_inches='tight')
     print(f"   图像保存到: {image_path}")
     
@@ -142,8 +160,7 @@ def sagnac_effect_demo():
     print("\n5. 萨格纳克效应公式验证")
     
     # 使用萨格纳克公式手动计算
-    c = 3e8  # 光速, m/s
-    manual_freq_shifts = (4 * np.pi * cavity_params.area * rotation_rates) / (cavity_params.wavelength * c)
+    manual_freq_shifts = (4 * cavity_params.area * rotation_rates) / (cavity_params.wavelength * cavity_params.perimeter)
     
     # 比较计算结果
     max_diff = np.max(np.abs(freq_shifts - manual_freq_shifts))
@@ -151,7 +168,10 @@ def sagnac_effect_demo():
     
     print(f"   公式计算与框架计算的最大差异: {max_diff:.6f} Hz")
     print(f"   公式计算与框架计算的平均差异: {avg_diff:.6f} Hz")
-    print(f"   验证结果: {'✅ 一致' if max_diff < 1e-10 else '❌ 不一致'}")
+    
+    # 使用numpy的allclose进行更合理的浮点数比较
+    is_consistent = np.allclose(freq_shifts, manual_freq_shifts)
+    print(f"   验证结果: {'✅ 一致' if is_consistent else '❌ 不一致'}")
     
     # 6. 标度因数的影响因素
     print("\n6. 标度因数的影响因素")
@@ -191,26 +211,42 @@ def sagnac_effect_demo():
     # 绘制影响因素
     plt.figure(figsize=(12, 5))
     
+    # 创建子图并应用统一的美化设置
+    axes2 = []
+    
     # 子图1: 面积对标度因数的影响
-    plt.subplot(1, 2, 1)
-    plt.plot(areas, scale_factors_area, 'o-', linewidth=2, color='green')
-    plt.title('面积对标度因数的影响')
-    plt.xlabel('谐振腔面积 (m²)')
-    plt.ylabel('标度因数 (Hz/(rad/s))')
-    plt.grid(True, alpha=0.3)
+    ax5 = plt.subplot(1, 2, 1)
+    axes2.append(ax5)
+    ax5.plot(areas, scale_factors_area, 'o-', linewidth=2, color='green')
+    ax5.set_title('面积对标度因数的影响')
+    ax5.set_xlabel('谐振腔面积 (m2)')
+    ax5.set_ylabel('标度因数 (Hz/(rad/s))')
+    ax5.grid(True, color='black')
     
     # 子图2: 波长对标度因数的影响
-    plt.subplot(1, 2, 2)
-    plt.plot(wavelengths * 1e9, scale_factors_wavelength, 'o-', linewidth=2, color='purple')
-    plt.title('波长对标度因数的影响')
-    plt.xlabel('激光波长 (nm)')
-    plt.ylabel('标度因数 (Hz/(rad/s))')
-    plt.grid(True, alpha=0.3)
+    ax6 = plt.subplot(1, 2, 2)
+    axes2.append(ax6)
+    ax6.plot(wavelengths * 1e9, scale_factors_wavelength, 'o-', linewidth=2, color='purple')
+    ax6.set_title('波长对标度因数的影响')
+    ax6.set_xlabel('激光波长 (nm)')
+    ax6.set_ylabel('标度因数 (Hz/(rad/s))')
+    ax6.grid(True, color='black')
+    
+    # 为每个子图应用统一的美化设置
+    for ax in axes2:
+        # 添加完整的四周图框
+        for spine in ax.spines.values():
+            spine.set_visible(True)
+            spine.set_color('black')
+            spine.set_linewidth(1)
+        
+        # 设置纯白色背景
+        ax.set_facecolor('white')
     
     plt.tight_layout()
     
     # 保存图像
-    factors_image_path = os.path.join(output_dir, 'sagnac_factors_demo.png')
+    factors_image_path = os.path.join(output_dir, '03_sagnac_factors_demo.png')
     plt.savefig(factors_image_path, dpi=300, bbox_inches='tight')
     print(f"   影响因素图像保存到: {factors_image_path}")
     

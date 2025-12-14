@@ -1155,3 +1155,90 @@ TypeError: app() got an unexpected keyword argument 'window_width'
 2025-12-12 18:43:10,675 - gui.replay_panel - INFO - [INFO] 开始绘制数据: accumulated_phase, 数据形状: (1000000,), 数据类型: float64
 2025-12-12 18:43:11,025 - gui.replay_panel - INFO - [INFO] 绘制数据完成: accumulated_phase
 2025-12-12 18:43:15,933 - __main__ - INFO - 激光陀螺仿真平台已关闭
+2025-12-14 13:39:11,877 - __main__ - INFO - 成功加载配置文件: d:\Project\Gyro\operator\config\default_config.json
+2025-12-14 13:39:11,879 - __main__ - INFO - 启动激光陀螺仿真平台
+2025-12-14 13:39:44,848 - root - INFO - [SUCCESS] 成功导入系统级仿真器
+2025-12-14 13:39:44,848 - root - INFO - [SUCCESS] 仿真控制器初始化完成
+2025-12-14 13:39:44,848 - __main__ - INFO - 以本地模式启动
+2025-12-14 13:39:44,850 - flet - INFO - Assets path configured: D:\Project\Gyro\operator\assets
+2025-12-14 13:39:44,851 - flet - INFO - Starting up TCP server on localhost:62129
+2025-12-14 13:39:44,855 - flet - INFO - Flet app has started...
+2025-12-14 13:39:44,858 - flet - INFO - App URL: tcp://localhost:62129
+2025-12-14 13:39:44,858 - flet_desktop - INFO - Starting Flet View app...
+2025-12-14 13:39:44,858 - flet_desktop - INFO - Looking for Flet executable at: D:\Project\Gyro\.venv\lib\site-packages\flet_desktop\app\flet\flet.exe
+2025-12-14 13:39:44,859 - flet_desktop - INFO - Flet View found in: D:\Project\Gyro\.venv\lib\site-packages\flet_desktop\app\flet\flet.exe
+2025-12-14 13:39:46,205 - flet - INFO - App session started
+2025-12-14 13:39:46,229 - gui.main_window - INFO - [SUCCESS] 主窗口初始化完成
+2025-12-14 13:39:46,232 - gui.config_panel - INFO - [SUCCESS] 配置面板初始化完成
+2025-12-14 13:39:46,233 - gui.monitor_panel - INFO - [SUCCESS] 监控面板初始化完成
+2025-12-14 13:39:46,234 - gui.analysis_panel - INFO - [SUCCESS] 分析面板初始化完成
+2025-12-14 13:39:46,243 - gui.replay_panel - INFO - [SUCCESS] 回放面板初始化完成
+2025-12-14 13:39:46,252 - gui.main_window - INFO - [SUCCESS] 主窗口界面构建完成
+2025-12-14 13:40:09,888 - root - INFO - [SUCCESS] 仿真配置已更新
+2025-12-14 13:40:09,893 - gui.config_panel - INFO - [SUCCESS] 配置已应用到仿真控制器
+2025-12-14 13:40:14,599 - gui.config_panel - INFO - [SUCCESS] 配置已保存到文件
+2025-12-14 13:40:16,678 - gui.config_panel - INFO - [SUCCESS] 配置已从文件加载
+2025-12-14 13:40:20,720 - gui.monitor_panel - INFO - [INFO] 开始仿真
+2025-12-14 13:40:20,722 - root - INFO - [SUCCESS] 仿真已启动
+2025-12-14 13:40:20,785 - gui.main_window - INFO - [INFO] 状态更新: 初始化完成
+2025-12-14 13:40:20,786 - root - INFO - [SUCCESS] 仿真器初始化完成
+2025-12-14 13:40:20,792 - gui.main_window - INFO - [INFO] 状态更新: 仿真开始
+2025-12-14 13:40:20,947 - gui.main_window - INFO - [INFO] 状态更新: 仿真完成
+2025-12-14 13:40:20,954 - root - ERROR - [ERROR] 计算性能指标失败: integer division or modulo by zero
+2025-12-14 13:40:20,961 - gui.analysis_panel - INFO - [SUCCESS] 分析面板数据已更新
+2025-12-14 13:40:20,962 - gui.main_window - INFO - [INFO] 接收到仿真数据，已更新面板
+2025-12-14 13:40:20,978 - root - INFO - [SUCCESS] 仿真执行完成
+2025-12-14 13:40:30,741 - gui.analysis_panel - INFO - [INFO] 分析类型已切换为: 频域分析
+2025-12-14 13:40:32,197 - gui.analysis_panel - INFO - [INFO] 分析类型已切换为: 频域分析
+2025-12-14 13:40:33,509 - gui.analysis_panel - INFO - [INFO] 分析类型已切换为: 噪声分布分析
+2025-12-14 13:40:35,034 - gui.analysis_panel - INFO - [INFO] 分析类型已切换为: 性能对比
+2025-12-14 13:40:35,035 - root - ERROR - [ERROR] 计算性能指标失败: integer division or modulo by zero
+2025-12-14 13:40:37,776 - root - INFO - [SUCCESS] 仿真数据已保存到: d:\Project\Gyro\results\gyro_data_20251214_134037.npz
+2025-12-14 13:40:37,780 - gui.analysis_panel - INFO - [SUCCESS] 数据已导出到: d:\Project\Gyro\results\gyro_data_20251214_134037.npz
+2025-12-14 13:40:55,608 - gui.replay_panel - INFO - [INFO] 选择文件: D:\Project\Gyro\results\gyro_data_20251214_134037.npz
+2025-12-14 13:41:00,168 - gui.replay_panel - INFO - [INFO] 开始加载文件: D:\Project\Gyro\results\gyro_data_20251214_134037.npz
+2025-12-14 13:41:00,176 - gui.replay_panel - INFO - [INFO] 加载数据通道: time, 形状: (1000,)
+2025-12-14 13:41:00,177 - gui.replay_panel - INFO - [INFO] 加载数据通道: rotation_rate, 形状: (1000,)
+2025-12-14 13:41:00,177 - gui.replay_panel - INFO - [INFO] 加载数据通道: true_rotation_rate, 形状: (1000,)
+2025-12-14 13:41:00,177 - gui.replay_panel - INFO - [INFO] 加载数据通道: frequency_shift, 形状: (1000,)
+2025-12-14 13:41:00,178 - gui.replay_panel - INFO - [INFO] 加载数据通道: beat_frequency, 形状: (1000,)
+2025-12-14 13:41:00,179 - gui.replay_panel - INFO - [INFO] 加载数据通道: phase_output, 形状: (1000,)
+2025-12-14 13:41:00,179 - gui.replay_panel - INFO - [INFO] 加载数据通道: accumulated_phase, 形状: (1000,)
+2025-12-14 13:41:00,179 - gui.replay_panel - WARNING - [WARNING] 跳过数据通道 control_results: Object arrays cannot be loaded when allow_pickle=False
+2025-12-14 13:41:00,180 - gui.replay_panel - WARNING - [WARNING] 跳过数据通道 error_budget: Object arrays cannot be loaded when allow_pickle=False
+2025-12-14 13:41:00,181 - gui.replay_panel - INFO - [INFO] 成功加载文件: D:\Project\Gyro\results\gyro_data_20251214_134037.npz
+2025-12-14 13:41:00,182 - gui.replay_panel - INFO - [INFO] 数据包含键: ['time', 'rotation_rate', 'true_rotation_rate', 'frequency_shift', 'beat_frequency', 'phase_output', 'accumulated_phase']
+2025-12-14 13:41:03,736 - gui.replay_panel - INFO - [INFO] 开始绘制数据: time, 数据形状: (1000,), 数据类型: float64
+2025-12-14 13:41:04,059 - gui.replay_panel - INFO - [INFO] 绘制数据完成: time
+2025-12-14 13:41:05,154 - gui.replay_panel - INFO - [INFO] 开始绘制数据: rotation_rate, 数据形状: (1000,), 数据类型: float64
+2025-12-14 13:41:05,427 - gui.replay_panel - INFO - [INFO] 绘制数据完成: rotation_rate
+2025-12-14 13:41:07,039 - gui.replay_panel - INFO - [INFO] 开始绘制数据: true_rotation_rate, 数据形状: (1000,), 数据类型: float64
+2025-12-14 13:41:07,287 - gui.replay_panel - INFO - [INFO] 绘制数据完成: true_rotation_rate
+2025-12-14 13:41:08,711 - gui.replay_panel - INFO - [INFO] 开始绘制数据: frequency_shift, 数据形状: (1000,), 数据类型: float64
+2025-12-14 13:41:08,977 - gui.replay_panel - INFO - [INFO] 绘制数据完成: frequency_shift
+2025-12-14 13:41:09,929 - gui.replay_panel - INFO - [INFO] 开始绘制数据: beat_frequency, 数据形状: (1000,), 数据类型: float64
+2025-12-14 13:41:10,172 - gui.replay_panel - INFO - [INFO] 绘制数据完成: beat_frequency
+2025-12-14 13:41:11,138 - gui.replay_panel - INFO - [INFO] 开始绘制数据: phase_output, 数据形状: (1000,), 数据类型: float64
+2025-12-14 13:41:11,437 - gui.replay_panel - INFO - [INFO] 绘制数据完成: phase_output
+2025-12-14 13:41:12,184 - gui.replay_panel - INFO - [INFO] 开始绘制数据: accumulated_phase, 数据形状: (1000,), 数据类型: float64
+2025-12-14 13:41:12,397 - gui.replay_panel - INFO - [INFO] 绘制数据完成: accumulated_phase
+2025-12-14 13:41:18,274 - __main__ - INFO - 激光陀螺仿真平台已关闭
+2025-12-14 13:52:54,124 - __main__ - INFO - [SUCCESS] 成功加载配置文件: D:\Project\Gyro\operator\config\default_config.json
+2025-12-14 13:52:54,124 - __main__ - INFO - [INFO] 启动激光陀螺仿真平台
+2025-12-14 13:52:56,415 - root - INFO - [SUCCESS] 成功导入系统级仿真器
+2025-12-14 13:52:56,416 - root - INFO - [SUCCESS] 仿真控制器初始化完成
+2025-12-14 13:52:56,416 - __main__ - INFO - [INFO] 以本地模式启动
+2025-12-14 13:52:56,417 - flet - INFO - Assets path configured: D:\Project\Gyro\operator\assets
+2025-12-14 13:52:56,419 - flet - INFO - Starting up TCP server on localhost:63047
+2025-12-14 13:52:56,422 - flet - INFO - Flet app has started...
+2025-12-14 13:52:56,425 - flet - INFO - App URL: tcp://localhost:63047
+2025-12-14 13:52:56,425 - flet_desktop - INFO - Starting Flet View app...
+2025-12-14 13:52:56,426 - flet_desktop - INFO - Looking for Flet executable at: D:\Project\Gyro\.venv\lib\site-packages\flet_desktop\app\flet\flet.exe
+2025-12-14 13:52:56,426 - flet_desktop - INFO - Flet View found in: D:\Project\Gyro\.venv\lib\site-packages\flet_desktop\app\flet\flet.exe
+2025-12-14 13:52:56,715 - flet - INFO - App session started
+2025-12-14 13:52:56,725 - gui.main_window - INFO - [SUCCESS] 主窗口初始化完成
+2025-12-14 13:52:56,729 - gui.config_panel - INFO - [SUCCESS] 配置面板初始化完成
+2025-12-14 13:52:56,731 - gui.monitor_panel - INFO - [SUCCESS] 监控面板初始化完成
+2025-12-14 13:52:56,731 - gui.analysis_panel - INFO - [SUCCESS] 分析面板初始化完成
+2025-12-14 13:52:56,734 - gui.replay_panel - INFO - [SUCCESS] 回放面板初始化完成
+2025-12-14 13:52:56,746 - gui.main_window - INFO - [SUCCESS] 主窗口界面构建完成

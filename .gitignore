@@ -15,3 +15,5 @@ gyro/
 # outputs
 results/
 debug/logs/
+temp/
+interface/

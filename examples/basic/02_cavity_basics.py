@@ -46,12 +46,12 @@ def cavity_basics_demo():
     # 2. 萨格纳克效应计算
     print("\n2. 萨格纳克效应计算")
     
-    # 计算标度因数 (K = 4A/(λc))
+    # 计算标度因数 (K = 4A/(λP)) - 与SagnacEffect类一致
     A = cavity_params['area']
     λ = cavity_params['wavelength']
-    c = 3e8  # 光速, m/s
+    P = cavity_params['perimeter']
     
-    scale_factor = (4 * A) / (λ * c)
+    scale_factor = (4 * A) / (λ * P)
     print(f"   标度因数: {scale_factor:.2f} Hz/(rad/s)")
     
     # 3. 旋转速率与频移关系

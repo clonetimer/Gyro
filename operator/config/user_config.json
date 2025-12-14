@@ -1,12 +1,16 @@
 {
   "simulation": {
-    "duration": 1000.0,
-    "sample_rate": 1.0,
+    "duration": 1.0,
+    "sample_rate": 1000.0,
     "temperature": 25.0,
     "rotation_profile": "sine",
     "rotation_amplitude": 5.0,
     "noise_enabled": true,
-    "disturbances_enabled": true
+    "disturbances_enabled": true,
+    "fault_type": "optical_imperfection",
+    "fault_severity": 1.0,
+    "fault_injection_time": 0.7,
+    "noise_level": 0.5
   },
   "laser_gyro": {
     "cavity_length": 0.1,
