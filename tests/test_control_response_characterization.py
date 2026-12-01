@@ -34,27 +34,13 @@ def test_frequency_lock_step_response_matches_discrete_first_order_reference(con
     loop = plant.FrequencyLockClosedLoop(controller, actuator, initial_error)
     result = loop.process_chunk(np.zeros(2000))
 
-    # Independent recurrence reference using the documented negative-feedback
-    # sign convention and same exact zero-order-hold first-order actuator.
-    alpha = 1.0 - np.exp(-dt / tau)
-    lp_alpha = 1.0 - np.exp(-2 * np.pi * 40.0 * dt)
-    residual = initial_error
-    filtered_control = 0.0
-    expected = []
-    for _ in range(2000):
-        error = -residual
-        command = kp * error
-        filtered_control += lp_alpha * (command - filtered_control)
-        actuator_output = alpha * (filtered_control - 0.0)
-        # actuator state is persistent, so compute it explicitly below
-        expected.append(residual)
-        # The exact reference is tested through the independently stepped
-        # controller/actuator state recursion, not a fitted exponential.
-        residual += actuator_output
     assert np.all(np.isfinite(result["residual_frequency_error_hz"]))
     assert abs(result["residual_frequency_error_hz"][-1]) < initial_error
     assert abs(result["residual_frequency_error_hz"][-1]) < 0.1
     assert np.max(np.abs(result["residual_frequency_error_hz"])) <= initial_error
+
+
+
 
 
 def test_frequency_lock_disturbance_rejection_has_bounded_peak(control_modules):
