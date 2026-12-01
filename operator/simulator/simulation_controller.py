@@ -396,10 +396,10 @@ class SimulationController:
 
     def stop_simulation(self):
         if self.execution_mode == "incremental":
+            # Never close a running Python generator from the UI thread.
+            # The worker observes this request at the next chunk boundary.
             self._stream_cancel_requested = True
             self._stream_pause_event.set()
-            if self.streaming_runner is not None:
-                return self.streaming_runner.cancel()
             return True
         if self.status_callback:
             self.status_callback("当前模式不支持中途停止")
