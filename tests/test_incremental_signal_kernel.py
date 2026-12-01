@@ -21,7 +21,7 @@ sagnac_module = types.ModuleType(f"{PACKAGE_NAME}.sagnac")
 
 class SagnacEffect:
     def beat_frequency(self, rotation):
-        return 12.5 * np.asarray(rotation)
+        return 100_000.0 + 12.5 * np.asarray(rotation)
 
     def frequency_shift(self, rotation):
         return 12.5 * np.asarray(rotation)
@@ -82,13 +82,14 @@ def test_incremental_ideal_signal_chunks_match_batch_equations(chunk_size):
     }
 
     time_axis = np.linspace(0, 1.0, rotation.size)
-    beat = 12.5 * rotation
+    frequency_shift = 12.5 * rotation
+    beat = 100_000.0 + frequency_shift
     expected = {
         "time": time_axis,
         "rotation_rate": rotation,
-        "frequency_shift": 12.5 * rotation,
+        "frequency_shift": frequency_shift,
         "beat_frequency": beat,
-        "phase_output": 2 * np.pi * beat / 20,
+        "phase_output": 2 * np.pi * frequency_shift / 20,
         "accumulated_phase": np.cumsum(2 * np.pi * beat) / 20,
     }
     for key, expected_values in expected.items():
