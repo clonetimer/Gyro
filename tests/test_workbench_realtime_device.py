@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import base64
 import sys
+import types
 from pathlib import Path
 
 import numpy as np
@@ -11,6 +12,30 @@ ROOT = Path(__file__).resolve().parents[1]
 OPERATOR_DIR = ROOT / "operator"
 if str(OPERATOR_DIR) not in sys.path:
     sys.path.insert(0, str(OPERATOR_DIR))
+
+# Isolate the controller's streaming contract from the optional full model stack.
+# The production controller receives these two symbols from the real system model.
+fake_src = types.ModuleType("src")
+fake_src.__path__ = []
+fake_system_level = types.ModuleType("src.system_level")
+fake_system_level.__path__ = []
+fake_model = types.ModuleType("src.system_level.system_simulator")
+
+
+class FakeSimulationParameters:
+    def __init__(self, **kwargs):
+        self.__dict__.update(kwargs)
+
+
+class FakeLaserGyroSystemSimulator:
+    pass
+
+
+fake_model.SimulationParameters = FakeSimulationParameters
+fake_model.LaserGyroSystemSimulator = FakeLaserGyroSystemSimulator
+sys.modules.setdefault("src", fake_src)
+sys.modules.setdefault("src.system_level", fake_system_level)
+sys.modules.setdefault("src.system_level.system_simulator", fake_model)
 
 from simulator.simulation_controller import SimulationController
 from gui.device_panel import _make_schematic
