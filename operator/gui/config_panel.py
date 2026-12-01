@@ -9,8 +9,11 @@ import os
 import sys
 import logging
 import json
+import copy
 import flet as ft
 from typing import Dict, Any, List
+
+from gyro_config import validate_simulation_config
 
 # 添加项目根目录到Python路径
 script_dir = os.path.dirname(os.path.abspath(__file__))
@@ -535,28 +538,35 @@ class ConfigPanel:
         self.page.update()
     
     def _update_config_from_fields(self):
-        """
-        从界面字段更新配置字典
-        """
-        # 更新仿真时长
-        duration = float(self.fields["duration"].value)
-        self.config["simulation"]["duration"] = duration
-        
-        # 更新其他仿真参数
-        self.config["simulation"]["sample_rate"] = float(self.fields["sample_rate"].value)
-        self.config["simulation"]["temperature"] = float(self.fields["temperature"].value)
-        self.config["simulation"]["rotation_profile"] = self.fields["rotation_profile"].value
-        self.config["simulation"]["rotation_amplitude"] = float(self.fields["rotation_amplitude"].value)
-        self.config["simulation"]["noise_enabled"] = self.fields["noise_enabled"].value
-        self.config["simulation"]["noise_level"] = self.fields["noise_level"].value
-        self.config["simulation"]["fault_type"] = self.fields["fault_type"].value
-        self.config["simulation"]["fault_severity"] = self.fields["fault_severity"].value
-        self.config["simulation"]["fault_injection_time"] = self.fields["fault_injection_time"].value
-        
-        # 当仿真时长变化时，更新故障注入时间滑块的最大值
+        """Validate the complete candidate config before applying any mutation."""
+        candidate = copy.deepcopy(self.config)
+        simulation = candidate.setdefault("simulation", {})
+        simulation.update(
+            {
+                "duration": self.fields["duration"].value,
+                "sample_rate": self.fields["sample_rate"].value,
+                "temperature": self.fields["temperature"].value,
+                "rotation_profile": self.fields["rotation_profile"].value,
+                "rotation_amplitude": self.fields["rotation_amplitude"].value,
+                "noise_enabled": self.fields["noise_enabled"].value,
+                "disturbances_enabled": self.fields["disturbances_enabled"].value,
+                "noise_level": self.fields["noise_level"].value,
+                "fault_type": self.fields["fault_type"].value,
+                "fault_severity": self.fields["fault_severity"].value,
+                "fault_injection_time": self.fields["fault_injection_time"].value,
+            }
+        )
+        validated = validate_simulation_config(candidate)
+        self.config.clear()
+        self.config.update(validated)
+
+        duration = self.config["simulation"]["duration"]
+        injection_time = min(self.config["simulation"]["fault_injection_time"], duration)
         self.fields["fault_injection_time"].max = duration
+        self.fields["fault_injection_time"].value = injection_time
+        self.fields["fault_injection_time_value"].value = f"{injection_time:.1f}"
         self.fields["fault_injection_time"].update()
-    
+
     def _update_fields_from_config(self):
         """
         从配置字典更新界面字段
