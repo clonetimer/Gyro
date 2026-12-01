@@ -94,10 +94,21 @@ def validate_simulation_config(config: Mapping[str, Any]) -> dict[str, Any]:
     laser_gyro = config.get("laser_gyro", {})
     if not isinstance(laser_gyro, Mapping):
         raise ValueError("laser_gyro 必须是对象")
-    if "laser_wavelength" in laser_gyro:
-        wavelength = _finite_number(laser_gyro["laser_wavelength"], "激光波长")
-        if wavelength <= 0:
-            raise ValueError("激光波长必须大于 0 m")
+    positive_laser_fields = {
+        "laser_wavelength": "激光波长",
+        "cavity_length": "谐振腔长度",
+        "cavity_area": "谐振腔面积",
+        "cavity_perimeter": "谐振腔周长",
+        "cavity_finesse": "谐振腔精细度",
+    }
+    normalized_laser = dict(laser_gyro)
+    for field, label in positive_laser_fields.items():
+        if field in laser_gyro:
+            number = _finite_number(laser_gyro[field], label)
+            if number <= 0:
+                raise ValueError(f"{label}必须大于 0")
+            normalized_laser[field] = number
+    wavelength = normalized_laser.get("laser_wavelength")
     
     normalized = {key: value for key, value in config.items()}
     normalized_simulation = dict(simulation)
@@ -114,8 +125,6 @@ def validate_simulation_config(config: Mapping[str, Any]) -> dict[str, Any]:
         }
     )
     normalized["simulation"] = normalized_simulation
-    if "laser_wavelength" in laser_gyro:
-        normalized_laser = dict(laser_gyro)
-        normalized_laser["laser_wavelength"] = wavelength
+    if laser_gyro:
         normalized["laser_gyro"] = normalized_laser
     return normalized
