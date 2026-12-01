@@ -40,3 +40,28 @@ def test_repository_operator_package_keeps_stdlib_api():
     assert operator.eq(1, 1)
     assert operator.itemgetter(0)(("gyro",)) == "gyro"
     assert hasattr(operator, "__path__")
+
+
+def test_config_loader_rejects_invalid_simulation_parameters(tmp_path: Path):
+    invalid = tmp_path / "invalid-parameters.json"
+    invalid.write_text(
+        json.dumps(
+            {
+                "simulation": {
+                    "duration": 0,
+                    "sample_rate": 1000,
+                    "temperature": 25,
+                    "rotation_profile": "sine",
+                    "rotation_amplitude": 1,
+                }
+            }
+        ),
+        encoding="utf-8",
+    )
+    with pytest.raises(ValueError, match="仿真时长"):
+        load_config(invalid)
+
+
+def test_default_config_exposes_working_noise_level():
+    config = load_config()
+    assert config["simulation"]["noise_level"] == 0.5
