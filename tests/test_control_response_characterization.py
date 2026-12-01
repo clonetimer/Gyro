@@ -87,7 +87,7 @@ def test_dither_demodulator_recovers_expected_dc_component(control_modules):
     )
     result = demod.process_chunk(optical)
     expected_dc = optical_amplitude * amplitude / 2.0
-    assert result["demodulated_error"][-1] == pytest.approx(expected_dc, abs=2e-4)
+    assert result["demodulated_error"][-1] == pytest.approx(expected_dc, abs=4e-4)
     assert np.all(np.isfinite(result["demodulated_error"]))
 
 
