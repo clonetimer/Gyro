@@ -58,6 +58,10 @@ class SimulationController:
         self.realtime_speed = 1.0
         self.playback_progress = None
         self.is_streaming = False
+        self.streaming_runner = None
+        self._stream_pause_event = threading.Event()
+        self._stream_pause_event.set()
+        self._stream_cancel_requested = False
         self.simulation_start_time = None
         self.simulation_duration = 0.0
         
@@ -135,8 +139,8 @@ class SimulationController:
         """Select fast batch mode or real-time playback of actual computed samples."""
         if self.is_running:
             raise RuntimeError("仿真运行期间不能切换执行模式")
-        if mode not in {"fast", "realtime"}:
-            raise ValueError("执行模式必须为 fast 或 realtime")
+        if mode not in {"fast", "realtime", "incremental"}:
+            raise ValueError("执行模式必须为 fast、realtime 或 incremental")
         if speed not in {0.5, 1.0, 2.0, 5.0}:
             raise ValueError("实时展示速度仅支持 0.5x、1x、2x、5x")
         self.execution_mode = mode
@@ -231,6 +235,59 @@ class SimulationController:
                 self.status_callback(f"初始化失败: {e}")
             return False
     
+    def _run_incremental_session(self) -> bool:
+        """Run the experimental chunk session through its lifecycle runner."""
+        from src.system_level.streaming_session import StreamingGyroSession
+
+        rotation_profile = self.simulator.generate_rotation_profile()
+        session = StreamingGyroSession(
+            simulator=self.simulator,
+            rotation_profile=rotation_profile,
+            chunk_size=max(1, int(self.sim_params.sample_rate * 0.05)),
+            fault_config=self.simulator.fault_config,
+            adjusted_rss_error=float(self.simulator.error_budget.rss_error()),
+        )
+        self.streaming_runner = session.create_runner()
+        self._stream_cancel_requested = False
+        self._stream_pause_event.set()
+        if self.status_callback:
+            self.status_callback("分步仿真开始")
+
+        while self.streaming_runner.state.value in {"ready", "running", "paused"}:
+            if self._stream_cancel_requested:
+                self.streaming_runner.cancel()
+                if self.status_callback:
+                    self.status_callback("分步仿真已取消")
+                return False
+
+            self._stream_pause_event.wait()
+            if self._stream_cancel_requested:
+                self.streaming_runner.cancel()
+                if self.status_callback:
+                    self.status_callback("分步仿真已取消")
+                return False
+
+            chunk = self.streaming_runner.step()
+            if chunk is None:
+                continue
+            if self.stream_callback:
+                self.stream_callback(chunk)
+            progress = (
+                self.streaming_runner.session.processed_samples
+                / max(len(rotation_profile), 1) * 100.0
+            )
+            if self.progress_callback:
+                self.progress_callback(min(progress, 100.0))
+
+        if self.streaming_runner.state.value == "completed":
+            self.simulation_results = self.streaming_runner.result
+            if self.status_callback:
+                self.status_callback("分步仿真完成")
+            return True
+        if self.streaming_runner.state.value == "failed":
+            raise RuntimeError(self.streaming_runner.error or "分步仿真失败")
+        return False
+
     def _simulation_thread_func(self):
         """
         仿真线程函数
@@ -253,8 +310,13 @@ class SimulationController:
             # 记录开始时间
             self.simulation_start_time = time.time()
             
-            # 执行仿真
-            self.simulation_results = self.simulator.simulate()
+            # Execute the selected, explicitly labeled model path.
+            if self.execution_mode == "incremental":
+                completed = self._run_incremental_session()
+                if not completed:
+                    return
+            else:
+                self.simulation_results = self.simulator.simulate()
 
             if self.execution_mode == "realtime":
                 if self.status_callback:
@@ -311,17 +373,36 @@ class SimulationController:
         return True
     
     def pause_simulation(self):
-        """Pause is intentionally unavailable until the model supports checkpoints."""
-        logging.warning("[WARNING] 当前仿真内核不支持安全暂停")
+        if self.execution_mode == "incremental" and self.streaming_runner is not None:
+            paused = self.streaming_runner.pause()
+            if paused:
+                self._stream_pause_event.clear()
+                if self.status_callback:
+                    self.status_callback("分步仿真已暂停（当前数据块已完成）")
+            return paused
         if self.status_callback:
-            self.status_callback("当前仿真内核不支持暂停")
+            self.status_callback("当前模式不支持暂停")
+        return False
+
+    def resume_simulation(self):
+        if self.execution_mode == "incremental" and self.streaming_runner is not None:
+            resumed = self.streaming_runner.resume()
+            if resumed:
+                self._stream_pause_event.set()
+                if self.status_callback:
+                    self.status_callback("分步仿真已恢复")
+            return resumed
         return False
 
     def stop_simulation(self):
-        """Stop is intentionally unavailable until the model supports cancellation."""
-        logging.warning("[WARNING] 当前仿真内核不支持可靠中断")
+        if self.execution_mode == "incremental":
+            self._stream_cancel_requested = True
+            self._stream_pause_event.set()
+            if self.streaming_runner is not None:
+                return self.streaming_runner.cancel()
+            return True
         if self.status_callback:
-            self.status_callback("当前仿真内核不支持中途停止")
+            self.status_callback("当前模式不支持中途停止")
         return False
 
     def get_simulation_status(self) -> Dict[str, Any]:
