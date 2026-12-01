@@ -151,9 +151,13 @@ class DevicePanel:
                 f"当前激光波长：{float(wavelength) * 1e9:.4f} nm（已接入萨格纳克模型）"
             )
         elif key == "cavity":
+            laser = self.config.get("laser_gyro", {})
             parameter_text = (
-                "系统模型当前使用固定腔面积 0.028 m²、周长 0.6 m；"
-                "配置中的 cavity_length 尚未参与频移计算。"
+                f"当前模型参数：腔长 {laser.get('cavity_length', 0.15)} m；"
+                f"面积 {laser.get('cavity_area', 0.028)} m²；"
+                f"周长 {laser.get('cavity_perimeter', 0.6)} m；"
+                f"精细度 {laser.get('cavity_finesse', 1000)}。"
+                "以上参数已传入 SagnacEffect。"
             )
         self.detail.controls = [
             ft.Text(item["name"], size=17, weight=ft.FontWeight.BOLD),
