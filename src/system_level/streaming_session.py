@@ -9,6 +9,7 @@ from .streaming_error_budget import MonteCarloErrorStream
 from .system_simulator import FaultInjectionStream, LaserGyroSystemSimulator
 from .frequency_lock_plant import FrequencyLockClosedLoop
 from .dither_control_stream import DitherControlStream
+from .dual_loop_coordinator import DualLoopCoordinator
 
 
 class StreamingGyroSession:
@@ -33,6 +34,7 @@ class StreamingGyroSession:
         adjusted_rss_error: Optional[float] = None,
         frequency_lock: Optional[FrequencyLockClosedLoop] = None,
         dither_control: Optional[DitherControlStream] = None,
+        dual_loop: Optional[DualLoopCoordinator] = None,
     ):
         if chunk_size < 1:
             raise ValueError("chunk_size 必须大于 0")
@@ -48,6 +50,9 @@ class StreamingGyroSession:
         self.controller = controller
         self.frequency_lock = frequency_lock
         self.dither_control = dither_control
+        self.dual_loop = dual_loop
+        if dual_loop is not None and (frequency_lock is not None or dither_control is not None):
+            raise ValueError("dual_loop 与单独的 frequency_lock/dither_control 不能同时指定")
         if adjusted_rss_error is None:
             analyzer = getattr(simulator, "error_budget", None)
             if analyzer is None:
@@ -100,14 +105,27 @@ class StreamingGyroSession:
                     "filtered_control": np.zeros(measured_signal.size, dtype=float),
                 }
 
-            if self.frequency_lock is not None:
-                lock_result = self.frequency_lock.process_chunk(faulted_error)
+            if self.dual_loop is not None:
+                dual_result = self.dual_loop.process_chunk(faulted_error, measured_signal)
+                lock_result = {
+                    key.removeprefix("frequency_lock_"): value
+                    for key, value in dual_result.items()
+                    if key.startswith("frequency_lock_")
+                }
+                dither_result = {
+                    key.removeprefix("dither_"): value
+                    for key, value in dual_result.items()
+                    if key.startswith("dither_")
+                }
             else:
-                lock_result = {}
-            if self.dither_control is not None:
-                dither_result = self.dither_control.process_chunk(measured_signal)
-            else:
-                dither_result = {}
+                lock_result = (
+                    self.frequency_lock.process_chunk(faulted_error)
+                    if self.frequency_lock is not None else {}
+                )
+                dither_result = (
+                    self.dither_control.process_chunk(measured_signal)
+                    if self.dither_control is not None else {}
+                )
 
             self.error_statistics.update(faulted_error)
             self.processed_samples += measured_signal.size
@@ -132,10 +150,14 @@ class StreamingGyroSession:
                 self.controller.state.sample_index if self.controller else 0
             ),
             "frequency_lock_samples": (
-                self.frequency_lock.sample_index if self.frequency_lock else 0
+                self.dual_loop.frequency_lock.sample_index
+                if self.dual_loop else (self.frequency_lock.sample_index if self.frequency_lock else 0)
             ),
             "dither_samples": (
-                self.dither_control.demodulator.state.sample_index if self.dither_control else 0
+                self.dual_loop.dither_control.demodulator.state.sample_index
+                if self.dual_loop else (
+                    self.dither_control.demodulator.state.sample_index if self.dither_control else 0
+                )
             ),
             "fault_type": self.fault_config.get("fault_type", "none"),
             "execution_contract": "incremental_prototype_not_calibrated_closed_loop",
