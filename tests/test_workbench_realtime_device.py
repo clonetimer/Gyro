@@ -117,3 +117,57 @@ def test_configured_laser_and_cavity_parameters_reach_system_parameters(controll
     assert controller.sim_params.cavity_area == pytest.approx(0.031)
     assert controller.sim_params.cavity_perimeter == pytest.approx(0.72)
     assert controller.sim_params.cavity_finesse == pytest.approx(850)
+
+
+def test_controller_rejects_duplicate_worker_launch(controller, monkeypatch):
+    import threading
+
+    entered = threading.Event()
+    release = threading.Event()
+    launches = []
+
+    def worker():
+        launches.append(1)
+        entered.set()
+        release.wait(timeout=2)
+        controller.is_running = False
+        with controller._start_lock:
+            controller._launching = False
+
+    monkeypatch.setattr(controller, "_simulation_thread_func", worker)
+    assert controller.start_simulation() is True
+    assert entered.wait(timeout=1)
+    assert controller.start_simulation() is False
+    assert len(launches) == 1
+    release.set()
+    controller.simulation_thread.join(timeout=2)
+    assert not controller.simulation_thread.is_alive()
+
+
+def test_controller_cancel_request_is_preserved_until_worker_boundary(controller):
+    controller.set_execution_mode("incremental")
+    controller._launching = True
+    assert controller.stop_simulation() is True
+    assert controller._stream_cancel_requested is True
+    controller._stream_pause_event.wait(timeout=0.1)
+    assert controller._stream_cancel_requested is True
+
+
+def test_controller_status_reports_runner_samples_and_pause(controller):
+    from types import SimpleNamespace
+
+    runner = SimpleNamespace(
+        state=SimpleNamespace(value="paused"),
+        session=SimpleNamespace(processed_samples=25),
+    )
+    controller.streaming_runner = runner
+    controller._stream_total_samples = 100
+    controller.is_running = True
+
+    status = controller.get_simulation_status()
+    assert status["is_paused"] is True
+    assert status["is_running"] is True
+    assert status["processed_samples"] == 25
+    assert status["total_samples"] == 100
+    assert status["progress"] == 25.0
+    assert status["progress_source"] == "streaming_session_runner"
