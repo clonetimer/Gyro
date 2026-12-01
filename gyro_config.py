@@ -81,10 +81,10 @@ def validate_simulation_config(config: Mapping[str, Any]) -> dict[str, Any]:
         raise ValueError("故障注入时间必须位于 0 到仿真时长之间")
 
     profile = simulation.get("rotation_profile")
-    if profile not in ROTATION_PROFILES:
+    if not isinstance(profile, str) or profile not in ROTATION_PROFILES:
         raise ValueError(f"不支持的旋转工况：{profile!r}")
     fault_type = simulation.get("fault_type", "none")
-    if fault_type not in FAULT_TYPES:
+    if not isinstance(fault_type, str) or fault_type not in FAULT_TYPES:
         raise ValueError(f"不支持的故障类型：{fault_type!r}")
 
     for flag in ("noise_enabled", "disturbances_enabled"):
