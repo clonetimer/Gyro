@@ -376,7 +376,10 @@ class ConfigPanel:
                     loaded_config = json.load(f)
                 
                 # 更新配置字典
-                self.config.update(loaded_config)
+                validated_config = validate_simulation_config(loaded_config)
+                self.config.clear()
+                self.config.update(validated_config)
+                self.simulation_controller.update_config(self.config)
                 
                 # 更新界面字段
                 self._update_fields_from_config()
@@ -600,10 +603,10 @@ class ConfigPanel:
         """
         # 参数说明内容
         descriptions = {
-            "噪声水平": "调节噪声强度，值越大，噪声影响越明显。范围：0.1-1.0",
-            "故障类型": "选择要注入的故障类型，共有11种故障可选",
-            "故障严重程度": "调节故障影响程度，值越大，故障影响越严重。范围：0.1-1.0",
-            "故障注入时间": "设置故障开始注入的时间点，范围从0到仿真时长。单位：秒",
+            "噪声水平": "按比例调节白噪声、1/f噪声和布朗噪声幅值。值越大，随机噪声越强。范围：0.1-1.0",
+            "故障类型": "选择一种已实现的故障模式；当前支持9种故障，另有无故障工况。",
+            "故障严重程度": "调节故障影响程度，值越大，故障影响越明显。范围：0.1-1.0",
+            "故障注入时间": "设置故障开始注入的时间点，范围从0到仿真时长。单位：秒。",
             "腔长": "激光谐振腔的长度，单位：米。影响萨格纳克效应的大小",
             "激光波长": "激光的波长，单位：纳米。影响拍频信号的大小",
             "反射镜反射率": "激光谐振腔反射镜的反射率，影响腔的精细度",
