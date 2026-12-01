@@ -54,7 +54,8 @@ def controller():
                 "noise_enabled": False,
                 "disturbances_enabled": False,
                 "noise_level": 0.5,
-            }
+            },
+            "laser_gyro": {"laser_wavelength": 543e-9}
         }
     )
 
@@ -102,3 +103,7 @@ def test_device_schematic_is_a_rendered_png():
     image_bytes = base64.b64decode(_make_schematic())
     assert image_bytes.startswith(b"\x89PNG\r\n\x1a\n")
     assert len(image_bytes) > 10_000
+
+
+def test_configured_laser_wavelength_reaches_system_parameters(controller):
+    assert controller.sim_params.laser_wavelength == pytest.approx(543e-9)
