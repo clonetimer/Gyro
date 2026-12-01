@@ -29,6 +29,12 @@ class DiscreteControlLoop:
 discrete_module.DiscreteControlLoop = DiscreteControlLoop
 sys.modules[discrete_module.__name__] = discrete_module
 
+frequency_module = types.ModuleType(f"{PACKAGE}.frequency_lock_plant")
+class FrequencyLockClosedLoop:
+    pass
+frequency_module.FrequencyLockClosedLoop = FrequencyLockClosedLoop
+sys.modules[frequency_module.__name__] = frequency_module
+
 stats_module = types.ModuleType(f"{PACKAGE}.streaming_error_budget")
 class MonteCarloErrorStream:
     def __init__(self, seed=None, reservoir_size=2048):
@@ -127,3 +133,26 @@ def test_streaming_session_rejects_invalid_rotation_and_chunk_size():
         StreamingGyroSession(FakeSimulator(), np.ones(3), chunk_size=0)
     with pytest.raises(ValueError, match="有限数值"):
         StreamingGyroSession(FakeSimulator(), np.array([1.0, np.nan]))
+
+
+def test_streaming_session_forwards_frequency_lock_results():
+    class FakeFrequencyLock:
+        def __init__(self):
+            self.sample_index = 0
+        def process_chunk(self, disturbances):
+            self.sample_index += len(disturbances)
+            return {"residual_frequency_error_hz": np.asarray(disturbances) * 0.5}
+
+    rotation = np.linspace(0.0, 1.0, 11)
+    lock = FakeFrequencyLock()
+    session = StreamingGyroSession(
+        FakeSimulator(), rotation, chunk_size=4,
+        fault_config={"fault_type": "none"}, frequency_lock=lock,
+    )
+    chunks = list(session.iter_chunks())
+    final = session.finalize()
+    residual = np.concatenate([
+        chunk["frequency_lock_residual_frequency_error_hz"] for chunk in chunks
+    ])
+    assert residual.shape == rotation.shape
+    assert final["frequency_lock_samples"] == len(rotation)
