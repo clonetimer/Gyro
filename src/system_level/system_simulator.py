@@ -24,6 +24,7 @@ class SimulationParameters:
     rotation_amplitude: float = 1.0  # 旋转幅度, rad/s
     noise_enabled: bool = True
     disturbances_enabled: bool = True
+    noise_level: float = 0.5  # 0.1–1.0, scales modeled stochastic noise
 
 class LaserGyroSystemSimulator:
     """激光陀螺系统仿真器"""
@@ -138,14 +139,15 @@ class LaserGyroSystemSimulator:
         if not self.params.noise_enabled:
             return signal
             
+        noise_scale = float(self.params.noise_level)
         if noise_type == "white":
-            noise = np.random.randn(len(signal)) * 1e-3
+            noise = np.random.randn(len(signal)) * 1e-3 * noise_scale
         elif noise_type == "flicker":
             # 1/f噪声
-            noise = self._generate_flicker_noise(len(signal))
+            noise = self._generate_flicker_noise(len(signal)) * noise_scale
         elif noise_type == "brownian":
             # 布朗噪声
-            noise = np.cumsum(np.random.randn(len(signal))) * 1e-7
+            noise = np.cumsum(np.random.randn(len(signal))) * 1e-7 * noise_scale
         else:
             noise = np.zeros_like(signal)
             
