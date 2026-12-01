@@ -125,8 +125,9 @@ def _make_schematic() -> str:
 class DevicePanel:
     """Model-linked equipment schematic and component explorer."""
 
-    def __init__(self, page: ft.Page):
+    def __init__(self, page: ft.Page, config: Dict[str, object]):
         self.page = page
+        self.config = config
         self.detail = ft.Column(
             [
                 ft.Text("选择部件查看说明", size=16, weight=ft.FontWeight.BOLD),
@@ -143,13 +144,27 @@ class DevicePanel:
 
     def _select_component(self, key: str):
         item = COMPONENTS[key]
+        parameter_text = item["parameters"]
+        if key == "laser":
+            wavelength = self.config.get("laser_gyro", {}).get("laser_wavelength", 632.8e-9)
+            parameter_text = (
+                f"当前激光波长：{float(wavelength) * 1e9:.4f} nm（已接入萨格纳克模型）"
+            )
+        elif key == "cavity":
+            parameter_text = (
+                "系统模型当前使用固定腔面积 0.028 m²、周长 0.6 m；"
+                "配置中的 cavity_length 尚未参与频移计算。"
+            )
         self.detail.controls = [
             ft.Text(item["name"], size=17, weight=ft.FontWeight.BOLD),
             ft.Text(item["role"], size=13),
             ft.Text(f"模型关联：{item['model']}", size=11, color=ft.Colors.BLUE_GREY_300),
-            ft.Text(f"参数：{item['parameters']}", size=11, color=ft.Colors.BLUE_GREY_300),
+            ft.Text(f"参数：{parameter_text}", size=11, color=ft.Colors.BLUE_GREY_300),
         ]
         self.page.update()
+
+    def update_config(self, config: Dict[str, object]):
+        self.config = config
 
     def build(self):
         cards = []
