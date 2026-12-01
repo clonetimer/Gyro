@@ -18,8 +18,12 @@ def load_module(name, filename):
     return module
 
 
-control_module = load_module("gyro_freq_lock_discrete_control", "discrete_control.py")
-plant_module = load_module("gyro_frequency_lock_plant", "frequency_lock_plant.py")
+PACKAGE = "gyro_frequency_lock_test"
+package = __import__("types").ModuleType(PACKAGE)
+package.__path__ = [str(ROOT / "src" / "system_level")]
+sys.modules[PACKAGE] = package
+control_module = load_module(f"{PACKAGE}.discrete_control", "discrete_control.py")
+plant_module = load_module(f"{PACKAGE}.frequency_lock_plant", "frequency_lock_plant.py")
 DiscreteControlLoop = control_module.DiscreteControlLoop
 FirstOrderFrequencyActuator = plant_module.FirstOrderFrequencyActuator
 FrequencyLockClosedLoop = plant_module.FrequencyLockClosedLoop
