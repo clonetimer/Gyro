@@ -10,6 +10,7 @@ import sys
 import time
 import threading
 import logging
+import copy
 from typing import Dict, Any, Optional, Callable
 import numpy as np
 
@@ -76,7 +77,8 @@ class SimulationController:
             rotation_profile=sim_config.get("rotation_profile", "sine"),
             rotation_amplitude=sim_config.get("rotation_amplitude", 5.0),
             noise_enabled=sim_config.get("noise_enabled", True),
-            disturbances_enabled=sim_config.get("disturbances_enabled", True)
+            disturbances_enabled=sim_config.get("disturbances_enabled", True),
+            noise_level=sim_config.get("noise_level", 0.5)
         )
     
     def set_progress_callback(self, callback: Callable[[float], None]):
@@ -106,6 +108,15 @@ class SimulationController:
         """
         self.data_callback = callback
     
+    @staticmethod
+    def _deep_merge(target: Dict[str, Any], incoming: Dict[str, Any]) -> None:
+        """Merge nested configuration groups without discarding sibling values."""
+        for key, value in incoming.items():
+            if isinstance(value, dict) and isinstance(target.get(key), dict):
+                SimulationController._deep_merge(target[key], value)
+            else:
+                target[key] = copy.deepcopy(value)
+
     def update_config(self, config: Dict[str, Any]):
         """
         更新仿真配置
@@ -113,7 +124,12 @@ class SimulationController:
         Args:
             config: 新的仿真配置
         """
-        self.config.update(config)
+        if self.is_running:
+            raise RuntimeError("仿真运行期间不能修改配置")
+        merged = copy.deepcopy(self.config)
+        self._deep_merge(merged, config)
+        self.config.clear()
+        self.config.update(merged)
         self.sim_params = self._create_simulation_parameters()
         logging.info("[SUCCESS] 仿真配置已更新")
     
