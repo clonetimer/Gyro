@@ -47,6 +47,12 @@ class MonteCarloErrorStream:
 stats_module.MonteCarloErrorStream = MonteCarloErrorStream
 sys.modules[stats_module.__name__] = stats_module
 
+dither_module = types.ModuleType(f"{PACKAGE}.dither_control_stream")
+class DitherControlStream:
+    pass
+dither_module.DitherControlStream = DitherControlStream
+sys.modules[dither_module.__name__] = dither_module
+
 sim_module = types.ModuleType(f"{PACKAGE}.system_simulator")
 class FaultInjectionStream:
     def __init__(self, time_axis, fault_config, adjusted_rss_error, seed=None):
@@ -156,3 +162,27 @@ def test_streaming_session_forwards_frequency_lock_results():
     ])
     assert residual.shape == rotation.shape
     assert final["frequency_lock_samples"] == len(rotation)
+
+
+def test_streaming_session_forwards_dither_control_outputs():
+    class FakeDither:
+        def __init__(self):
+            self.demodulator = types.SimpleNamespace(
+                state=types.SimpleNamespace(sample_index=0)
+            )
+        def process_chunk(self, signal):
+            values = np.asarray(signal)
+            self.demodulator.state.sample_index += len(values)
+            return {"demodulated_error": values * 0.1, "control_output": values * 0.2}
+
+    rotation = np.linspace(0.0, 1.0, 13)
+    dither = FakeDither()
+    session = StreamingGyroSession(
+        FakeSimulator(), rotation, chunk_size=5,
+        fault_config={"fault_type": "none"}, dither_control=dither,
+    )
+    chunks = list(session.iter_chunks())
+    final = session.finalize()
+    output = np.concatenate([chunk["dither_control_output"] for chunk in chunks])
+    assert output.shape == rotation.shape
+    assert final["dither_samples"] == len(rotation)
