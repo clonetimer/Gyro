@@ -95,12 +95,15 @@ class FaultInjectionStream:
 
         output = baseline.copy()
         active = ~pre_fault
-        if np.any(active) and self.fault_type != "none":
-            if self.fault_type in self.RANDOM_FAULT_SCALE:
-                scale = self.adjusted_rss_error * self.severity * self.RANDOM_FAULT_SCALE[self.fault_type]
-                perturbation = self.rng.normal(0.0, scale, baseline.size)
+        if self.fault_type in self.RANDOM_FAULT_SCALE:
+            scale = self.adjusted_rss_error * self.severity * self.RANDOM_FAULT_SCALE[self.fault_type]
+            # Draw for every sample, including pre-injection samples, so the
+            # seeded stream aligns with a single full-record RNG draw.
+            perturbation = self.rng.normal(0.0, scale, baseline.size)
+            if np.any(active):
                 output[active] += perturbation[active]
-            elif self.fault_type == "amplifier_offset":
+        elif np.any(active) and self.fault_type != "none":
+            if self.fault_type == "amplifier_offset":
                 # At t=0 no pre-fault history exists; use zero offset rather
                 # than the legacy empty-mean NaN, keeping the stream finite.
                 mean_pre_fault = (
