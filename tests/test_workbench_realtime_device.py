@@ -55,7 +55,13 @@ def controller():
                 "disturbances_enabled": False,
                 "noise_level": 0.5,
             },
-            "laser_gyro": {"laser_wavelength": 543e-9}
+            "laser_gyro": {
+                "laser_wavelength": 543e-9,
+                "cavity_length": 0.12,
+                "cavity_area": 0.031,
+                "cavity_perimeter": 0.72,
+                "cavity_finesse": 850,
+            }
         }
     )
 
@@ -105,5 +111,9 @@ def test_device_schematic_is_a_rendered_png():
     assert len(image_bytes) > 10_000
 
 
-def test_configured_laser_wavelength_reaches_system_parameters(controller):
+def test_configured_laser_and_cavity_parameters_reach_system_parameters(controller):
     assert controller.sim_params.laser_wavelength == pytest.approx(543e-9)
+    assert controller.sim_params.cavity_length == pytest.approx(0.12)
+    assert controller.sim_params.cavity_area == pytest.approx(0.031)
+    assert controller.sim_params.cavity_perimeter == pytest.approx(0.72)
+    assert controller.sim_params.cavity_finesse == pytest.approx(850)
