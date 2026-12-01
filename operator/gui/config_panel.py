@@ -245,7 +245,9 @@ class ConfigPanel:
                                     self.fields["cavity_area"],
                                     self.fields["cavity_perimeter"],
                                     self.fields["cavity_finesse"],
-                                    ft.TextField(label="反射镜反射率（暂未接入系统级求解）", value=str(self.config["laser_gyro"]["mirror_reflectivity"]), width=200, disabled=True)
+                                    ft.TextField(label="反射镜反射率（暂未接入系统级求解）", value=str(self.config["laser_gyro"]["mirror_reflectivity"]), width=200, disabled=True),
+                                    ft.TextField(label="探测器响应度（暂未接入系统级求解）", value=str(self.config["laser_gyro"]["detector_responsivity"]), width=200, disabled=True),
+                                    ft.TextField(label="前置放大器增益（暂未接入系统级求解）", value=str(self.config["laser_gyro"]["preamp_gain"]), width=200, disabled=True)
                                 ],
                                 spacing=10
                             ),
@@ -606,8 +608,11 @@ class ConfigPanel:
             "故障类型": "选择一种已实现的故障模式；当前支持9种故障，另有无故障工况。",
             "故障严重程度": "调节故障影响程度，值越大，故障影响越明显。范围：0.1-1.0",
             "故障注入时间": "设置故障开始注入的时间点，范围从0到仿真时长。单位：秒。",
-            "腔长": "激光谐振腔的长度，单位：米。影响萨格纳克效应的大小",
-            "激光波长": "激光的波长，单位：纳米。影响拍频信号的大小",
+            "腔长": "激光谐振腔的几何长度，单位 m。已传入腔体参数对象；当前萨格纳克频移公式由面积、周长和波长决定，不直接使用腔长。",
+            "腔面积": "环形光路包围面积，单位 m²，直接参与萨格纳克频移计算。",
+            "腔周长": "环形光路周长，单位 m，直接参与萨格纳克频移计算。",
+            "腔精细度": "谐振腔精细度，参与当前模型的灵敏度/误差调整。",
+            "激光波长": "激光波长，单位 nm，直接参与萨格纳克频移计算。",
             "反射镜反射率": "激光谐振腔反射镜的反射率，影响腔的精细度",
             "探测器响应度": "光电探测器的响应度，影响信号检测灵敏度",
             "前置放大器增益": "前置放大器的增益，影响信号放大倍数"
