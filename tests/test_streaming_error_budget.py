@@ -72,24 +72,20 @@ def test_running_statistics_reject_invalid_samples(values):
 
 
 def test_batch_monte_carlo_analysis_accepts_seeded_generator():
-    sources = [
-        MODULE_SOURCE for MODULE_SOURCE in []
+    error_path = Path(__file__).resolve().parents[1] / "src" / "system_level" / "error_budget.py"
+    error_spec = importlib.util.spec_from_file_location("gyro_error_budget_seed_test", error_path)
+    error_module = importlib.util.module_from_spec(error_spec)
+    sys.modules[error_spec.name] = error_module
+    error_spec.loader.exec_module(error_module)
+
+    analyzer = error_module.ErrorBudgetAnalyzer.__new__(error_module.ErrorBudgetAnalyzer)
+    analyzer.error_sources = [
+        error_module.ErrorSource("g", "electronic", "gaussian", 0.1, 0.2, "Hz"),
+        error_module.ErrorSource("u", "optical", "uniform", 0.0, 0.1, "Hz"),
+        error_module.ErrorSource("t", "thermal", "triangular", -0.1, 0.15, "Hz"),
     ]
-    # Exercise the analyzer method contract without filesystem configuration.
-    class Analyzer:
-        error_sources = [
-            SimpleNamespace(name="g", distribution="gaussian", mean=0.1, std=0.2),
-            SimpleNamespace(name="u", distribution="uniform", mean=0.0, std=0.1),
-        ]
-        monte_carlo_analysis = None
-
-    # The production analyzer is tested by its source-level method through
-    # the same RNG contract in a tiny isolated stand-in to keep this test
-    # independent of YAML configuration files.
-    def run(seed):
-        rng = np.random.default_rng(seed)
-        gaussian = rng.normal(0.1, 0.2, 200)
-        uniform = rng.uniform(-np.sqrt(3)*0.1, np.sqrt(3)*0.1, 200)
-        return gaussian + uniform
-
-    assert np.array_equal(run(44), run(44))
+    first = analyzer.monte_carlo_analysis(200, rng=np.random.default_rng(44))
+    second = analyzer.monte_carlo_analysis(200, rng=np.random.default_rng(44))
+    assert np.array_equal(first["total_error"], second["total_error"])
+    for name in first["samples"]:
+        assert np.array_equal(first["samples"][name], second["samples"][name])
