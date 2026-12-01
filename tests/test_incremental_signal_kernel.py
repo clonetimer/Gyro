@@ -157,7 +157,7 @@ def test_chunked_noise_disabled_leaves_frequency_shift_unchanged():
     rotation = np.linspace(-1.0, 1.0, 9)
     chunks = list(simulator.iter_noisy_signal_chunks(rotation, chunk_size=4, seed=1))
     for chunk in chunks:
-        np.testing.assert_array_equal(
+        assert np.array_equal(
             chunk["noisy_frequency_shift"], chunk["frequency_shift"]
         )
         assert np.count_nonzero(chunk["white_noise"]) == 0
