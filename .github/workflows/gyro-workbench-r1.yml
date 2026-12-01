@@ -20,7 +20,7 @@ jobs:
       - name: Install test dependency
         run: python -m pip install --upgrade pytest numpy matplotlib flet
       - name: Test canonical launcher and configuration loading
-        run: python -m pytest tests/test_workbench_launcher.py tests/test_gyro_config.py tests/test_workbench_realtime_device.py tests/test_incremental_signal_kernel.py tests/test_discrete_control.py tests/test_streaming_error_budget.py -q
+        run: python -m pytest tests/test_workbench_launcher.py tests/test_gyro_config.py tests/test_workbench_realtime_device.py tests/test_incremental_signal_kernel.py tests/test_discrete_control.py tests/test_streaming_error_budget.py tests/test_streaming_session.py -q
       - name: Compile changed Python modules
         run: >-
           python -m compileall -q
@@ -31,3 +31,4 @@ jobs:
           src/system_level/system_simulator.py
           src/system_level/discrete_control.py
           src/system_level/streaming_error_budget.py
+          src/system_level/streaming_session.py
