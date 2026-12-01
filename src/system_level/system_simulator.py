@@ -25,6 +25,7 @@ class SimulationParameters:
     noise_enabled: bool = True
     disturbances_enabled: bool = True
     noise_level: float = 0.5  # 0.1–1.0, scales modeled stochastic noise
+    laser_wavelength: float = 632.8e-9  # m, mapped from laser_gyro config
 
 class LaserGyroSystemSimulator:
     """激光陀螺系统仿真器"""
@@ -47,7 +48,7 @@ class LaserGyroSystemSimulator:
             length=0.15,
             perimeter=0.6,
             area=0.028,
-            wavelength=632.8e-9,
+            wavelength=self.params.laser_wavelength,
             finesse=1000
         )
         self.sagnac = SagnacEffect(cavity_params)
