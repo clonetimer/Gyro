@@ -53,7 +53,8 @@ class MonitorPanel:
             width=220,
             options=[
                 ft.dropdown.Option("fast", text="快速仿真"),
-                ft.dropdown.Option("realtime", text="实时仿真（结果时间同步展示）"),
+                ft.dropdown.Option("realtime", text="实时展示（批量计算后回放）"),
+                ft.dropdown.Option("incremental", text="分步仿真（实验模式）"),
             ],
         )
         self.speed_selector = ft.Dropdown(
@@ -84,19 +85,19 @@ class MonitorPanel:
         )
         
         self.pause_button = ft.ElevatedButton(
-            text="暂停（暂不可用）",
+            text="暂停 / 恢复",
             disabled=True,
-            tooltip="当前仿真内核以单次同步调用执行，尚不支持安全暂停",
+            tooltip="仅分步实验模式支持在数据块边界暂停和恢复",
+            on_click=self._on_pause_simulation,
             icon=ft.Icons.PAUSE,
-            bgcolor=ft.Colors.GREY_400
         )
         
         self.stop_button = ft.ElevatedButton(
-            text="停止（暂不可用）",
+            text="停止",
             disabled=True,
-            tooltip="当前仿真内核尚不支持可靠中断",
+            tooltip="仅分步实验模式支持协作式停止",
+            on_click=self._on_stop_simulation,
             icon=ft.Icons.STOP,
-            bgcolor=ft.Colors.GREY_400
         )
         
         # 初始化数据显示组件
@@ -190,13 +191,20 @@ class MonitorPanel:
     def _on_mode_changed(self, e):
         if self.mode_selector.value == "realtime":
             self.mode_note.value = (
-                "实时模式：先完成真实模型计算，再按仿真时间轴逐段展示结果；"
-                "不是在线逐步积分或硬实时闭环求解。"
+                "实时展示：先完成真实模型计算，再按仿真时间轴逐段回放；不是在线求解。"
             )
             self.speed_selector.disabled = False
+        elif self.mode_selector.value == "incremental":
+            self.mode_note.value = (
+                "分步实验模式：调用当前分块会话原型，按块推进信号/噪声/故障统计；"
+                "可在块边界暂停、恢复和停止。控制环未标定，不代表完整物理闭环。"
+            )
+            self.speed_selector.disabled = True
         else:
             self.mode_note.value = "快速仿真：模型计算完成后直接查看完整结果。"
             self.speed_selector.disabled = True
+        self.pause_button.disabled = self.mode_selector.value != "incremental"
+        self.stop_button.disabled = self.mode_selector.value != "incremental"
         self.page.update()
 
     def update_stream_data(self, data: Dict[str, Any]):
@@ -252,8 +260,13 @@ class MonitorPanel:
         """
         暂停仿真
         """
-        self.logger.info("[INFO] 暂停仿真")
-        self.simulation_controller.pause_simulation()
+        self.logger.info("[INFO] 暂停/恢复分步仿真")
+        status = self.simulation_controller.get_simulation_status()
+        if status.get("is_paused"):
+            self.simulation_controller.resume_simulation()
+        else:
+            self.simulation_controller.pause_simulation()
+        self.page.update()
     
     def _on_stop_simulation(self, e):
         """
@@ -261,6 +274,7 @@ class MonitorPanel:
         """
         self.logger.info("[INFO] 停止仿真")
         self.simulation_controller.stop_simulation()
+        self.page.update()
     
     def update_data(self, data: Dict[str, Any]):
         """
