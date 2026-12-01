@@ -77,7 +77,7 @@ def test_frequency_lock_actuator_saturates_and_reset_replays():
     loop.reset(initial_frequency_error_hz=5.0)
     replay = loop.process_chunk(np.zeros(100))
     for key in first:
-        np.testing.assert_array_equal(first[key], replay[key])
+        assert np.array_equal(first[key], replay[key])
 
     saturated = FirstOrderFrequencyActuator(
         gain_hz_per_unit=100.0,
