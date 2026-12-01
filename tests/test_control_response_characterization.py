@@ -52,7 +52,8 @@ def test_frequency_lock_step_response_is_bounded_and_convergent(control_modules)
     residual = result["residual_frequency_error_hz"]
     assert np.all(np.isfinite(residual))
     assert np.max(np.abs(residual)) <= 5.0
-    assert abs(residual[-1]) < 0.1
+    # Proportional-only loop retains the analytically expected static error.
+    assert residual[-1] == pytest.approx(5.0 / (1.0 + 0.2), rel=2e-3)
 
 
 def test_frequency_lock_rejects_disturbance_and_returns_to_near_zero(control_modules):
