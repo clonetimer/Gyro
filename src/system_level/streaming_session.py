@@ -28,6 +28,7 @@ class StreamingGyroSession:
         seed: Optional[int] = None,
         fault_config: Optional[Dict] = None,
         controller: Optional[DiscreteControlLoop] = None,
+        adjusted_rss_error: Optional[float] = None,
     ):
         if chunk_size < 1:
             raise ValueError("chunk_size 必须大于 0")
@@ -41,6 +42,14 @@ class StreamingGyroSession:
         self.seed = seed
         self.fault_config = fault_config or {"fault_type": "none"}
         self.controller = controller
+        if adjusted_rss_error is None:
+            analyzer = getattr(simulator, "error_budget", None)
+            if analyzer is None:
+                raise ValueError("必须提供 adjusted_rss_error，或仿真器提供 error_budget")
+            adjusted_rss_error = float(analyzer.rss_error())
+        if not np.isfinite(adjusted_rss_error) or adjusted_rss_error < 0:
+            raise ValueError("adjusted_rss_error 必须为有限非负数")
+        self.adjusted_rss_error = float(adjusted_rss_error)
         self.error_statistics = MonteCarloErrorStream(
             seed=seed, reservoir_size=2048
         )
@@ -64,7 +73,7 @@ class StreamingGyroSession:
                         self.rotation_profile.size,
                     ),
                     fault_config=self.fault_config,
-                    adjusted_rss_error=1e-7,
+                    adjusted_rss_error=self.adjusted_rss_error,
                     seed=self.seed,
                 )
 
