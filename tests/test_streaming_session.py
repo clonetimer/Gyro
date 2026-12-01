@@ -1,0 +1,129 @@
+from __future__ import annotations
+
+import importlib.util
+import sys
+import types
+from pathlib import Path
+
+import numpy as np
+import pytest
+
+
+ROOT = Path(__file__).resolve().parents[1]
+PACKAGE = "gyro_stream_session_test"
+package = types.ModuleType(PACKAGE)
+package.__path__ = []
+sys.modules[PACKAGE] = package
+
+discrete_module = types.ModuleType(f"{PACKAGE}.discrete_control")
+class DiscreteControlLoop:
+    def __init__(self):
+        self.state = types.SimpleNamespace(sample_index=0)
+    def process_chunk(self, measurements):
+        self.state.sample_index += len(measurements)
+        return {
+            "error": -measurements,
+            "control": -2 * measurements,
+            "filtered_control": -measurements,
+        }
+discrete_module.DiscreteControlLoop = DiscreteControlLoop
+sys.modules[discrete_module.__name__] = discrete_module
+
+stats_module = types.ModuleType(f"{PACKAGE}.streaming_error_budget")
+class MonteCarloErrorStream:
+    def __init__(self, seed=None, reservoir_size=2048):
+        self.values = []
+    def update(self, values):
+        self.values.extend(np.asarray(values).tolist())
+    def finalize(self):
+        values = np.asarray(self.values)
+        return {"count": len(values), "mean": float(values.mean()), "std": float(values.std())}
+stats_module.MonteCarloErrorStream = MonteCarloErrorStream
+sys.modules[stats_module.__name__] = stats_module
+
+sim_module = types.ModuleType(f"{PACKAGE}.system_simulator")
+class FaultInjectionStream:
+    def __init__(self, time_axis, fault_config, adjusted_rss_error, seed=None):
+        self.position = 0
+        self.config = fault_config
+        self.scale = adjusted_rss_error
+    def apply_chunk(self, baseline):
+        self.position += len(baseline)
+        if self.config.get("fault_type") == "none":
+            return np.asarray(baseline).copy()
+        return np.asarray(baseline) + self.scale
+class LaserGyroSystemSimulator:
+    pass
+sim_module.FaultInjectionStream = FaultInjectionStream
+sim_module.LaserGyroSystemSimulator = LaserGyroSystemSimulator
+sys.modules[sim_module.__name__] = sim_module
+
+module_path = ROOT / "src" / "system_level" / "streaming_session.py"
+spec = importlib.util.spec_from_file_location(f"{PACKAGE}.streaming_session", module_path)
+module = importlib.util.module_from_spec(spec)
+sys.modules[spec.name] = module
+spec.loader.exec_module(module)
+StreamingGyroSession = module.StreamingGyroSession
+
+
+class FakeErrorBudget:
+    def rss_error(self):
+        return 0.25
+
+
+class FakeSimulator:
+    def __init__(self):
+        self.params = types.SimpleNamespace(duration=1.0)
+        self.error_budget = FakeErrorBudget()
+    def iter_noisy_signal_chunks(self, rotation, chunk_size, seed):
+        for start in range(0, len(rotation), chunk_size):
+            end = min(start + chunk_size, len(rotation))
+            values = rotation[start:end]
+            yield {
+                "time": np.linspace(0.0, 1.0, len(rotation))[start:end],
+                "rotation_rate": values,
+                "frequency_shift": 2 * values,
+                "white_noise": np.zeros(len(values)),
+                "flicker_noise": np.zeros(len(values)),
+                "brownian_noise": np.zeros(len(values)),
+                "noisy_frequency_shift": 2 * values + 0.1,
+            }
+
+
+def test_streaming_session_composes_signal_fault_control_and_statistics():
+    rotation = np.linspace(0.0, 1.0, 23)
+    session = StreamingGyroSession(
+        FakeSimulator(),
+        rotation,
+        chunk_size=5,
+        seed=42,
+        fault_config={"fault_type": "detector_noise"},
+        controller=DiscreteControlLoop(),
+    )
+    chunks = list(session.iter_chunks())
+    final = session.finalize()
+
+    assert len(chunks) == 5
+    assert final["processed_samples"] == len(rotation)
+    assert final["controller_samples"] == len(rotation)
+    assert final["fault_type"] == "detector_noise"
+    assert final["error_statistics"]["count"] == len(rotation)
+    assert all("control_output" in chunk for chunk in chunks)
+    assert np.allclose(
+        np.concatenate([chunk["measured_signal"] for chunk in chunks]),
+        2 * rotation + 0.35,
+    )
+
+
+def test_streaming_session_rejects_missing_error_budget_scale():
+    simulator = FakeSimulator()
+    simulator.error_budget = None
+    with pytest.raises(ValueError, match="adjusted_rss_error"):
+        StreamingGyroSession(simulator, np.ones(3))
+
+
+def test_streaming_session_rejects_invalid_rotation_and_chunk_size():
+    with pytest.raises(ValueError, match="chunk_size"):
+        StreamingGyroSession(FakeSimulator(), np.ones(3), chunk_size=0)
+    with pytest.raises(ValueError, match="有限数值"):
+        StreamingGyroSession(FakeSimulator(), np.array([1.0, np.nan]))
