@@ -143,7 +143,7 @@ def test_chunked_noise_is_seeded_and_independent_of_chunk_boundaries():
     ):
         a = np.concatenate([chunk[key] for chunk in chunks_a])
         b = np.concatenate([chunk[key] for chunk in chunks_b])
-        np.testing.assert_array_equal(a, b)
+        assert np.array_equal(a, b)
 
     brownian = np.concatenate([chunk["brownian_noise"] for chunk in chunks_a])
     increments = np.diff(np.concatenate([[0.0], brownian]))
