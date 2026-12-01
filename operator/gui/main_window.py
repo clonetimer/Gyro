@@ -202,6 +202,8 @@ class MainWindow:
     def _on_status_update(self, status: str):
         """Reflect kernel lifecycle state; use indeterminate progress while running."""
         self.status_bar.controls[1].value = f"状态: {status}"
+        if self.monitor_panel:
+            self.monitor_panel.update_run_status(status)
 
         if "失败" in status or "错误" in status:
             self.status_bar.controls[1].color = ft.Colors.RED
