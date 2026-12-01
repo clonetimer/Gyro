@@ -62,6 +62,7 @@ class SimulationController:
         self._stream_pause_event = threading.Event()
         self._stream_pause_event.set()
         self._stream_cancel_requested = False
+        self._stream_total_samples = 0
         self.simulation_start_time = None
         self.simulation_duration = 0.0
         
@@ -240,6 +241,7 @@ class SimulationController:
         from src.system_level.streaming_session import StreamingGyroSession
 
         rotation_profile = self.simulator.generate_rotation_profile()
+        self._stream_total_samples = int(len(rotation_profile))
         session = StreamingGyroSession(
             simulator=self.simulator,
             rotation_profile=rotation_profile,
@@ -274,7 +276,7 @@ class SimulationController:
                 self.stream_callback(chunk)
             progress = (
                 self.streaming_runner.session.processed_samples
-                / max(len(rotation_profile), 1) * 100.0
+                / max(self._stream_total_samples, 1) * 100.0
             )
             if self.progress_callback:
                 self.progress_callback(min(progress, 100.0))
@@ -406,15 +408,30 @@ class SimulationController:
         return False
 
     def get_simulation_status(self) -> Dict[str, Any]:
-        """Return execution state without inventing a wall-clock progress estimate."""
-        running = bool(self.is_running)
+        """Return controller and incremental-runner lifecycle truthfully."""
+        runner_state = (
+            self.streaming_runner.state.value if self.streaming_runner else None
+        )
+        is_paused = runner_state == "paused"
+        is_running = bool(self.is_running and runner_state not in {"completed", "cancelled", "failed"})
+        processed = (
+            int(self.streaming_runner.session.processed_samples)
+            if self.streaming_runner else 0
+        )
+        progress = (
+            min(100.0, processed / max(self._stream_total_samples, 1) * 100.0)
+            if self.streaming_runner else None
+        )
         return {
-            "is_running": running,
-            "is_paused": False,
+            "is_running": is_running,
+            "is_paused": is_paused,
+            "is_cancel_requested": bool(self._stream_cancel_requested),
             "simulator_ready": self.simulator is not None,
-            "progress": None,
-            "progress_mode": "indeterminate" if running else "idle",
-            "progress_source": "kernel_completion_callback_only",
+            "processed_samples": processed,
+            "total_samples": self._stream_total_samples,
+            "progress": progress,
+            "progress_mode": runner_state or ("indeterminate" if self.is_running else "idle"),
+            "progress_source": "streaming_session_runner" if self.streaming_runner else "kernel_completion_callback_only",
         }
 
     def get_simulation_results(self) -> Optional[Dict[str, Any]]:
