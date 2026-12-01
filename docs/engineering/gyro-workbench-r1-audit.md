@@ -207,3 +207,16 @@ P0 审计已完成。现有代码具备复用基础，但当前 README 中的 We
 - 当前为新的因果离散控制原语，尚未替换 legacy TransferFunction、FrequencyLockLoop 或 DitherControl；没有声称与旧控制环路数值等价。需要先明确控制对象、采样率、执行器/被控对象模型，再做闭环标定与批量对照。
 
 - 控制环路原语已加入 R1 CI：`tests/test_discrete_control.py` 覆盖分块/整批一致性、reset、Nyquist 和非法输入。CI 中发现并修复一处 NumPy 测试包装器兼容问题，最终以直接数组相等性断言验证 reset 重现性。
+
+## 18. 在线误差预算统计原语（2026-12-01）
+
+新增 `src/system_level/streaming_error_budget.py`：
+- `RunningStatistics` 使用 Welford 算法维护 count/mean/M2/min/max，分块输入无需保留完整样本。
+- `MonteCarloErrorStream` 汇总 Monte-Carlo 误差样本的在线均值、总体标准差、最小/最大值；分位数使用固定容量 reservoir 抽样近似，并在输出中明确标注 `quantile_method=reservoir_approximation`。
+- `iter_error_source_chunks()` 按配置中的 Gaussian/Uniform/Triangular 分布生成各误差源的分块总误差。
+
+### 当前边界
+- 该统计器是独立分析原语，尚未替换 `ErrorBudgetAnalyzer.monte_carlo_analysis()` 或正式 `simulate()`。
+- Reservoir 分位数是近似值，不可与全样本精确 percentile 混称；报告必须保留方法标记。
+- 误差源样本的随机生成在不同 chunk_size 下不保证逐样本完全相同，当前验证的是分布统计近似一致；后续如需严格跨块可复现，应采用按样本索引派生随机流或固定随机数组。
+- 系统主流程尚未整合离散控制、误差预算、噪声和故障状态，也未开放在线实时模式。
