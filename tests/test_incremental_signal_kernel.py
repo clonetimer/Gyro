@@ -355,3 +355,65 @@ def test_batch_compatible_white_and_flicker_noise_statistics():
     assert np.std(white) == pytest.approx(expected_white_std, rel=0.04)
     assert np.allclose(flicker, 1e-7 * 0.7)
     assert np.count_nonzero(brownian) == 0
+
+
+def test_seeded_batch_and_incremental_white_flicker_noise_are_paired():
+    simulator = make_simulator(sample_rate=100, duration=1.0)
+    simulator.params.noise_enabled = True
+    simulator.params.noise_level = 0.6
+    simulator._generate_flicker_noise = (
+        lambda n, rng=None: rng.standard_normal(n) * 1e-7
+    )
+    rotation = np.linspace(-0.5, 0.5, 101)
+    frequency = simulator.sagnac.frequency_shift(rotation)
+
+    batch_rng = np.random.default_rng(8128)
+    batch_noisy = simulator.add_noise(frequency, "white", rng=batch_rng)
+    batch_noisy = simulator.add_noise(batch_noisy, "flicker", rng=batch_rng)
+
+    chunks = list(
+        simulator.iter_noisy_signal_chunks(
+            rotation, chunk_size=13, seed=8128
+        )
+    )
+    incremental_noisy = np.concatenate([
+        chunk["noisy_frequency_shift"] for chunk in chunks
+    ])
+    np.testing.assert_array_equal(incremental_noisy, batch_noisy)
+
+
+def test_batch_simulate_seed_replays_stochastic_outputs():
+    simulator = make_simulator(sample_rate=20, duration=1.0)
+    simulator.params.noise_enabled = True
+    simulator.params.noise_level = 0.3
+    simulator.params.disturbances_enabled = False
+    simulator.params.temperature = 25.0
+    simulator.sagnac.cavity = SimpleNamespace(finesse=1000.0)
+    simulator.sagnac.sensitivity = lambda shot_noise_limit=False: 1.0
+
+    class ErrorBudget:
+        def monte_carlo_analysis(self, n_samples, rng=None):
+            return {"samples": rng.normal(size=n_samples)}
+        def sensitivity_analysis(self):
+            return {}
+        def rss_error(self):
+            return 0.01
+
+    class ControlSystem:
+        def simulate(self, disturbances, time_axis):
+            return {"frequency_lock": np.zeros(len(time_axis)),
+                    "dither_control": np.zeros(len(time_axis))}
+
+    simulator.error_budget = ErrorBudget()
+    simulator.control_system = ControlSystem()
+    simulator.fault_config = {"fault_type": "detector_noise",
+                              "fault_severity": 0.5,
+                              "fault_injection_time": 0.2}
+    first = simulator.simulate(seed=31415)
+    second = simulator.simulate(seed=31415)
+    for key in ("frequency_shift", "phase_output", "accumulated_phase"):
+        assert np.array_equal(first[key], second[key])
+    assert np.array_equal(
+        first["error_budget"]["monte_carlo"]["samples"],
+        second["error_budget"]["monte_carlo"]["samples"],
+    )
