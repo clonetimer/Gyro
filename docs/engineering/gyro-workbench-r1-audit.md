@@ -433,4 +433,15 @@ P0 审计已完成。现有代码具备复用基础，但当前 README 中的 We
 ### 物理解释边界
 - Brownian 测试验证当前实现是积分白噪声型随机游走，其 PSD 斜率预期约 -2；不能将其与任意物理噪声分类直接等同。
 - Allan deviation 当前输入是仿真输出的 rate samples；要报告 bias stability，仍需稳定零输入、正确单位、足够长记录、去趋势策略和适用的 tau 区间，并按工程规范报告指定 tau 处的值，而不是全曲线最小值。
-- 当前系统的 gyro_output 从带噪声累积相位差分而来；其噪声单位、采样带宽和误差映射仍需单独审计，因此本轮只验证估计器算法，不宣称整机 bias stability 指标已验收。
+- 当前系统的 gyro_output 从带噪声累积相位差分而来；其噪声单位、采样带宽和误差映射仍需单独审计，因此本轮只验证估计器算法，不宣称整机 bias stability 指标已验收。## 31. 九种故障的 legacy batch 公式配对测试（2026-12-01）
+
+- 新增参数化回归测试，将 FaultInjectionStream 分块拼接输出与原 simulate() 中九种故障的误差叠加公式逐点对照。
+- 覆盖 optical_imperfection、detector_noise、amplifier_offset、thermal_drift、mechanical_vibration、cavity_leak、mirror_loss、electrode_short、control_loop_failure。
+- 使用相同的基线误差序列、故障注入索引、severity、adjusted RSS 和随机种子；随机故障按 legacy 全记录正态数组生成顺序配对。
+- 比较容限 rtol=1e-13、atol=1e-13。
+- 测试采用非零故障前历史，避免旧批量 amplifier_offset 在注入时刻为零时对空数组求均值产生 NaN；流式实现对 t=0 的零偏移保护仍属于有意的健壮性差异。
+
+### 物理语义边界
+- 该测试证明现有代码公式的实现一致，不证明这些故障模型已被真实器件数据标定，也不证明故障诊断性能。
+- 当前故障输入仍是误差通道，不等价于对腔体、镜面、探测器、电极和控制执行器的完整机理级故障建模。
+- 新测试 Push/PR CI 运行中，结果以最新提交对应的 Actions 为准。
