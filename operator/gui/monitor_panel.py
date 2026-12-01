@@ -49,17 +49,19 @@ class MonitorPanel:
         )
         
         self.pause_button = ft.ElevatedButton(
-            text="暂停仿真",
-            on_click=self._on_pause_simulation,
+            text="暂停（暂不可用）",
+            disabled=True,
+            tooltip="当前仿真内核以单次同步调用执行，尚不支持安全暂停",
             icon=ft.Icons.PAUSE,
-            bgcolor=ft.Colors.ORANGE
+            bgcolor=ft.Colors.GREY_400
         )
         
         self.stop_button = ft.ElevatedButton(
-            text="停止仿真",
-            on_click=self._on_stop_simulation,
+            text="停止（暂不可用）",
+            disabled=True,
+            tooltip="当前仿真内核尚不支持可靠中断",
             icon=ft.Icons.STOP,
-            bgcolor=ft.Colors.RED
+            bgcolor=ft.Colors.GREY_400
         )
         
         # 初始化数据显示组件
