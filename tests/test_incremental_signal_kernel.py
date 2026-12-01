@@ -232,3 +232,12 @@ def test_fault_stream_rejects_oversized_chunks():
     state.apply_chunk(np.ones(3))
     with pytest.raises(ValueError, match="超过时间轴"):
         state.apply_chunk(np.ones(3))
+
+
+def test_noisy_incremental_chunks_include_beat_frequency_for_monitor_chart():
+    simulator = make_simulator(sample_rate=20, duration=1.0)
+    simulator.params.noise_enabled = False
+    rotation = np.linspace(-1.0, 1.0, 11)
+    chunks = list(simulator.iter_noisy_signal_chunks(rotation, chunk_size=4, seed=5))
+    stitched = np.concatenate([chunk["beat_frequency"] for chunk in chunks])
+    np.testing.assert_allclose(stitched, 100_000.0 + 12.5 * rotation)
