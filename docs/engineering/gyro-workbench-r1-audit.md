@@ -292,3 +292,26 @@ P0 审计已完成。现有代码具备复用基础，但当前 README 中的 We
 - 新增 `tests/test_dual_loop_coordinator.py`：采样周期一致性、分块样本同步、长度不一致拒绝、reset 后两环重放。
 - 扩展 `tests/test_streaming_session.py`：验证双环结果透传、样本计数和双重配置冲突拒绝。
 - 双环协调器测试 Push CI PASS（run `46653698465`）；完整 PR 检查 run `46653708126` 正在执行。
+
+## 23. 分块运行生命周期管理（2026-12-01）
+
+新增 `src/system_level/streaming_runtime.py` 的 `StreamingSessionRunner`，并由 `StreamingGyroSession.create_runner()` 提供入口。
+
+### 生命周期
+- READY：尚未启动。
+- RUNNING：允许调用 step() 消费下一个数据块。
+- PAUSED：停止消费后续数据块，保留当前 Python generator 及所有组件内存状态。
+- COMPLETED：迭代器自然结束并调用 session.finalize()。
+- CANCELLED：关闭迭代器，不再继续处理。
+- FAILED：记录异常，关闭迭代器并保留错误说明。
+
+### 语义边界
+- pause/cancel 是**协作式块边界控制**：不能中断正在执行的一个 chunk；调用者需在 chunk 返回后检查状态。
+- resume 继续同一个进程内 generator，因此保留当前内存状态；进程退出后不能恢复。
+- snapshot 明确标记 `checkpoint_kind=in_process_generator_state`、`durable_checkpoint=false`；目前没有持久化 checkpoint。
+- 这不是硬实时调度器，也未接入 Flet UI/SimulationController 的正式运行线程。
+- 完整工作台仍使用旧批量模型路径，尚未切换到该 runner。
+
+### 验证
+- 新增 `tests/test_streaming_runtime.py`，覆盖 pause/resume、cancel（启动前及运行中）、自然完成、异常失败、生成器关闭、不可重启和非持久化快照声明。
+- 本轮 CI 将纳入该测试和新模块 compileall。
