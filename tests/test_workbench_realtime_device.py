@@ -1,0 +1,79 @@
+from __future__ import annotations
+
+import base64
+import sys
+from pathlib import Path
+
+import numpy as np
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+OPERATOR_DIR = ROOT / "operator"
+if str(OPERATOR_DIR) not in sys.path:
+    sys.path.insert(0, str(OPERATOR_DIR))
+
+from simulator.simulation_controller import SimulationController
+from gui.device_panel import _make_schematic
+
+
+@pytest.fixture
+def controller():
+    return SimulationController(
+        {
+            "simulation": {
+                "duration": 1.0,
+                "sample_rate": 20,
+                "temperature": 25.0,
+                "rotation_profile": "sine",
+                "rotation_amplitude": 1.0,
+                "noise_enabled": False,
+                "disturbances_enabled": False,
+                "noise_level": 0.5,
+            }
+        }
+    )
+
+
+def test_execution_mode_validation(controller):
+    controller.set_execution_mode("realtime", 2.0)
+    assert controller.execution_mode == "realtime"
+    assert controller.realtime_speed == 2.0
+
+    with pytest.raises(ValueError, match="执行模式"):
+        controller.set_execution_mode("live_magic", 1.0)
+    with pytest.raises(ValueError, match="展示速度"):
+        controller.set_execution_mode("realtime", 3.0)
+
+
+def test_realtime_mode_streams_actual_result_slices(controller, monkeypatch):
+    chunks = []
+    progress = []
+    controller.set_stream_callback(chunks.append)
+    controller.set_progress_callback(progress.append)
+    controller.set_execution_mode("realtime", 5.0)
+    monkeypatch.setattr("simulator.simulation_controller.time.sleep", lambda _seconds: None)
+
+    time_axis = np.linspace(0.0, 1.0, 21)
+    values = np.arange(21, dtype=float)
+    controller._stream_completed_results(
+        {
+            "time": time_axis,
+            "rotation_rate": values,
+            "beat_frequency": values * 10,
+            "accumulated_phase": values / 10,
+            "error_budget": {"rss_error": 0.1},
+        }
+    )
+
+    assert len(chunks) == 21
+    assert np.concatenate([chunk["time"] for chunk in chunks]).tolist() == time_axis.tolist()
+    assert np.concatenate([chunk["rotation_rate"] for chunk in chunks]).tolist() == values.tolist()
+    assert all("error_budget" not in chunk for chunk in chunks)
+    assert progress[-1] == 100.0
+    assert controller.is_streaming is False
+
+
+def test_device_schematic_is_a_rendered_png():
+    image_bytes = base64.b64decode(_make_schematic())
+    assert image_bytes.startswith(b"\x89PNG\r\n\x1a\n")
+    assert len(image_bytes) > 10_000
