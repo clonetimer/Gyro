@@ -7,6 +7,7 @@ import numpy as np
 from .discrete_control import DiscreteControlLoop
 from .streaming_error_budget import MonteCarloErrorStream
 from .system_simulator import FaultInjectionStream, LaserGyroSystemSimulator
+from .frequency_lock_plant import FrequencyLockClosedLoop
 
 
 class StreamingGyroSession:
@@ -29,6 +30,7 @@ class StreamingGyroSession:
         fault_config: Optional[Dict] = None,
         controller: Optional[DiscreteControlLoop] = None,
         adjusted_rss_error: Optional[float] = None,
+        frequency_lock: Optional[FrequencyLockClosedLoop] = None,
     ):
         if chunk_size < 1:
             raise ValueError("chunk_size 必须大于 0")
@@ -42,6 +44,7 @@ class StreamingGyroSession:
         self.seed = seed
         self.fault_config = fault_config or {"fault_type": "none"}
         self.controller = controller
+        self.frequency_lock = frequency_lock
         if adjusted_rss_error is None:
             analyzer = getattr(simulator, "error_budget", None)
             if analyzer is None:
@@ -94,6 +97,11 @@ class StreamingGyroSession:
                     "filtered_control": np.zeros(measured_signal.size, dtype=float),
                 }
 
+            if self.frequency_lock is not None:
+                lock_result = self.frequency_lock.process_chunk(faulted_error)
+            else:
+                lock_result = {}
+
             self.error_statistics.update(faulted_error)
             self.processed_samples += measured_signal.size
             yield {
@@ -113,6 +121,9 @@ class StreamingGyroSession:
             "error_statistics": self.error_statistics.finalize(),
             "controller_samples": (
                 self.controller.state.sample_index if self.controller else 0
+            ),
+            "frequency_lock_samples": (
+                self.frequency_lock.sample_index if self.frequency_lock else 0
             ),
             "fault_type": self.fault_config.get("fault_type", "none"),
             "execution_contract": "incremental_prototype_not_calibrated_closed_loop",
