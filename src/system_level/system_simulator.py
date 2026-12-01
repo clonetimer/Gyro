@@ -179,6 +179,56 @@ class LaserGyroSystemSimulator:
         
         return noise
     
+    def iter_ideal_signal_chunks(
+        self,
+        rotation_profile: Optional[np.ndarray] = None,
+        chunk_size: int = 50000,
+    ):
+        """Yield the deterministic Sagnac signal path in bounded time chunks.
+
+        This is the first incremental kernel primitive, not yet the complete
+        system simulator: stochastic noise, fault injection, control-loop
+        dynamics and Monte-Carlo error-budget finalization remain in simulate().
+        Keeping this boundary explicit prevents the workbench from presenting
+        a partial signal path as a fully integrated real-time physical model.
+        """
+        if chunk_size < 1:
+            raise ValueError("chunk_size 必须大于 0")
+
+        if rotation_profile is None:
+            rotation = self.generate_rotation_profile()
+        else:
+            rotation = np.asarray(rotation_profile, dtype=float)
+            if rotation.ndim != 1 or rotation.size < 2:
+                raise ValueError("rotation_profile 必须是一维且至少包含 2 个采样点")
+            if not np.all(np.isfinite(rotation)):
+                raise ValueError("rotation_profile 必须全部为有限数值")
+            self.time_vector = np.linspace(0, self.params.duration, rotation.size)
+
+        time_axis = self.time_vector
+        cumulative_phase = 0.0
+        for start in range(0, rotation.size, chunk_size):
+            end = min(start + chunk_size, rotation.size)
+            rotation_chunk = rotation[start:end]
+            beat_chunk = self.sagnac.beat_frequency(rotation_chunk)
+            frequency_chunk = self.sagnac.frequency_shift(rotation_chunk)
+            phase_chunk = self.sagnac.phase_shift(
+                rotation_chunk, 1 / self.params.sample_rate
+            )
+            phase_increments = 2 * np.pi * beat_chunk / self.params.sample_rate
+            accumulated_chunk = np.cumsum(phase_increments) + cumulative_phase
+            if accumulated_chunk.size:
+                cumulative_phase = float(accumulated_chunk[-1])
+
+            yield {
+                "time": time_axis[start:end],
+                "rotation_rate": rotation_chunk,
+                "frequency_shift": frequency_chunk,
+                "beat_frequency": beat_chunk,
+                "phase_output": phase_chunk,
+                "accumulated_phase": accumulated_chunk,
+            }
+
     def simulate(self, rotation_profile: Optional[np.ndarray] = None) -> Dict:
         """执行系统仿真"""
         print("开始系统仿真...")
