@@ -315,3 +315,24 @@ P0 审计已完成。现有代码具备复用基础，但当前 README 中的 We
 ### 验证
 - 新增 `tests/test_streaming_runtime.py`，覆盖 pause/resume、cancel（启动前及运行中）、自然完成、异常失败、生成器关闭、不可重启和非持久化快照声明。
 - 本轮 CI 将纳入该测试和新模块 compileall。
+
+## 24. 工作台分步实验模式接入（2026-12-01）
+
+### 本轮改动
+- `SimulationController` 新增 `incremental` 执行模式分支：初始化现有系统模型，生成旋转输入，创建 `StreamingGyroSession` 和 `StreamingSessionRunner`，在后台工作线程逐块消费。
+- 每个真实数据块通过既有 stream callback 送到监控面板；进度以已处理样本数/输入样本数计算，来源是 Runner 会话计数，不再使用墙钟时间估算。
+- 暂停时由 UI 请求 Runner 在当前 chunk 完成后进入 PAUSED，并由工作线程等待事件；恢复后继续同一 generator。
+- 停止通过线程安全的取消请求和唤醒事件传递，实际关闭 generator 由工作线程在 chunk 边界执行，避免从 UI 线程跨线程关闭正在执行的 Python generator。
+- 监控面板新增明确标注的“分步仿真（实验模式）”，并启用暂停/恢复/停止；快速仿真与“批量计算后回放”保持独立。
+- 状态回调驱动按钮可用状态和文案；编译检查纳入 controller/UI/runtime 文件。
+
+### 关键限制
+- 实验模式当前运行 `StreamingGyroSession` 的已实现信号/噪声/故障/统计原语；默认不自动创建已标定的稳频/抖动双环，因为它们的物理参数仍未标定。
+- 该模式不是现有 `simulate()` 的等价替代；不应将其实验输出解释为经过完整物理验证的整机结果。
+- 当前分块噪声和随机故障为 chunk-size 可复现可能预先生成完整随机数组；不是严格常数内存。
+- 暂停/取消是块边界协作式，不能中断当前 chunk；没有持久化 checkpoint。
+- 由于这条路径尚未完成真实 Windows 浏览器交互和长时间运行测试，暂不移除“实验模式”标签，也不把其作为默认模式。
+
+### 验证
+- Runner 单元测试此前已通过（Push/PR：`46659633912` / `46659624716`）。
+- 本轮新增 controller/UI 集成后，Actions 检查正在运行；需以最新 commit 对应的两条检查全绿为准。
