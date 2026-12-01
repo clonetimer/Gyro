@@ -128,7 +128,10 @@ class FrequencyLockClosedLoop:
         correction_delta = (
             actuator["actuator_output"] - self.previous_actuator_correction_hz
         )
-        self.frequency_error_hz = measured + correction_delta
+        # disturbance_hz is an additive measurement disturbance, not a
+        # per-sample integrated plant increment. Only actuator motion changes
+        # the stored residual plant state.
+        self.frequency_error_hz += correction_delta
         self.previous_actuator_correction_hz = actuator["actuator_output"]
         self.sample_index += 1
         return {
