@@ -32,3 +32,11 @@ def test_cli_defaults_to_localhost_and_workbench_port():
     assert args.host == "127.0.0.1"
     assert args.port == 8000
     assert args.config == CONFIG_PATH
+
+
+def test_repository_operator_package_keeps_stdlib_api():
+    import operator
+
+    assert operator.eq(1, 1)
+    assert operator.itemgetter(0)(("gyro",)) == "gyro"
+    assert hasattr(operator, "__path__")
