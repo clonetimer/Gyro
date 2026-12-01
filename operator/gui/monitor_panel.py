@@ -171,6 +171,11 @@ class MonitorPanel:
         开始仿真
         """
         self.logger.info("[INFO] 开始仿真")
+        self._stream_history = {"time": [], "rotation_rate": [], "beat_frequency": []}
+        self.simulation_data = None
+        self.data_display.value = "仿真运行中，等待模型数据..."
+        self.signal_chart.src_base64 = None
+        self.page.update()
         try:
             self.simulation_controller.set_execution_mode(
                 self.mode_selector.value,
