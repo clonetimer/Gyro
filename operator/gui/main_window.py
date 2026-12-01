@@ -41,6 +41,7 @@ class MainWindow:
         self.monitor_panel = None
         self.analysis_panel = None
         self.replay_panel = None
+        self.device_panel = None
         
         # 初始化标签页控制器
         self.tabs = None
@@ -62,6 +63,7 @@ class MainWindow:
         self._create_monitor_panel()
         self._create_analysis_panel()
         self._create_replay_panel()
+        self._create_device_panel()
         
         # 创建标签页
         self._create_tabs()
@@ -117,6 +119,11 @@ class MainWindow:
         from gui.replay_panel import ReplayPanel
         self.replay_panel = ReplayPanel(self.page, self.config, self.simulation_controller)
     
+    def _create_device_panel(self):
+        """Create model-linked laser gyro equipment schematic."""
+        from gui.device_panel import DevicePanel
+        self.device_panel = DevicePanel(self.page)
+    
     def _create_tabs(self):
         """
         创建标签页
@@ -140,6 +147,10 @@ class MainWindow:
                 ft.Tab(
                     text="回放",
                     content=self.replay_panel.build()
+                ),
+                ft.Tab(
+                    text="设备示意",
+                    content=self.device_panel.build()
                 )
             ],
             expand=True
@@ -186,6 +197,7 @@ class MainWindow:
         self.simulation_controller.set_status_callback(self._on_status_update)
         self.simulation_controller.set_progress_callback(self._on_progress_update)
         self.simulation_controller.set_data_callback(self._on_data_update)
+        self.simulation_controller.set_stream_callback(self._on_stream_update)
     
     def _on_status_update(self, status: str):
         """Reflect kernel lifecycle state; use indeterminate progress while running."""
@@ -234,6 +246,12 @@ class MainWindow:
             self.analysis_panel.update_data(data)
         
         self.logger.info("[INFO] 接收到仿真数据，已更新面板")
+    
+    def _on_stream_update(self, data: Dict[str, Any]):
+        """Forward time-synchronized computed samples to the monitor panel."""
+        if self.monitor_panel:
+            self.monitor_panel.update_stream_data(data)
+        self.page.update()
     
     def update_config(self, new_config: Dict[str, Any]):
         """
