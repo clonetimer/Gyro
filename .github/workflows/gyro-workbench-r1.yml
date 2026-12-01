@@ -28,6 +28,7 @@ jobs:
           operator/__init__.py operator/gui/config_panel.py
           operator/gui/monitor_panel.py operator/gui/main_window.py
           operator/simulator/simulation_controller.py
+          operator/simulator/simulation_controller.py
           src/system_level/system_simulator.py
           src/system_level/discrete_control.py
           src/system_level/streaming_error_budget.py
@@ -35,4 +36,5 @@ jobs:
           src/system_level/frequency_lock_plant.py
           src/system_level/dither_control_stream.py
           src/system_level/dual_loop_coordinator.py
+          src/system_level/streaming_runtime.py
           src/system_level/streaming_runtime.py
