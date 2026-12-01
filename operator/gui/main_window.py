@@ -122,7 +122,7 @@ class MainWindow:
     def _create_device_panel(self):
         """Create model-linked laser gyro equipment schematic."""
         from gui.device_panel import DevicePanel
-        self.device_panel = DevicePanel(self.page)
+        self.device_panel = DevicePanel(self.page, self.config)
     
     def _create_tabs(self):
         """
@@ -283,6 +283,8 @@ class MainWindow:
             self.analysis_panel.update_config(new_config)
         if self.replay_panel:
             self.replay_panel.update_config(new_config)
+        if self.device_panel:
+            self.device_panel.update_config(self.config)
         
         self.logger.info("[INFO] 配置已更新")
     
