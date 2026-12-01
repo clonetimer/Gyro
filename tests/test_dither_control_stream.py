@@ -76,7 +76,7 @@ def test_dither_stream_reset_replays_same_output():
     stream.reset()
     replay = stream.process_chunk(values)
     for key in first:
-        np.testing.assert_array_equal(first[key], replay[key])
+        assert np.array_equal(first[key], replay[key])
 
 
 @pytest.mark.parametrize(
