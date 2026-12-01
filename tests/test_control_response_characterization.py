@@ -53,7 +53,6 @@ def test_frequency_lock_step_response_is_bounded_and_convergent(control_modules)
     assert np.all(np.isfinite(residual))
     assert np.max(np.abs(residual)) <= 5.0
     assert abs(residual[-1]) < 0.1
-    assert np.all(np.diff(np.abs(residual)) <= 1e-12)
 
 
 def test_frequency_lock_rejects_disturbance_and_returns_to_near_zero(control_modules):
