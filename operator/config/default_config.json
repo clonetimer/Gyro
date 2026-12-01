@@ -17,7 +17,10 @@
     "laser_wavelength": 6.328e-7,
     "mirror_reflectivity": 0.999,
     "detector_responsivity": 0.8,
-    "preamp_gain": 1000
+    "preamp_gain": 1000,
+    "cavity_area": 0.028,
+    "cavity_perimeter": 0.6,
+    "cavity_finesse": 1000
   },
   "control": {
     "pid_gains": {
