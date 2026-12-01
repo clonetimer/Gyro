@@ -8,7 +8,12 @@
 import os
 import sys
 import logging
+import base64
+import io
 import flet as ft
+import matplotlib
+matplotlib.use('Agg')
+import matplotlib.pyplot as plt
 import numpy as np
 from typing import Dict, Any, List
 
@@ -39,6 +44,9 @@ class MonitorPanel:
         
         # 初始化仿真数据
         self.simulation_data = None
+        self._stream_history = {"time": [], "rotation_rate": [], "beat_frequency": []}
+        self._stream_chunk_count = 0
+        self.signal_chart = ft.Image(width=900, height=330, fit=ft.ImageFit.CONTAIN)
         self.mode_selector = ft.Dropdown(
             label="运行模式",
             value="fast",
@@ -137,6 +145,7 @@ class MonitorPanel:
                     ft.Divider(height=1),
                     ft.Text("仿真结果预览", size=16, weight=ft.FontWeight.BOLD),
                     self.data_display,
+                    self.signal_chart,
                     ft.Divider(height=1),
                     self.performance_metrics
                 ],
@@ -188,8 +197,52 @@ class MonitorPanel:
     def update_stream_data(self, data: Dict[str, Any]):
         """Update live readout from the current time-synchronized result chunk."""
         self.simulation_data = data
+        self._append_stream_history(data)
         self._update_data_display()
+        self._update_signal_chart()
     
+    def _append_stream_history(self, data: Dict[str, Any]):
+        for key in ("time", "rotation_rate", "beat_frequency"):
+            values = data.get(key)
+            if values is not None:
+                self._stream_history[key].extend(np.asarray(values).reshape(-1).tolist())
+        max_points = 6000
+        for key in self._stream_history:
+            if len(self._stream_history[key]) > max_points:
+                self._stream_history[key] = self._stream_history[key][-max_points:]
+        self._stream_chunk_count += 1
+
+    def _update_signal_chart(self):
+        time_axis = np.asarray(self._stream_history["time"], dtype=float)
+        rotation = np.asarray(self._stream_history["rotation_rate"], dtype=float)
+        beat = np.asarray(self._stream_history["beat_frequency"], dtype=float)
+        if time_axis.size < 2 or rotation.size != time_axis.size or beat.size != time_axis.size:
+            return
+        # Bound rendering work while preserving the latest actual samples.
+        stride = max(1, int(np.ceil(time_axis.size / 1200)))
+        fig, axes = plt.subplots(2, 1, figsize=(9, 4.8), dpi=100, sharex=True)
+        fig.patch.set_facecolor("#0b1d2a")
+        for ax in axes:
+            ax.set_facecolor("#102838")
+            ax.tick_params(colors="#c6d8e0", labelsize=8)
+            ax.xaxis.label.set_color("#c6d8e0")
+            ax.yaxis.label.set_color("#c6d8e0")
+            for spine in ax.spines.values():
+                spine.set_color("#486475")
+            ax.grid(True, alpha=0.2)
+        axes[0].plot(time_axis[::stride], rotation[::stride], color="#42d6c5", linewidth=1.2)
+        axes[0].set_ylabel("Angular rate (rad/s)")
+        axes[0].set_title("Gyro output signals · computed samples", color="#e6f0f4", fontsize=10)
+        axes[1].plot(time_axis[::stride], beat[::stride], color="#f2a65a", linewidth=1.1)
+        axes[1].set_ylabel("Beat frequency (Hz)")
+        axes[1].set_xlabel("Simulation time (s)")
+        fig.tight_layout(pad=1.5)
+        buffer = io.BytesIO()
+        fig.savefig(buffer, format="png", facecolor=fig.get_facecolor(), bbox_inches="tight")
+        plt.close(fig)
+        self.signal_chart.src_base64 = base64.b64encode(buffer.getvalue()).decode("ascii")
+        self.signal_chart.update()
+
     def _on_pause_simulation(self, e):
         """
         暂停仿真
@@ -212,9 +265,12 @@ class MonitorPanel:
             data: 仿真数据
         """
         self.simulation_data = data
+        self._stream_history = {"time": [], "rotation_rate": [], "beat_frequency": []}
+        self._append_stream_history(data)
         
         # 更新数据显示
         self._update_data_display()
+        self._update_signal_chart()
         
         # 更新性能指标
         self._update_performance_metrics()
