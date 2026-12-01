@@ -241,3 +241,58 @@ def test_noisy_incremental_chunks_include_beat_frequency_for_monitor_chart():
     chunks = list(simulator.iter_noisy_signal_chunks(rotation, chunk_size=4, seed=5))
     stitched = np.concatenate([chunk["beat_frequency"] for chunk in chunks])
     np.testing.assert_allclose(stitched, 100_000.0 + 12.5 * rotation)
+
+
+def test_batch_simulate_matches_incremental_ideal_signal_path_when_noise_and_faults_disabled():
+    simulator = make_simulator(sample_rate=20, duration=1.0)
+    simulator.params.noise_enabled = False
+    simulator.params.disturbances_enabled = False
+    simulator.params.temperature = 25.0
+    simulator.params.laser_wavelength = 632.8e-9
+    simulator.params.cavity_finesse = 1000.0
+
+    class ZeroErrorBudget:
+        def monte_carlo_analysis(self, samples):
+            return {"samples": samples}
+        def sensitivity_analysis(self):
+            return {}
+        def rss_error(self):
+            return 0.0
+
+    class ControlSystem:
+        def simulate(self, disturbances, time_axis):
+            return {
+                "frequency_lock": np.zeros(len(time_axis)),
+                "dither_control": np.zeros(len(time_axis)),
+            }
+
+    simulator.error_budget = ZeroErrorBudget()
+    simulator.control_system = ControlSystem()
+    simulator.sagnac.sensitivity = lambda shot_noise_limit=False: 1.0
+    simulator.fault_config = {"fault_type": "none"}
+    simulator.params.rotation_profile = "sine"
+    simulator.params.rotation_amplitude = 1.25
+
+    batch = simulator.simulate()
+    rotation = batch["rotation_rate"]
+    chunks = list(simulator.iter_noisy_signal_chunks(rotation, chunk_size=6, seed=17))
+    streamed = {
+        key: np.concatenate([chunk[key] for chunk in chunks])
+        for key in ("time", "rotation_rate", "frequency_shift", "beat_frequency")
+    }
+    ideal_chunks = list(simulator.iter_ideal_signal_chunks(rotation, chunk_size=6))
+    streamed["phase_output"] = np.concatenate(
+        [chunk["phase_output"] for chunk in ideal_chunks]
+    )
+    streamed["accumulated_phase"] = np.concatenate(
+        [chunk["accumulated_phase"] for chunk in ideal_chunks]
+    )
+
+    for key in (
+        "time", "rotation_rate", "frequency_shift", "beat_frequency",
+        "phase_output", "accumulated_phase",
+    ):
+        np.testing.assert_allclose(
+            streamed[key], batch[key], rtol=1e-12, atol=1e-12,
+            err_msg=f"batch/incremental mismatch: {key}",
+        )
