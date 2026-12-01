@@ -455,3 +455,75 @@ def test_brownian_random_walk_psd_has_inverse_square_slope():
         np.log10(frequencies[mask]), np.log10(mean_power[mask]), 1
     )[0]
     assert slope == pytest.approx(-2.0, abs=0.2)
+
+
+@pytest.mark.parametrize(
+    "fault_type",
+    [
+        "optical_imperfection",
+        "detector_noise",
+        "amplifier_offset",
+        "thermal_drift",
+        "mechanical_vibration",
+        "cavity_leak",
+        "mirror_loss",
+        "electrode_short",
+        "control_loop_failure",
+    ],
+)
+def test_fault_stream_matches_legacy_batch_fault_formula(fault_type):
+    from system_test_helpers import load_fault_stream
+
+    FaultInjectionStream = load_fault_stream()
+    time_axis = np.linspace(0.0, 1.0, 101)
+    baseline = np.random.default_rng(3).normal(0.0, 0.02, time_axis.size)
+    severity = 0.4
+    adjusted_rss = 0.003
+    injection_time = 0.37
+    injection_index = int(np.searchsorted(time_axis, injection_time, side="left"))
+    seed = 512
+
+    expected = baseline.copy()
+    rng = np.random.default_rng(seed)
+    active = slice(injection_index, None)
+    random_scales = {
+        "optical_imperfection": 2.0,
+        "detector_noise": 3.0,
+        "cavity_leak": 2.5,
+        "mirror_loss": 1.5,
+        "electrode_short": 4.0,
+        "control_loop_failure": 3.5,
+    }
+    if fault_type in random_scales:
+        term = rng.normal(
+            0.0, adjusted_rss * severity * random_scales[fault_type],
+            time_axis.size,
+        )
+        expected[active] += term[active]
+    elif fault_type == "amplifier_offset":
+        expected[active] += np.mean(baseline[:injection_index]) * severity * 5.0
+    elif fault_type == "thermal_drift":
+        drift = np.linspace(0.0, adjusted_rss * severity * 4.0, time_axis.size)
+        expected[active] += drift[active]
+    elif fault_type == "mechanical_vibration":
+        vibration = (
+            np.sin(2 * np.pi * 10.0 * time_axis)
+            * adjusted_rss * severity * 3.0
+        )
+        expected[active] += vibration[active]
+
+    stream = FaultInjectionStream(
+        time_axis,
+        {
+            "fault_type": fault_type,
+            "fault_severity": severity,
+            "fault_injection_time": injection_time,
+        },
+        adjusted_rss,
+        seed=seed,
+    )
+    actual = np.concatenate([
+        stream.apply_chunk(baseline[start:start + 17])
+        for start in range(0, baseline.size, 17)
+    ])
+    np.testing.assert_allclose(actual, expected, rtol=1e-13, atol=1e-13)
