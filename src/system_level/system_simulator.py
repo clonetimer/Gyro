@@ -73,6 +73,15 @@ class FaultInjectionStream:
         self.injection_index = int(np.searchsorted(self.time_axis, self.injection_time, side="left"))
         self.adjusted_rss_error = float(adjusted_rss_error)
         self.rng = np.random.default_rng(seed)
+        if self.fault_type in self.RANDOM_FAULT_SCALE:
+            scale = self.adjusted_rss_error * self.severity * self.RANDOM_FAULT_SCALE[self.fault_type]
+            # Generate the full seeded realization so chunk boundaries do not
+            # alter NumPy's normal-sampler sequence.
+            self.random_fault_record = self.rng.normal(
+                0.0, scale, self.time_axis.size
+            )
+        else:
+            self.random_fault_record = None
         self.processed_samples = 0
         self.pre_fault_sum = 0.0
         self.pre_fault_count = 0
@@ -96,10 +105,7 @@ class FaultInjectionStream:
         output = baseline.copy()
         active = ~pre_fault
         if self.fault_type in self.RANDOM_FAULT_SCALE:
-            scale = self.adjusted_rss_error * self.severity * self.RANDOM_FAULT_SCALE[self.fault_type]
-            # Draw for every sample, including pre-injection samples, so the
-            # seeded stream aligns with a single full-record RNG draw.
-            perturbation = self.rng.normal(0.0, scale, baseline.size)
+            perturbation = self.random_fault_record[start:end]
             if np.any(active):
                 output[active] += perturbation[active]
         elif np.any(active) and self.fault_type != "none":
