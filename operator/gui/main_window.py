@@ -211,8 +211,12 @@ class MainWindow:
             self.status_bar.controls[1].color = ft.Colors.BLUE
 
         if "仿真开始" in status:
-            # The current kernel has no stage callbacks: show activity, not a fake percentage.
+            # Batch solve has no internal stage callbacks; show indeterminate activity.
             self.progress_bar.value = None
+            self.progress_bar.visible = True
+        elif "开始实时结果展示" in status:
+            # This progress belongs to time-synchronized playback of computed results.
+            self.progress_bar.value = 0.0
             self.progress_bar.visible = True
         elif any(token in status for token in ("仿真完成", "仿真失败", "初始化失败")):
             self.progress_bar.value = 1.0 if "完成" in status else 0.0
@@ -223,7 +227,12 @@ class MainWindow:
 
     def _on_progress_update(self, progress: float):
         """Accept only kernel-reported completion; intermediate percentages are not inferred."""
-        if progress >= 100:
+        if 0 <= progress < 100:
+            self.progress_bar.value = progress / 100.0
+            self.progress_bar.visible = True
+            self.status_bar.controls[0].value = f"实时结果展示 {progress:.0f}%"
+            self.status_bar.controls[0].color = ft.Colors.BLUE
+        elif progress >= 100:
             self.progress_bar.value = 1.0
             self.progress_bar.visible = False
             self.status_bar.controls[0].value = "仿真完成"
