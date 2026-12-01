@@ -84,7 +84,11 @@ class SimulationController:
             noise_enabled=sim_config.get("noise_enabled", True),
             disturbances_enabled=sim_config.get("disturbances_enabled", True),
             noise_level=sim_config.get("noise_level", 0.5),
-            laser_wavelength=self.config.get("laser_gyro", {}).get("laser_wavelength", 632.8e-9)
+            laser_wavelength=self.config.get("laser_gyro", {}).get("laser_wavelength", 632.8e-9),
+            cavity_length=self.config.get("laser_gyro", {}).get("cavity_length", 0.15),
+            cavity_area=self.config.get("laser_gyro", {}).get("cavity_area", 0.028),
+            cavity_perimeter=self.config.get("laser_gyro", {}).get("cavity_perimeter", 0.6),
+            cavity_finesse=self.config.get("laser_gyro", {}).get("cavity_finesse", 1000.0)
         )
     
     def set_progress_callback(self, callback: Callable[[float], None]):
