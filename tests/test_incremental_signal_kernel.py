@@ -222,8 +222,8 @@ def test_amplifier_offset_uses_pre_fault_running_mean_across_chunks():
         state.apply_chunk(baseline[6:]),
     ])
     expected_offset = np.mean(baseline[:4]) * 0.5 * 5.0
-    assert np.array_equal(output[:5], baseline[:5])
-    np.testing.assert_allclose(output[5:], baseline[5:] + expected_offset)
+    assert np.array_equal(output[:4], baseline[:4])
+    np.testing.assert_allclose(output[4:], baseline[4:] + expected_offset)
 
 
 def test_fault_stream_rejects_oversized_chunks():
