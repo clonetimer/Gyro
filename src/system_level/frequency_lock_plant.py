@@ -101,6 +101,7 @@ class FrequencyLockClosedLoop:
         self.actuator = actuator
         self.frequency_error_hz = float(initial_frequency_error_hz)
         self.reference_frequency_hz = float(reference_frequency_hz)
+        self.previous_actuator_correction_hz = 0.0
         self.sample_index = 0
 
     def reset(self, initial_frequency_error_hz: float = 0.0) -> None:
@@ -109,6 +110,7 @@ class FrequencyLockClosedLoop:
         self.controller.reset()
         self.actuator.reset()
         self.frequency_error_hz = float(initial_frequency_error_hz)
+        self.previous_actuator_correction_hz = 0.0
         self.sample_index = 0
 
     def step(self, disturbance_hz: float = 0.0) -> Dict[str, float]:
@@ -120,7 +122,14 @@ class FrequencyLockClosedLoop:
             reference=self.reference_frequency_hz,
         )
         actuator = self.actuator.step(control["filtered_control"])
-        self.frequency_error_hz = measured + actuator["actuator_output"]
+        # The actuator output is an absolute correction state. Apply only its
+        # change to the residual frequency error; adding the full actuator
+        # output every sample would repeatedly integrate the same correction.
+        correction_delta = (
+            actuator["actuator_output"] - self.previous_actuator_correction_hz
+        )
+        self.frequency_error_hz = measured + correction_delta
+        self.previous_actuator_correction_hz = actuator["actuator_output"]
         self.sample_index += 1
         return {
             "measured_frequency_error_hz": float(measured),
