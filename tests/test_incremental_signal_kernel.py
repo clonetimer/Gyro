@@ -268,6 +268,7 @@ def test_batch_simulate_matches_incremental_ideal_signal_path_when_noise_and_fau
 
     simulator.error_budget = ZeroErrorBudget()
     simulator.control_system = ControlSystem()
+    simulator.sagnac.cavity = SimpleNamespace(finesse=1000.0)
     simulator.sagnac.sensitivity = lambda shot_noise_limit=False: 1.0
     simulator.fault_config = {"fault_type": "none"}
     simulator.params.rotation_profile = "sine"
