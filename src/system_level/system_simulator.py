@@ -266,7 +266,7 @@ class LaserGyroSystemSimulator:
     def _generate_flicker_noise(self, n_samples: int, rng=None) -> np.ndarray:
         """生成1/f噪声；可注入 RNG 以支持可复现的分块实验。"""
         # 使用Voss算法
-        from scipy import fftpack
+        # NumPy FFT keeps the 1/f generator independent of SciPy.
         
         n = n_samples
         f = np.arange(1, n//2 + 1)
@@ -280,7 +280,7 @@ class LaserGyroSystemSimulator:
         # 只赋值到n-1，确保长度匹配
         spectrum[n//2 + 1:n] = np.conj(spectrum[1:n//2][::-1])
         
-        noise = np.real(fftpack.ifft(spectrum))
+        noise = np.real(np.fft.ifft(spectrum))
         noise = noise / np.std(noise) * 1e-7  # 归一化
         
         return noise
