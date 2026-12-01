@@ -21,6 +21,9 @@
 
 ## 2. 已确认问题
 
+### P0-00：目录名与 Python 标准库模块冲突（已在 R1 分支修复）
+仓库顶层目录名为 `operator/`，与 Python 标准库 `operator` 模块同名；其原 `__init__.py` 又在导入阶段立即加载仿真控制器，导致 Python 启动期间导入 `collections/functools/pip` 时发生循环导入。首轮 CI 在安装 pytest 阶段复现该问题。R1 分支已调整为优先从内置 `_operator` 重导出标准库 API，并将应用类导出改为惰性加载；回归测试已覆盖 `eq`、`itemgetter` 和包路径属性。修复后的 CI 已通过。
+
 ### P0-01：正式启动入口不一致
 仓库 README 和 operator README 使用 `cd operator && python main.py --web`，但 main 分支没有 `operator/main.py`。旧应用入口位于 `operator/trash/main.py`。该文件按自身目录拼接 `trash/config/default_config.json`，而当前默认配置位于 `operator/config/default_config.json`。文档命令不能作为可用性证据。
 
@@ -74,3 +77,10 @@ NPZ 回放先以 `allow_pickle=False` 加载，这是安全的默认方向。历
 ## 6. 当前结论
 
 P0 审计已完成。现有代码具备复用基础，但当前 README 中的 Web 启动命令与仓库真实文件布局不一致，且仿真控制器的暂停/停止/进度语义不足以支撑产品级实时工作台。下一步应先收敛正式入口和仿真控制契约，再开展 UI 产品化，不应先做纯视觉改版。
+
+## 7. R1 分支进展补充（2026-12-01）
+
+- 首轮 CI 失败原因已定位为 `operator/` 与标准库同名导致的 Python 启动循环导入，不是 pytest 测试断言失败。
+- 已在 feature 分支修复兼容层并增加回归测试。
+- GitHub Actions 对最新提交 `6e730c379452faa99c67ca9fe4916671e94ae7b1` 的启动器测试通过（push 与 pull_request 触发均通过）。
+- 该 CI 仅覆盖配置加载和入口模块的基础检查，不代表 Flet 浏览器启动、物理仿真或 Windows 端到端验收通过。
