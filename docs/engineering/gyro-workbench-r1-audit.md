@@ -259,3 +259,17 @@ P0 审计已完成。现有代码具备复用基础，但当前 README 中的 We
 - 频率锁闭环测试使用独立包命名空间加载相对导入模块；首次 CI 暴露测试加载方式错误，已修复测试装载路径，不改生产代码导入语义。
 
 - 首轮稳频环 CI 还发现测试断言包装器的兼容问题（与控制器计算无关），已改为直接比较 NumPy 数组；后续提交重新触发完整 Push/PR 检查。
+
+## 21. 抖动控制因果解调原语（2026-12-01）
+
+新增 `src/system_level/dither_control_stream.py`：
+- `CausalDitherDemodulator`：按采样索引生成连续相位的正弦参考，执行同步乘法解调和一阶因果低通；低通状态与参考相位跨 chunk 保留。
+- `DitherControlStream`：可选接入离散 PID，输出解调误差和控制量；支持 reset。
+- 已接入 `StreamingGyroSession`，每个 chunk 可输出 dither reference、demodulated signal、demodulated error 和控制输出。
+
+### 验证
+- 新增 `tests/test_dither_control_stream.py`：整批与 137 点分块结果一致、跨块参考相位连续、reset 重放一致、Nyquist/参数边界检查。
+- 扩展会话测试，验证 dither 控制输出透传和样本计数。
+
+### 物理边界
+当前只实现同步解调与数字因果低通，不包含真实机械抖动器、角度/频率调制响应、光电探测器传递函数或已标定偏置误差斜率。其控制误差不可直接解释为物理陀螺偏置，也不宣称抖动控制闭环已经验证。
