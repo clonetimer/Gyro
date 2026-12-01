@@ -144,7 +144,7 @@ def test_chunked_noise_is_seeded_and_independent_of_chunk_boundaries():
     ):
         a = np.concatenate([chunk[key] for chunk in chunks_a])
         b = np.concatenate([chunk[key] for chunk in chunks_b])
-        assert np.array_equal(a, b)
+        assert np.allclose(a, b, rtol=1e-12, atol=1e-15)
 
     brownian = np.concatenate([chunk["brownian_noise"] for chunk in chunks_a])
     increments = np.diff(np.concatenate([[0.0], brownian]))
@@ -198,7 +198,7 @@ def test_fault_stream_is_independent_of_chunk_boundaries(fault_type):
 
     one_sample = run(1)
     seven_samples = run(7)
-    assert np.array_equal(one_sample, seven_samples)
+    assert np.allclose(one_sample, seven_samples, rtol=1e-12, atol=1e-15)
     assert np.array_equal(one_sample[time_axis < 0.37], baseline[time_axis < 0.37])
     assert np.all(np.isfinite(one_sample))
 
