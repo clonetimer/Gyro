@@ -44,8 +44,8 @@ class MonitorPanel:
             value="fast",
             width=220,
             options=[
-                ft.dropdown.Option("fast", "快速仿真"),
-                ft.dropdown.Option("realtime", "实时仿真（结果时间同步展示）"),
+                ft.dropdown.Option("fast", text="快速仿真"),
+                ft.dropdown.Option("realtime", text="实时仿真（结果时间同步展示）"),
             ],
         )
         self.speed_selector = ft.Dropdown(
@@ -54,14 +54,14 @@ class MonitorPanel:
             disabled=True,
             width=130,
             options=[
-                ft.dropdown.Option("0.5", "0.5×"),
-                ft.dropdown.Option("1.0", "1× 实时"),
-                ft.dropdown.Option("2.0", "2×"),
-                ft.dropdown.Option("5.0", "5×"),
+                ft.dropdown.Option("0.5", text="0.5×"),
+                ft.dropdown.Option("1.0", text="1× 实时"),
+                ft.dropdown.Option("2.0", text="2×"),
+                ft.dropdown.Option("5.0", text="5×"),
             ],
         )
         self.mode_note = ft.Text(
-            "实时模式会先完成模型计算，再按仿真时间轴展示真实结果；不是在线求解。",
+            "快速仿真：模型计算完成后直接查看完整结果。",
             size=11,
             color=ft.Colors.BLUE_GREY_300,
         )
