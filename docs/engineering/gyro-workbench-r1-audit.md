@@ -350,3 +350,13 @@ P0 审计已完成。现有代码具备复用基础，但当前 README 中的 We
 - 拍频字段回归测试的 Push CI PASS：`46661744426`。
 - 最新 controller 启动竞争修复后续 Push/PR 检查待最新提交触发完成。
 - 上述改动仍未替代 Windows 浏览器实机操作验收。
+
+## 26. 控制器线程级集成测试（2026-12-01）
+
+新增控制器测试覆盖：
+- 后台 worker 正在运行时重复调用 start_simulation() 会被拒绝，不会创建第二个线程。
+- incremental 模式在 runner 初始化前收到 stop 请求时，取消标志不会被会话初始化覆盖。
+- get_simulation_status() 从 runner 读取 paused 状态、processed/total samples 和样本驱动百分比。
+
+### 当前验证边界
+这些测试验证线程启动互斥、取消请求保留和状态接口，不等同于在 Windows/Flet 实机上对真实物理模型做端到端压力测试。最新提交 `e879a43ead2346e2aea2cbf1d0e601fe23e535c2` 的 CI 正在执行。
