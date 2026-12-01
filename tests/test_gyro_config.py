@@ -68,3 +68,10 @@ def test_sample_count_limit_is_enforced(valid_config):
 def test_rotation_and_fault_enums_match_documented_model_support():
     assert ROTATION_PROFILES == {"sine", "step", "ramp", "random"}
     assert len(FAULT_TYPES) == 10  # none + 9 implemented fault modes
+
+
+@pytest.mark.parametrize("field", ["rotation_profile", "fault_type"])
+def test_enum_fields_must_be_strings(valid_config, field):
+    valid_config["simulation"][field] = ["not", "a", "valid", "enum"]
+    with pytest.raises(ValueError, match="不支持的"):
+        validate_simulation_config(valid_config)
