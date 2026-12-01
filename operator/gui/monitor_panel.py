@@ -39,7 +39,33 @@ class MonitorPanel:
         
         # 初始化仿真数据
         self.simulation_data = None
-        
+        self.mode_selector = ft.Dropdown(
+            label="运行模式",
+            value="fast",
+            width=220,
+            options=[
+                ft.dropdown.Option("fast", "快速仿真"),
+                ft.dropdown.Option("realtime", "实时仿真（结果时间同步展示）"),
+            ],
+        )
+        self.speed_selector = ft.Dropdown(
+            label="展示速度",
+            value="1.0",
+            width=130,
+            options=[
+                ft.dropdown.Option("0.5", "0.5×"),
+                ft.dropdown.Option("1.0", "1× 实时"),
+                ft.dropdown.Option("2.0", "2×"),
+                ft.dropdown.Option("5.0", "5×"),
+            ],
+        )
+        self.mode_note = ft.Text(
+            "快速仿真：模型计算完成后直接查看结果。",
+            size=11,
+            color=ft.Colors.BLUE_GREY_300,
+        )
+        self.mode_selector.on_change = self._on_mode_changed
+
         # 初始化控制按钮
         self.start_button = ft.ElevatedButton(
             text="开始仿真",
@@ -104,6 +130,8 @@ class MonitorPanel:
                 [
                     ft.Text("运行监控", size=18, weight=ft.FontWeight.BOLD),
                     ft.Divider(height=1),
+                    ft.Row([self.mode_selector, self.speed_selector], wrap=True),
+                    self.mode_note,
                     control_buttons,
                     ft.Divider(height=1),
                     ft.Text("仿真结果预览", size=16, weight=ft.FontWeight.BOLD),
@@ -133,7 +161,33 @@ class MonitorPanel:
         开始仿真
         """
         self.logger.info("[INFO] 开始仿真")
-        self.simulation_controller.start_simulation()
+        try:
+            self.simulation_controller.set_execution_mode(
+                self.mode_selector.value,
+                float(self.speed_selector.value),
+            )
+            self.simulation_controller.start_simulation()
+        except Exception as ex:
+            self.page.snack_bar = ft.SnackBar(content=ft.Text(f"无法启动仿真：{ex}"))
+            self.page.snack_bar.open = True
+            self.page.update()
+
+    def _on_mode_changed(self, e):
+        if self.mode_selector.value == "realtime":
+            self.mode_note.value = (
+                "实时模式：先完成真实模型计算，再按仿真时间轴逐段展示结果；"
+                "不是在线逐步积分或硬实时闭环求解。"
+            )
+            self.speed_selector.disabled = False
+        else:
+            self.mode_note.value = "快速仿真：模型计算完成后直接查看完整结果。"
+            self.speed_selector.disabled = True
+        self.page.update()
+
+    def update_stream_data(self, data: Dict[str, Any]):
+        """Update live readout from the current time-synchronized result chunk."""
+        self.simulation_data = data
+        self._update_data_display()
     
     def _on_pause_simulation(self, e):
         """
