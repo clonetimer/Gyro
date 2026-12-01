@@ -472,9 +472,7 @@ def test_brownian_random_walk_psd_has_inverse_square_slope():
     ],
 )
 def test_fault_stream_matches_legacy_batch_fault_formula(fault_type):
-    from system_test_helpers import load_fault_stream
-
-    FaultInjectionStream = load_fault_stream()
+    # Use the production streaming fault processor loaded in this test module.
     time_axis = np.linspace(0.0, 1.0, 101)
     baseline = np.random.default_rng(3).normal(0.0, 0.02, time_axis.size)
     severity = 0.4
