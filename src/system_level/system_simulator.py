@@ -588,37 +588,32 @@ class LaserGyroSystemSimulator:
         return metrics
     
     def _calculate_allan_variance(self, signal: np.ndarray, time: np.ndarray) -> Dict:
-        """计算Allan方差"""
-        from scipy import signal as sp_signal
-        
-        # 简化实现
-        tau = np.logspace(-3, 0, 50)  # 相关时间
-        allan_var = np.zeros_like(tau)
-        
-        for i, t in enumerate(tau):
-            n_avg = int(t / (time[1] - time[0]))
-            if n_avg > len(signal) // 2:
-                allan_var[i] = np.nan
-                continue
-                
-            # 分段平均
-            n_segments = len(signal) // n_avg
-            segments = signal[:n_segments * n_avg].reshape(n_segments, n_avg)
-            means = np.mean(segments, axis=1)
-            
-            # 计算Allan方差
-            if len(means) > 1:
-                allan_var[i] = 0.5 * np.mean((means[1:] - means[:-1])**2)
-            else:
-                allan_var[i] = np.nan
-        
-        return {
-            'tau': tau,
-            'allan_variance': allan_var,
-            'min': np.nanmin(np.sqrt(allan_var))
-        }
-    
-    def _calculate_scale_factor_error(self) -> float:
+        """Calculate overlapping Allan deviation for uniformly sampled rate data."""
+        from .allan_analysis import overlapping_allan_deviation
+
+        time_values = np.asarray(time, dtype=float)
+        if time_values.ndim != 1 or time_values.size != len(signal) or time_values.size < 4:
+            raise ValueError("Allan 分析要求时间轴与信号等长且至少 4 个样本")
+        intervals = np.diff(time_values)
+        if not np.all(np.isfinite(intervals)) or np.any(intervals <= 0):
+            raise ValueError("Allan 分析时间轴必须有限且严格递增")
+        dt = float(np.median(intervals))
+        if not np.allclose(intervals, dt, rtol=1e-7, atol=max(1e-15, dt * 1e-9)):
+            raise ValueError("Allan 分析要求均匀采样时间轴")
+
+        result = overlapping_allan_deviation(signal, dt)
+        deviation = result["allan_deviation"]
+        finite = deviation[np.isfinite(deviation)]
+        result["min"] = float(np.min(finite)) if finite.size else float("nan")
+        result["sample_period_s"] = dt
+        result["input_kind"] = "rate_samples"
+        result["interpretation"] = (
+            "overlapping Allan deviation of supplied rate samples; "
+            "minimum is not automatically gyro bias stability"
+        )
+        return result
+
+        def _calculate_scale_factor_error(self) -> float:
         """计算标度因数误差"""
         # 简化实现
         true_rotation = self.results['true_rotation_rate']  # 真实输入旋转
