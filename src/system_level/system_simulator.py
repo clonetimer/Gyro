@@ -31,6 +31,99 @@ class SimulationParameters:
     cavity_perimeter: float = 0.6  # m
     cavity_finesse: float = 1000.0
 
+class FaultInjectionStream:
+    """Stateful chunk processor for the system simulator's existing fault modes.
+
+    The caller supplies the baseline error samples in chronological order.
+    Random fault terms use one persistent RNG so chunk boundaries do not alter
+    the generated sequence. The amplifier-offset mode accumulates pre-fault
+    baseline statistics across chunks before applying the offset.
+    """
+
+    RANDOM_FAULT_SCALE = {
+        "optical_imperfection": 2.0,
+        "detector_noise": 3.0,
+        "cavity_leak": 2.5,
+        "mirror_loss": 1.5,
+        "electrode_short": 4.0,
+        "control_loop_failure": 3.5,
+    }
+
+    def __init__(
+        self,
+        time_axis: np.ndarray,
+        fault_config: Dict,
+        adjusted_rss_error: float,
+        seed: Optional[int] = None,
+    ):
+        self.time_axis = np.asarray(time_axis, dtype=float)
+        if self.time_axis.ndim != 1 or self.time_axis.size < 2:
+            raise ValueError("time_axis 必须是一维且至少包含 2 个采样点")
+        if not np.all(np.isfinite(self.time_axis)) or np.any(np.diff(self.time_axis) <= 0):
+            raise ValueError("time_axis 必须有限且严格递增")
+        self.fault_type = fault_config.get("fault_type", "none")
+        self.severity = float(fault_config.get("fault_severity", 0.5))
+        self.injection_time = float(fault_config.get("fault_injection_time", 0.0))
+        if self.fault_type not in {"none", *self.RANDOM_FAULT_SCALE, "thermal_drift", "mechanical_vibration", "amplifier_offset"}:
+            raise ValueError(f"不支持的故障类型: {self.fault_type}")
+        if not np.isfinite(self.severity) or self.severity < 0:
+            raise ValueError("fault_severity 必须是有限非负数")
+        if not np.isfinite(self.injection_time):
+            raise ValueError("fault_injection_time 必须是有限数值")
+        self.injection_index = int(np.searchsorted(self.time_axis, self.injection_time, side="left"))
+        self.adjusted_rss_error = float(adjusted_rss_error)
+        self.rng = np.random.default_rng(seed)
+        self.processed_samples = 0
+        self.pre_fault_sum = 0.0
+        self.pre_fault_count = 0
+
+    def apply_chunk(self, baseline_error_chunk: np.ndarray) -> np.ndarray:
+        """Apply fault contribution to the next sequential baseline-error chunk."""
+        baseline = np.asarray(baseline_error_chunk, dtype=float)
+        if baseline.ndim != 1 or baseline.size == 0:
+            raise ValueError("baseline_error_chunk 必须是一维非空数组")
+        start = self.processed_samples
+        end = start + baseline.size
+        if end > self.time_axis.size:
+            raise ValueError("故障分块超过时间轴长度")
+
+        indices = np.arange(start, end)
+        pre_fault = indices < self.injection_index
+        if np.any(pre_fault):
+            self.pre_fault_sum += float(np.sum(baseline[pre_fault]))
+            self.pre_fault_count += int(np.count_nonzero(pre_fault))
+
+        output = baseline.copy()
+        active = ~pre_fault
+        if np.any(active) and self.fault_type != "none":
+            if self.fault_type in self.RANDOM_FAULT_SCALE:
+                scale = self.adjusted_rss_error * self.severity * self.RANDOM_FAULT_SCALE[self.fault_type]
+                perturbation = self.rng.normal(0.0, scale, baseline.size)
+                output[active] += perturbation[active]
+            elif self.fault_type == "amplifier_offset":
+                # At t=0 no pre-fault history exists; use zero offset rather
+                # than the legacy empty-mean NaN, keeping the stream finite.
+                mean_pre_fault = (
+                    self.pre_fault_sum / self.pre_fault_count
+                    if self.pre_fault_count else 0.0
+                )
+                output[active] += mean_pre_fault * self.severity * 5.0
+            elif self.fault_type == "thermal_drift":
+                ramp = (
+                    indices / max(self.time_axis.size - 1, 1)
+                ) * self.adjusted_rss_error * self.severity * 4.0
+                output[active] += ramp[active]
+            elif self.fault_type == "mechanical_vibration":
+                vibration = (
+                    np.sin(2 * np.pi * 10.0 * self.time_axis[start:end])
+                    * self.adjusted_rss_error * self.severity * 3.0
+                )
+                output[active] += vibration[active]
+
+        self.processed_samples = end
+        return output
+
+
 class LaserGyroSystemSimulator:
     """激光陀螺系统仿真器"""
     
