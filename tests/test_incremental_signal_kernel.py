@@ -114,3 +114,52 @@ def test_incremental_kernel_rejects_invalid_rotation_profile(rotation):
     simulator = make_simulator()
     with pytest.raises(ValueError):
         list(simulator.iter_ideal_signal_chunks(rotation, chunk_size=2))
+
+
+def test_chunked_noise_is_seeded_and_independent_of_chunk_boundaries():
+    rotation = np.linspace(-1.0, 1.0, 31)
+
+    def run(chunk_size):
+        simulator = make_simulator(sample_rate=30, duration=1.0)
+        simulator.params.noise_enabled = True
+        simulator.params.noise_level = 0.4
+        # Keep this unit test independent of SciPy while preserving the
+        # generator contract: one RNG realization over the full record.
+        simulator._generate_flicker_noise = (
+            lambda n, rng=None: rng.standard_normal(n) * 1e-7
+        )
+        return list(
+            simulator.iter_noisy_signal_chunks(
+                rotation, chunk_size=chunk_size, seed=20261201
+            )
+        )
+
+    chunks_a = run(1)
+    chunks_b = run(7)
+
+    for key in (
+        "time", "rotation_rate", "frequency_shift", "white_noise",
+        "flicker_noise", "brownian_noise", "noisy_frequency_shift",
+    ):
+        a = np.concatenate([chunk[key] for chunk in chunks_a])
+        b = np.concatenate([chunk[key] for chunk in chunks_b])
+        np.testing.assert_array_equal(a, b)
+
+    brownian = np.concatenate([chunk["brownian_noise"] for chunk in chunks_a])
+    increments = np.diff(np.concatenate([[0.0], brownian]))
+    assert np.all(np.isfinite(increments))
+    assert np.any(np.abs(increments) > 0)
+
+
+def test_chunked_noise_disabled_leaves_frequency_shift_unchanged():
+    simulator = make_simulator(sample_rate=20, duration=1.0)
+    simulator.params.noise_enabled = False
+    rotation = np.linspace(-1.0, 1.0, 9)
+    chunks = list(simulator.iter_noisy_signal_chunks(rotation, chunk_size=4, seed=1))
+    for chunk in chunks:
+        np.testing.assert_array_equal(
+            chunk["noisy_frequency_shift"], chunk["frequency_shift"]
+        )
+        assert np.count_nonzero(chunk["white_noise"]) == 0
+        assert np.count_nonzero(chunk["flicker_noise"]) == 0
+        assert np.count_nonzero(chunk["brownian_noise"]) == 0
