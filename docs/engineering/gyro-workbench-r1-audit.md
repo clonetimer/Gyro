@@ -205,3 +205,5 @@ P0 审计已完成。现有代码具备复用基础，但当前 README 中的 We
 - 比较一次性处理 101 个样本与按 13 个样本分块处理的输出，逐点误差容限 1e-13。
 - 覆盖 reset 后重复运行一致性、非法 dt、Nyquist 约束和非有限输入。
 - 当前为新的因果离散控制原语，尚未替换 legacy TransferFunction、FrequencyLockLoop 或 DitherControl；没有声称与旧控制环路数值等价。需要先明确控制对象、采样率、执行器/被控对象模型，再做闭环标定与批量对照。
+
+- 控制环路原语已加入 R1 CI：`tests/test_discrete_control.py` 覆盖分块/整批一致性、reset、Nyquist 和非法输入。CI 中发现并修复一处 NumPy 测试包装器兼容问题，最终以直接数组相等性断言验证 reset 重现性。
