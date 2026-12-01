@@ -360,3 +360,22 @@ P0 审计已完成。现有代码具备复用基础，但当前 README 中的 We
 
 ### 当前验证边界
 这些测试验证线程启动互斥、取消请求保留和状态接口，不等同于在 Windows/Flet 实机上对真实物理模型做端到端压力测试。最新提交 `e879a43ead2346e2aea2cbf1d0e601fe23e535c2` 的 CI 正在执行。
+
+## 27. 批量—分步确定性基准与噪声语义对齐（2026-12-01）
+
+### B1 确定性对照
+- 新增批量 `simulate()` 与分步理想信号链的对照测试。
+- 在噪声关闭、无故障、零 RSS 误差及零控制输出夹具下，逐点比较 time、rotation_rate、frequency_shift、beat_frequency、phase_output、accumulated_phase。
+- 数值容限：rtol=1e-12、atol=1e-12。
+- 首次 CI 失败原因是测试夹具未提供 `sagnac.cavity.finesse`，已补齐夹具并重新运行；这不是生产模型故障。
+
+### 发现并修正的模型语义差异
+- 原批量 `simulate()` 默认只叠加 white + flicker 噪声，不叠加 Brownian 噪声。
+- 分步 `iter_noisy_signal_chunks()` 此前默认还叠加 Brownian，导致默认分步工况与批量基线不是同一噪声模型。
+- 现将 Brownian 改为显式 `include_brownian=True` 才启用；默认分步噪声与批量路径一致，只包含 white + flicker。
+- 测试分别验证默认 Brownian 为零，以及显式启用后 Brownian 非零；原分块随机可复现测试明确开启 Brownian。
+
+### 仍未声称的内容
+- B1 只验证无噪声、无故障、零误差基准信号，不代表 B2/B3/B4 的统计/频谱对照已完成。
+- 批量与分步随机噪声目前还没有同 seed 逐样本完全一致的统一随机流契约；需要后续增加可注入 RNG/seed 的批量仿真入口，才能进行严格随机样本配对。
+- 九种故障的分块一致性测试仍是分块实现自身的 chunk-boundary 测试，尚未逐种与 legacy batch fault injection 配对。
