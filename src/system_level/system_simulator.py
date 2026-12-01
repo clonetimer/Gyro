@@ -370,21 +370,18 @@ class LaserGyroSystemSimulator:
         rng = np.random.default_rng(seed)
         noise_enabled = bool(self.params.noise_enabled)
         noise_scale = float(getattr(self.params, "noise_level", 0.5))
-        flicker = (
-            self._generate_flicker_noise(rotation.size, rng=rng) * noise_scale
-            if noise_enabled else np.zeros(rotation.size, dtype=float)
-        )
-        # NumPy's normal sampler may consume its internal stream differently
-        # for different vector sizes. Generate the seeded record once, then
-        # slice it, so changing chunk_size cannot change stochastic samples.
+        # Preserve legacy batch RNG draw order: white noise first, then the
+        # global spectral flicker realization. Brownian remains opt-in.
         if noise_enabled:
             white_record = rng.standard_normal(rotation.size) * 1e-3 * noise_scale
+            flicker = self._generate_flicker_noise(rotation.size, rng=rng) * noise_scale
             brownian_increments_record = (
                 rng.standard_normal(rotation.size) * 1e-7 * noise_scale
                 if include_brownian else np.zeros(rotation.size, dtype=float)
             )
         else:
             white_record = np.zeros(rotation.size, dtype=float)
+            flicker = np.zeros(rotation.size, dtype=float)
             brownian_increments_record = np.zeros(rotation.size, dtype=float)
         brownian_state = 0.0
         time_axis = self.time_vector
