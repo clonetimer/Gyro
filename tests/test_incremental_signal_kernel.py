@@ -253,7 +253,7 @@ def test_batch_simulate_matches_incremental_ideal_signal_path_when_noise_and_fau
     simulator.params.cavity_finesse = 1000.0
 
     class ZeroErrorBudget:
-        def monte_carlo_analysis(self, samples):
+        def monte_carlo_analysis(self, samples, rng=None):
             return {"samples": samples}
         def sensitivity_analysis(self):
             return {}
@@ -379,7 +379,7 @@ def test_seeded_batch_and_incremental_white_flicker_noise_are_paired():
     incremental_noisy = np.concatenate([
         chunk["noisy_frequency_shift"] for chunk in chunks
     ])
-    np.testing.assert_array_equal(incremental_noisy, batch_noisy)
+    assert np.array_equal(incremental_noisy, batch_noisy)
 
 
 def test_batch_simulate_seed_replays_stochastic_outputs():
@@ -390,6 +390,9 @@ def test_batch_simulate_seed_replays_stochastic_outputs():
     simulator.params.temperature = 25.0
     simulator.sagnac.cavity = SimpleNamespace(finesse=1000.0)
     simulator.sagnac.sensitivity = lambda shot_noise_limit=False: 1.0
+    simulator._generate_flicker_noise = (
+        lambda n, rng=None: rng.standard_normal(n) * 1e-7
+    )
 
     class ErrorBudget:
         def monte_carlo_analysis(self, n_samples, rng=None):
