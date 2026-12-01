@@ -53,7 +53,7 @@ def test_discrete_control_state_can_be_reset():
     loop.reset()
     after_reset = loop.process_chunk(np.array([0.2, 0.3]))
     for key in first:
-        np.testing.assert_array_equal(first[key], after_reset[key])
+        assert np.array_equal(first[key], after_reset[key])
 
 
 @pytest.mark.parametrize(
