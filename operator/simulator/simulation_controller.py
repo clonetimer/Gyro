@@ -330,7 +330,13 @@ class SimulationController:
                 self.status_callback("仿真完成")
             
             # 调用数据回调
-            if self.data_callback and self.simulation_results:
+            if (
+                self.data_callback
+                and self.simulation_results
+                and self.execution_mode != "incremental"
+            ):
+                # Incremental mode has streamed chunk payloads already; its
+                # final result is a session summary, not a batch-shaped array map.
                 self.data_callback(self.simulation_results)
             
             # 更新进度
