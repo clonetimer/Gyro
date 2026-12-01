@@ -1,5 +1,30 @@
 # 激光陀螺仿真平台
 
+> **简版工作台 R1（开发中）**：统一 Web 启动入口已加入。当前工作台复用既有 Flet GUI 与真实仿真内核；实时进度、暂停/停止和部分性能分析仍在核验中，不应将尚未验证的状态或指标视为正式结果。
+
+## 快速启动（推荐）
+
+在仓库根目录执行：
+
+```bash
+python -m venv .venv
+# Windows PowerShell
+.venv\\Scripts\\Activate.ps1
+# Linux/macOS
+source .venv/bin/activate
+
+pip install -r requirements.txt
+python run_workbench.py
+```
+
+默认仅监听本机 `127.0.0.1:8000`。如需局域网访问，可显式指定监听地址：
+
+```bash
+python run_workbench.py --host 0.0.0.0 --port 8000
+```
+
+可通过 `--config <path>` 指定配置 JSON。工作台入口为仓库根目录的 `run_workbench.py`；旧文档中 `operator/main.py` 的启动命令已不再作为有效入口。
+
 ## 项目概述
 
 激光陀螺仿真平台是一个用于模拟和分析激光陀螺仪性能的软件系统。该平台基于FLET框架构建了现代化的图形用户界面，支持实时仿真、数据可视化和性能分析，为激光陀螺的设计和研究提供了强大的工具。
