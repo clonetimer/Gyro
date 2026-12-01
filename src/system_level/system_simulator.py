@@ -363,6 +363,15 @@ class LaserGyroSystemSimulator:
             self._generate_flicker_noise(rotation.size, rng=rng) * noise_scale
             if noise_enabled else np.zeros(rotation.size, dtype=float)
         )
+        # NumPy's normal sampler may consume its internal stream differently
+        # for different vector sizes. Generate the seeded record once, then
+        # slice it, so changing chunk_size cannot change stochastic samples.
+        if noise_enabled:
+            white_record = rng.standard_normal(rotation.size) * 1e-3 * noise_scale
+            brownian_increments_record = rng.standard_normal(rotation.size) * 1e-7 * noise_scale
+        else:
+            white_record = np.zeros(rotation.size, dtype=float)
+            brownian_increments_record = np.zeros(rotation.size, dtype=float)
         brownian_state = 0.0
         time_axis = self.time_vector
 
@@ -371,8 +380,8 @@ class LaserGyroSystemSimulator:
             ideal = rotation[start:end]
             frequency = self.sagnac.frequency_shift(ideal)
             if noise_enabled:
-                white = rng.standard_normal(end - start) * 1e-3 * noise_scale
-                brownian_increments = rng.standard_normal(end - start) * 1e-7 * noise_scale
+                white = white_record[start:end]
+                brownian_increments = brownian_increments_record[start:end]
                 brownian = np.cumsum(brownian_increments) + brownian_state
                 if brownian.size:
                     brownian_state = float(brownian[-1])
