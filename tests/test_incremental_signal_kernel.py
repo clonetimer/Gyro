@@ -131,7 +131,8 @@ def test_chunked_noise_is_seeded_and_independent_of_chunk_boundaries():
         )
         return list(
             simulator.iter_noisy_signal_chunks(
-                rotation, chunk_size=chunk_size, seed=20261201
+                rotation, chunk_size=chunk_size, seed=20261201,
+                include_brownian=True,
             )
         )
 
@@ -297,3 +298,35 @@ def test_batch_simulate_matches_incremental_ideal_signal_path_when_noise_and_fau
             streamed[key], batch[key], rtol=1e-12, atol=1e-12,
             err_msg=f"batch/incremental mismatch: {key}",
         )
+
+
+def test_incremental_noise_defaults_to_batch_white_and_flicker_only_contract():
+    simulator = make_simulator(sample_rate=20, duration=1.0)
+    simulator.params.noise_enabled = True
+    simulator.params.noise_level = 0.4
+    simulator._generate_flicker_noise = (
+        lambda n, rng=None: np.zeros(n, dtype=float)
+    )
+    rotation = np.linspace(-1.0, 1.0, 11)
+    chunks = list(
+        simulator.iter_noisy_signal_chunks(rotation, chunk_size=3, seed=9)
+    )
+    brownian = np.concatenate([chunk["brownian_noise"] for chunk in chunks])
+    assert np.count_nonzero(brownian) == 0
+
+
+def test_incremental_brownian_noise_is_explicit_opt_in():
+    simulator = make_simulator(sample_rate=20, duration=1.0)
+    simulator.params.noise_enabled = True
+    simulator.params.noise_level = 0.4
+    simulator._generate_flicker_noise = (
+        lambda n, rng=None: np.zeros(n, dtype=float)
+    )
+    rotation = np.linspace(-1.0, 1.0, 11)
+    chunks = list(
+        simulator.iter_noisy_signal_chunks(
+            rotation, chunk_size=3, seed=9, include_brownian=True
+        )
+    )
+    brownian = np.concatenate([chunk["brownian_noise"] for chunk in chunks])
+    assert np.any(np.abs(brownian) > 0)
