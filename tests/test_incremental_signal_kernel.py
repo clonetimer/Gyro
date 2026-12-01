@@ -434,3 +434,24 @@ def test_flicker_noise_has_approximately_inverse_frequency_psd_slope():
     slope = np.polyfit(np.log10(frequencies[mask]), np.log10(power[mask]), 1)[0]
     assert np.std(noise) == pytest.approx(1e-7, rel=1e-10)
     assert slope == pytest.approx(-1.0, abs=0.03)
+
+
+def test_brownian_random_walk_psd_has_inverse_square_slope():
+    sample_rate = 4096.0
+    sample_count = 65536
+    rng = np.random.default_rng(20261201)
+    brownian = np.cumsum(rng.standard_normal(sample_count) * 1e-7)
+
+    segment_size = 4096
+    periodograms = []
+    for start in range(0, sample_count - segment_size + 1, segment_size // 2):
+        segment = brownian[start:start + segment_size]
+        segment = segment - np.mean(segment)
+        periodograms.append(np.abs(np.fft.rfft(segment)) ** 2)
+    mean_power = np.mean(periodograms, axis=0)
+    frequencies = np.fft.rfftfreq(segment_size, d=1.0 / sample_rate)
+    mask = (frequencies >= 3.0) & (frequencies <= 1000.0)
+    slope = np.polyfit(
+        np.log10(frequencies[mask]), np.log10(mean_power[mask]), 1
+    )[0]
+    assert slope == pytest.approx(-2.0, abs=0.2)
