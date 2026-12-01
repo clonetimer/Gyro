@@ -54,6 +54,7 @@ system_module = importlib.util.module_from_spec(spec)
 sys.modules[spec.name] = system_module
 spec.loader.exec_module(system_module)
 LaserGyroSystemSimulator = system_module.LaserGyroSystemSimulator
+FaultInjectionStream = system_module.FaultInjectionStream
 
 
 def make_simulator(sample_rate=20, duration=1.0):
@@ -163,3 +164,71 @@ def test_chunked_noise_disabled_leaves_frequency_shift_unchanged():
         assert np.count_nonzero(chunk["white_noise"]) == 0
         assert np.count_nonzero(chunk["flicker_noise"]) == 0
         assert np.count_nonzero(chunk["brownian_noise"]) == 0
+
+
+@pytest.mark.parametrize(
+    "fault_type",
+    [
+        "optical_imperfection",
+        "detector_noise",
+        "amplifier_offset",
+        "thermal_drift",
+        "mechanical_vibration",
+        "cavity_leak",
+        "mirror_loss",
+        "electrode_short",
+        "control_loop_failure",
+    ],
+)
+def test_fault_stream_is_independent_of_chunk_boundaries(fault_type):
+    time_axis = np.linspace(0.0, 1.0, 31)
+    baseline = np.linspace(-0.01, 0.02, time_axis.size)
+    config = {
+        "fault_type": fault_type,
+        "fault_severity": 0.6,
+        "fault_injection_time": 0.37,
+    }
+
+    def run(chunk_size):
+        state = FaultInjectionStream(time_axis, config, adjusted_rss_error=0.002, seed=42)
+        return np.concatenate([
+            state.apply_chunk(baseline[start:start + chunk_size])
+            for start in range(0, baseline.size, chunk_size)
+        ])
+
+    one_sample = run(1)
+    seven_samples = run(7)
+    assert np.array_equal(one_sample, seven_samples)
+    assert np.array_equal(one_sample[time_axis < 0.37], baseline[time_axis < 0.37])
+    assert np.all(np.isfinite(one_sample))
+
+
+def test_amplifier_offset_uses_pre_fault_running_mean_across_chunks():
+    time_axis = np.linspace(0.0, 1.0, 9)
+    baseline = np.arange(1.0, 10.0)
+    state = FaultInjectionStream(
+        time_axis,
+        {
+            "fault_type": "amplifier_offset",
+            "fault_severity": 0.5,
+            "fault_injection_time": 0.5,
+        },
+        adjusted_rss_error=0.01,
+        seed=1,
+    )
+    output = np.concatenate([
+        state.apply_chunk(baseline[:3]),
+        state.apply_chunk(baseline[3:6]),
+        state.apply_chunk(baseline[6:]),
+    ])
+    expected_offset = np.mean(baseline[:4]) * 0.5 * 5.0
+    assert np.array_equal(output[:5], baseline[:5])
+    np.testing.assert_allclose(output[5:], baseline[5:] + expected_offset)
+
+
+def test_fault_stream_rejects_oversized_chunks():
+    time_axis = np.linspace(0.0, 1.0, 5)
+    state = FaultInjectionStream(time_axis, {"fault_type": "none"}, 0.0)
+    state.apply_chunk(np.ones(3))
+    with pytest.raises(ValueError, match="超过时间轴"):
+        state.apply_chunk(np.ones(3))
