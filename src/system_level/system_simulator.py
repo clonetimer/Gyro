@@ -229,6 +229,71 @@ class LaserGyroSystemSimulator:
                 "accumulated_phase": accumulated_chunk,
             }
 
+    def iter_noisy_signal_chunks(
+        self,
+        rotation_profile: Optional[np.ndarray] = None,
+        chunk_size: int = 50000,
+        seed: Optional[int] = None,
+    ):
+        """Yield deterministic Sagnac chunks with stateful stochastic noise.
+
+        White noise is drawn from one persistent RNG stream. Brownian noise
+        carries its cumulative state across chunks. The legacy flicker model
+        is spectral/global, so its realization is generated once for the full
+        record and sliced; it is not claimed to be an online 1/f generator.
+        This method is an incremental signal/noise primitive, not the complete
+        system simulator (control, fault and error-budget states are separate).
+        """
+        if chunk_size < 1:
+            raise ValueError("chunk_size 必须大于 0")
+
+        # Materialize the deterministic input once so the flicker realization
+        # has the same full-record spectral definition independent of chunk size.
+        if rotation_profile is None:
+            rotation = self.generate_rotation_profile()
+        else:
+            rotation = np.asarray(rotation_profile, dtype=float)
+            if rotation.ndim != 1 or rotation.size < 2:
+                raise ValueError("rotation_profile 必须是一维且至少包含 2 个采样点")
+            if not np.all(np.isfinite(rotation)):
+                raise ValueError("rotation_profile 必须全部为有限数值")
+            self.time_vector = np.linspace(0, self.params.duration, rotation.size)
+
+        rng = np.random.default_rng(seed)
+        noise_scale = float(self.params.noise_level)
+        flicker = (
+            self._generate_flicker_noise(rotation.size) * noise_scale
+            if self.params.noise_enabled else np.zeros(rotation.size, dtype=float)
+        )
+        brownian_state = 0.0
+        time_axis = self.time_vector
+
+        for start in range(0, rotation.size, chunk_size):
+            end = min(start + chunk_size, rotation.size)
+            ideal = rotation[start:end]
+            frequency = self.sagnac.frequency_shift(ideal)
+            if self.params.noise_enabled:
+                white = rng.standard_normal(end - start) * 1e-3 * noise_scale
+                brownian_increments = rng.standard_normal(end - start) * 1e-7 * noise_scale
+                brownian = np.cumsum(brownian_increments) + brownian_state
+                if brownian.size:
+                    brownian_state = float(brownian[-1])
+                noisy_frequency = frequency + white + flicker[start:end] + brownian
+            else:
+                white = np.zeros(end - start, dtype=float)
+                brownian = np.zeros(end - start, dtype=float)
+                noisy_frequency = frequency.copy()
+
+            yield {
+                "time": time_axis[start:end],
+                "rotation_rate": ideal,
+                "frequency_shift": frequency,
+                "white_noise": white,
+                "flicker_noise": flicker[start:end],
+                "brownian_noise": brownian,
+                "noisy_frequency_shift": noisy_frequency,
+            }
+
     def simulate(self, rotation_profile: Optional[np.ndarray] = None) -> Dict:
         """执行系统仿真"""
         print("开始系统仿真...")
