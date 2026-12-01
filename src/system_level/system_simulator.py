@@ -613,7 +613,7 @@ class LaserGyroSystemSimulator:
         )
         return result
 
-        def _calculate_scale_factor_error(self) -> float:
+    def _calculate_scale_factor_error(self) -> float:
         """计算标度因数误差"""
         # 简化实现
         true_rotation = self.results['true_rotation_rate']  # 真实输入旋转
