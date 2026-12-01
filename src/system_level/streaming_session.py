@@ -140,6 +140,12 @@ class StreamingGyroSession:
                 **{f"dither_{key}": value for key, value in dither_result.items()},
             }
 
+    def create_runner(self):
+        """Create a cooperative pause/resume/cancel runner for this session."""
+        from .streaming_runtime import StreamingSessionRunner
+
+        return StreamingSessionRunner(self)
+
     def finalize(self) -> Dict[str, object]:
         if self.processed_samples == 0:
             raise ValueError("仿真会话尚未产生数据")
