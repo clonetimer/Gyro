@@ -51,6 +51,7 @@ class MonitorPanel:
         self.speed_selector = ft.Dropdown(
             label="展示速度",
             value="1.0",
+            disabled=True,
             width=130,
             options=[
                 ft.dropdown.Option("0.5", "0.5×"),
@@ -60,7 +61,7 @@ class MonitorPanel:
             ],
         )
         self.mode_note = ft.Text(
-            "快速仿真：模型计算完成后直接查看结果。",
+            "实时模式会先完成模型计算，再按仿真时间轴展示真实结果；不是在线求解。",
             size=11,
             color=ft.Colors.BLUE_GREY_300,
         )
