@@ -207,6 +207,24 @@ class MonitorPanel:
         self.stop_button.disabled = self.mode_selector.value != "incremental"
         self.page.update()
 
+    def update_run_status(self, status: str):
+        """Update run controls from controller lifecycle callbacks."""
+        if "分步仿真开始" in status:
+            self.start_button.disabled = True
+            self.pause_button.disabled = False
+            self.stop_button.disabled = False
+            self.pause_button.text = "暂停"
+        elif "已暂停" in status:
+            self.pause_button.text = "恢复"
+        elif "已恢复" in status:
+            self.pause_button.text = "暂停"
+        elif any(token in status for token in ("分步仿真完成", "分步仿真已取消", "仿真失败")):
+            self.start_button.disabled = False
+            self.pause_button.disabled = True
+            self.stop_button.disabled = True
+            self.pause_button.text = "暂停 / 恢复"
+        self.page.update()
+
     def update_stream_data(self, data: Dict[str, Any]):
         """Update live readout from the current time-synchronized result chunk."""
         self.simulation_data = data
