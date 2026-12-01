@@ -244,69 +244,31 @@ class SimulationController:
         return True
     
     def pause_simulation(self):
-        """
-        暂停仿真
-        
-        Returns:
-            bool: 仿真是否成功暂停
-        """
-        if not self.is_running:
-            logging.warning("[WARNING] 仿真未在运行中")
-            return False
-        
-        self.is_paused = True
+        """Pause is intentionally unavailable until the model supports checkpoints."""
+        logging.warning("[WARNING] 当前仿真内核不支持安全暂停")
         if self.status_callback:
-            self.status_callback("仿真暂停")
-        
-        logging.info("[SUCCESS] 仿真已暂停")
-        return True
-    
+            self.status_callback("当前仿真内核不支持暂停")
+        return False
+
     def stop_simulation(self):
-        """
-        停止仿真
-        
-        Returns:
-            bool: 仿真是否成功停止
-        """
-        if not self.is_running:
-            logging.warning("[WARNING] 仿真未在运行中")
-            return False
-        
-        self.is_running = False
-        self.is_paused = False
-        
-        # 等待线程结束
-        if self.simulation_thread and self.simulation_thread.is_alive():
-            self.simulation_thread.join(timeout=2.0)
-        
+        """Stop is intentionally unavailable until the model supports cancellation."""
+        logging.warning("[WARNING] 当前仿真内核不支持可靠中断")
         if self.status_callback:
-            self.status_callback("仿真停止")
-        
-        logging.info("[SUCCESS] 仿真已停止")
-        return True
-    
+            self.status_callback("当前仿真内核不支持中途停止")
+        return False
+
     def get_simulation_status(self) -> Dict[str, Any]:
-        """
-        获取仿真状态
-        
-        Returns:
-            Dict[str, Any]: 仿真状态信息
-        """
-        status = {
-            "is_running": self.is_running,
-            "is_paused": self.is_paused,
+        """Return execution state without inventing a wall-clock progress estimate."""
+        running = bool(self.is_running)
+        return {
+            "is_running": running,
+            "is_paused": False,
             "simulator_ready": self.simulator is not None,
-            "progress": 0.0
+            "progress": None,
+            "progress_mode": "indeterminate" if running else "idle",
+            "progress_source": "kernel_completion_callback_only",
         }
-        
-        # 计算仿真进度
-        if self.is_running and not self.is_paused and self.simulation_start_time:
-            elapsed = time.time() - self.simulation_start_time
-            progress = min((elapsed / self.sim_params.duration) * 100, 100)
-            status["progress"] = progress
-        
-        return status
-    
+
     def get_simulation_results(self) -> Optional[Dict[str, Any]]:
         """
         获取仿真结果
