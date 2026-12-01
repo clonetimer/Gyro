@@ -1,0 +1,110 @@
+from __future__ import annotations
+
+from typing import Dict, Iterator, Optional
+
+import numpy as np
+
+from .discrete_control import DiscreteControlLoop
+from .streaming_error_budget import MonteCarloErrorStream
+from .system_simulator import FaultInjectionStream, LaserGyroSystemSimulator
+
+
+class StreamingGyroSession:
+    """Composable incremental session for the currently implemented signal path.
+
+    The session joins noisy Sagnac signal chunks, stateful fault injection,
+    a causal discrete controller, and online output statistics. It is an
+    integration prototype: it does not replace simulate(), does not model a
+    calibrated physical actuator/plant, and the current noise generators may
+    materialize full-record random realizations for chunk-size-independent
+    reproducibility.
+    """
+
+    def __init__(
+        self,
+        simulator: LaserGyroSystemSimulator,
+        rotation_profile: np.ndarray,
+        chunk_size: int = 50000,
+        seed: Optional[int] = None,
+        fault_config: Optional[Dict] = None,
+        controller: Optional[DiscreteControlLoop] = None,
+    ):
+        if chunk_size < 1:
+            raise ValueError("chunk_size 必须大于 0")
+        self.simulator = simulator
+        self.rotation_profile = np.asarray(rotation_profile, dtype=float)
+        if self.rotation_profile.ndim != 1 or self.rotation_profile.size < 2:
+            raise ValueError("rotation_profile 必须是一维且至少包含 2 个采样点")
+        if not np.all(np.isfinite(self.rotation_profile)):
+            raise ValueError("rotation_profile 必须全部为有限数值")
+        self.chunk_size = int(chunk_size)
+        self.seed = seed
+        self.fault_config = fault_config or {"fault_type": "none"}
+        self.controller = controller
+        self.error_statistics = MonteCarloErrorStream(
+            seed=seed, reservoir_size=2048
+        )
+        self.processed_samples = 0
+        self._fault_stream = None
+
+    def iter_chunks(self) -> Iterator[Dict[str, np.ndarray]]:
+        noise_chunks = self.simulator.iter_noisy_signal_chunks(
+            self.rotation_profile,
+            chunk_size=self.chunk_size,
+            seed=self.seed,
+        )
+        self._fault_stream = None
+
+        for chunk in noise_chunks:
+            if self._fault_stream is None:
+                self._fault_stream = FaultInjectionStream(
+                    time_axis=np.linspace(
+                        0.0,
+                        self.simulator.params.duration,
+                        self.rotation_profile.size,
+                    ),
+                    fault_config=self.fault_config,
+                    adjusted_rss_error=1e-7,
+                    seed=self.seed,
+                )
+
+            # Treat the difference between noisy and ideal frequency shift as
+            # the baseline error channel for the current fault stream.
+            baseline_error = (
+                chunk["noisy_frequency_shift"] - chunk["frequency_shift"]
+            )
+            faulted_error = self._fault_stream.apply_chunk(baseline_error)
+            measured_signal = chunk["frequency_shift"] + faulted_error
+
+            if self.controller is not None:
+                control = self.controller.process_chunk(measured_signal)
+            else:
+                control = {
+                    "error": np.zeros(measured_signal.size, dtype=float),
+                    "control": np.zeros(measured_signal.size, dtype=float),
+                    "filtered_control": np.zeros(measured_signal.size, dtype=float),
+                }
+
+            self.error_statistics.update(faulted_error)
+            self.processed_samples += measured_signal.size
+            yield {
+                **chunk,
+                "fault_error": faulted_error,
+                "measured_signal": measured_signal,
+                "control_error": control["error"],
+                "control_output": control["control"],
+                "filtered_control_output": control["filtered_control"],
+            }
+
+    def finalize(self) -> Dict[str, object]:
+        if self.processed_samples == 0:
+            raise ValueError("仿真会话尚未产生数据")
+        return {
+            "processed_samples": self.processed_samples,
+            "error_statistics": self.error_statistics.finalize(),
+            "controller_samples": (
+                self.controller.state.sample_index if self.controller else 0
+            ),
+            "fault_type": self.fault_config.get("fault_type", "none"),
+            "execution_contract": "incremental_prototype_not_calibrated_closed_loop",
+        }
