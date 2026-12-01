@@ -383,3 +383,25 @@ P0 审计已完成。现有代码具备复用基础，但当前 README 中的 We
 ### B2 白噪声/1f 噪声统计补充
 - 新增回归测试检查白噪声标准差与 `1e-3 * noise_level` 的尺度关系、1/f 噪声幅值缩放及默认 Brownian 关闭。
 - 该测试使用可控的 1/f 生成器替身隔离噪声幅值契约；不替代真实 1/f PSD 斜率估计，也不构成批量/分步同随机种子的逐样本配对。
+## 28. 批量仿真 RNG 注入与随机工况配对（2026-12-01）
+
+### 实现
+- LaserGyroSystemSimulator.simulate(rotation_profile=None, seed=None) 增加可选 seed；未传 seed 时保留旧的全局 NumPy 随机源行为。
+- add_noise(..., rng=None) 支持注入 Generator；白噪声和频域 1/f 噪声使用同一随机流。
+- ErrorBudgetAnalyzer.monte_carlo_analysis(n_samples, rng=None) 支持注入 Generator，Gaussian/Uniform/Triangular 误差源均可复现。
+- 批量路径中的基础相位误差和六类随机故障改用同一 Generator。
+- 分步噪声路径的抽样顺序调整为与批量路径一致：先白噪声、再 1/f；Brownian 仍是显式 opt-in。
+
+### 验证
+- 新增同 seed 批量 add_noise 与分步 iter_noisy_signal_chunks 的白噪声 + 1/f 逐样本配对测试。
+- 新增同 seed 批量 simulate() 随机输出重放测试，覆盖频移、相位、累积相位及 Monte-Carlo 样本。
+- 新增实际 ErrorBudgetAnalyzer RNG 注入重放测试，覆盖三种误差分布。
+
+### 发现的测试夹具问题
+- 初次 CI 失败包含：旧确定性测试夹具的 Monte-Carlo stub 未接受 rng 参数；配对测试误用 NumPy assert wrapper；seed replay 测试没有替换需要 SciPy 的 1/f 生成器。
+- 已修复夹具，生产代码保留真实 SciPy 1/f 实现；CI 中通过替身隔离随机流顺序与可复现契约。
+
+### 仍未完成
+- 批量 simulate() 的 seed 与分步 session 的全链路随机流尚未形成完全统一的跨所有模块 API；本轮配对仅验证白噪声和 1/f 噪声通道。
+- Monte-Carlo 误差源的批量/分块随机样本配对、九种故障与 legacy batch 的逐项配对尚待完成。
+- 真实 1/f PSD 斜率、Brownian PSD 与 Allan 偏差仍未验证。
