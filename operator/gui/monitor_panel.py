@@ -102,11 +102,11 @@ class MonitorPanel:
         monitor_area = ft.Container(
             content=ft.Column(
                 [
-                    ft.Text("实时监控", size=18, weight=ft.FontWeight.BOLD),
+                    ft.Text("运行监控", size=18, weight=ft.FontWeight.BOLD),
                     ft.Divider(height=1),
                     control_buttons,
                     ft.Divider(height=1),
-                    ft.Text("仿真数据", size=16, weight=ft.FontWeight.BOLD),
+                    ft.Text("仿真结果预览", size=16, weight=ft.FontWeight.BOLD),
                     self.data_display,
                     ft.Divider(height=1),
                     self.performance_metrics
