@@ -420,3 +420,17 @@ def test_batch_simulate_seed_replays_stochastic_outputs():
         first["error_budget"]["monte_carlo"]["samples"],
         second["error_budget"]["monte_carlo"]["samples"],
     )
+
+
+def test_flicker_noise_has_approximately_inverse_frequency_psd_slope():
+    simulator = make_simulator(sample_rate=4096, duration=2.0)
+    noise = simulator._generate_flicker_noise(
+        8192, rng=np.random.default_rng(20261201)
+    )
+    spectrum = np.fft.rfft(noise)
+    power = np.abs(spectrum) ** 2
+    frequencies = np.fft.rfftfreq(noise.size, d=1 / 4096)
+    mask = (frequencies >= 5.0) & (frequencies <= 1500.0)
+    slope = np.polyfit(np.log10(frequencies[mask]), np.log10(power[mask]), 1)[0]
+    assert np.std(noise) == pytest.approx(1e-7, rel=1e-10)
+    assert slope == pytest.approx(-1.0, abs=0.03)
