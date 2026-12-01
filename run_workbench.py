@@ -18,6 +18,8 @@ import sys
 from pathlib import Path
 from typing import Any
 
+from gyro_config import validate_simulation_config
+
 ROOT = Path(__file__).resolve().parent
 OPERATOR_DIR = ROOT / "operator"
 CONFIG_PATH = OPERATOR_DIR / "config" / "default_config.json"
@@ -36,9 +38,10 @@ def load_config(path: Path = CONFIG_PATH) -> dict[str, Any]:
     with path.open("r", encoding="utf-8") as stream:
         config = json.load(stream)
 
-    if not isinstance(config, dict) or not isinstance(config.get("simulation"), dict):
-        raise ValueError(f"Invalid Gyro configuration structure: {path}")
-    return config
+    try:
+        return validate_simulation_config(config)
+    except ValueError as exc:
+        raise ValueError(f"Invalid Gyro configuration in {path}: {exc}") from exc
 
 
 def build_parser() -> argparse.ArgumentParser:
