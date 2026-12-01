@@ -401,6 +401,7 @@ class LaserGyroSystemSimulator:
                 "time": time_axis[start:end],
                 "rotation_rate": ideal,
                 "frequency_shift": frequency,
+                "beat_frequency": self.sagnac.beat_frequency(ideal),
                 "white_noise": white,
                 "flicker_noise": flicker[start:end],
                 "brownian_noise": brownian,
