@@ -75,3 +75,21 @@ def test_enum_fields_must_be_strings(valid_config, field):
     valid_config["simulation"][field] = ["not", "a", "valid", "enum"]
     with pytest.raises(ValueError, match="不支持的"):
         validate_simulation_config(valid_config)
+
+
+@pytest.mark.parametrize(
+    ("field", "value", "message"),
+    [
+        ("laser_wavelength", 0, "激光波长"),
+        ("cavity_length", -0.1, "谐振腔长度"),
+        ("cavity_area", 0, "谐振腔面积"),
+        ("cavity_perimeter", float("inf"), "谐振腔周长"),
+        ("cavity_finesse", -1, "谐振腔精细度"),
+    ],
+)
+def test_laser_gyro_physical_parameters_must_be_positive_finite(
+    valid_config, field, value, message
+):
+    valid_config["laser_gyro"] = {field: value}
+    with pytest.raises(ValueError, match=message):
+        validate_simulation_config(valid_config)
