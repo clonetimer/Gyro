@@ -53,6 +53,11 @@ class SimulationController:
         self.progress_callback = None
         self.status_callback = None
         self.data_callback = None
+        self.stream_callback = None
+        self.execution_mode = "fast"
+        self.realtime_speed = 1.0
+        self.playback_progress = None
+        self.is_streaming = False
         self.simulation_start_time = None
         self.simulation_duration = 0.0
         
@@ -116,6 +121,58 @@ class SimulationController:
                 SimulationController._deep_merge(target[key], value)
             else:
                 target[key] = copy.deepcopy(value)
+
+    def set_stream_callback(self, callback: Callable[[Dict[str, Any]], None]):
+        """Set callback for time-synchronized slices of completed model output."""
+        self.stream_callback = callback
+
+    def set_execution_mode(self, mode: str, speed: float = 1.0):
+        """Select fast batch mode or real-time playback of actual computed samples."""
+        if self.is_running:
+            raise RuntimeError("仿真运行期间不能切换执行模式")
+        if mode not in {"fast", "realtime"}:
+            raise ValueError("执行模式必须为 fast 或 realtime")
+        if speed not in {0.5, 1.0, 2.0, 5.0}:
+            raise ValueError("实时展示速度仅支持 0.5x、1x、2x、5x")
+        self.execution_mode = mode
+        self.realtime_speed = float(speed)
+
+    def _stream_completed_results(self, results: Dict[str, Any]) -> None:
+        """Play back actual computed arrays along their simulation-time axis.
+
+        This is real-time result playback, not an online/closed-loop solver.
+        The full vectorized solve has completed before this method is entered.
+        """
+        time_axis = np.asarray(results.get("time", []))
+        if time_axis.size < 2 or self.stream_callback is None:
+            return
+        sample_rate = float(self.sim_params.sample_rate)
+        chunk_size = max(1, int(sample_rate * 0.05))
+        sim_start = float(time_axis[0])
+        wall_start = time.monotonic()
+        self.is_streaming = True
+        self.playback_progress = 0.0
+        try:
+            for start in range(0, len(time_axis), chunk_size):
+                end = min(start + chunk_size, len(time_axis))
+                chunk = {}
+                for key, value in results.items():
+                    if isinstance(value, np.ndarray) and value.ndim > 0 and len(value) == len(time_axis):
+                        chunk[key] = value[start:end]
+                if not chunk:
+                    continue
+                self.stream_callback(chunk)
+                sim_elapsed = float(time_axis[end - 1] - sim_start)
+                target_wall_elapsed = sim_elapsed / self.realtime_speed
+                remaining = target_wall_elapsed - (time.monotonic() - wall_start)
+                if remaining > 0:
+                    time.sleep(remaining)
+                self.playback_progress = min(100.0, sim_elapsed / max(float(time_axis[-1] - sim_start), 1e-12) * 100.0)
+                if self.progress_callback:
+                    self.progress_callback(self.playback_progress)
+        finally:
+            self.is_streaming = False
+            self.playback_progress = 100.0
 
     def update_config(self, config: Dict[str, Any]):
         """
@@ -193,7 +250,12 @@ class SimulationController:
             
             # 执行仿真
             self.simulation_results = self.simulator.simulate()
-            
+
+            if self.execution_mode == "realtime":
+                if self.status_callback:
+                    self.status_callback("模型计算完成，开始实时结果展示")
+                self._stream_completed_results(self.simulation_results)
+
             # 更新状态
             if self.status_callback:
                 self.status_callback("仿真完成")
