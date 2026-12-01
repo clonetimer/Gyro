@@ -488,33 +488,6 @@ class ConfigPanel:
             
             self.logger.error(f"[ERROR] 重置配置失败: {ex}")
     
-    def _update_config_from_fields(self):
-        """
-        从界面字段更新配置字典
-        """
-        self.config["simulation"]["duration"] = float(self.fields["duration"].value)
-        self.config["simulation"]["sample_rate"] = float(self.fields["sample_rate"].value)
-        self.config["simulation"]["temperature"] = float(self.fields["temperature"].value)
-        self.config["simulation"]["rotation_profile"] = self.fields["rotation_profile"].value
-        self.config["simulation"]["rotation_amplitude"] = float(self.fields["rotation_amplitude"].value)
-        self.config["simulation"]["noise_enabled"] = self.fields["noise_enabled"].value
-        self.config["simulation"]["disturbances_enabled"] = self.fields["disturbances_enabled"].value
-    
-    def _update_fields_from_config(self):
-        """
-        从配置字典更新界面字段
-        """
-        self.fields["duration"].value = str(self.config["simulation"]["duration"])
-        self.fields["sample_rate"].value = str(self.config["simulation"]["sample_rate"])
-        self.fields["temperature"].value = str(self.config["simulation"]["temperature"])
-        self.fields["rotation_profile"].value = self.config["simulation"]["rotation_profile"]
-        self.fields["rotation_amplitude"].value = str(self.config["simulation"]["rotation_amplitude"])
-        self.fields["noise_enabled"].value = self.config["simulation"]["noise_enabled"]
-        self.fields["disturbances_enabled"].value = self.config["simulation"]["disturbances_enabled"]
-        
-        # 更新页面
-        self.page.update()
-    
     def _on_noise_toggled(self, e):
         """
         处理噪声启用/禁用切换
