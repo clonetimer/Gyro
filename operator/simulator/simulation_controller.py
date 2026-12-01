@@ -63,6 +63,8 @@ class SimulationController:
         self._stream_pause_event.set()
         self._stream_cancel_requested = False
         self._stream_total_samples = 0
+        self._launching = False
+        self._start_lock = threading.Lock()
         self.simulation_start_time = None
         self.simulation_duration = 0.0
         
@@ -250,7 +252,6 @@ class SimulationController:
             adjusted_rss_error=float(self.simulator.error_budget.rss_error()),
         )
         self.streaming_runner = session.create_runner()
-        self._stream_cancel_requested = False
         self._stream_pause_event.set()
         if self.status_callback:
             self.status_callback("分步仿真开始")
@@ -351,35 +352,28 @@ class SimulationController:
         finally:
             self.is_running = False
             self.is_paused = False
+            with self._start_lock:
+                self._launching = False
     
     def start_simulation(self):
-        """
-        开始仿真
-        
-        Returns:
-            bool: 仿真是否成功启动
-        """
-        if self.is_running:
-            logging.warning("[WARNING] 仿真已经在运行中")
-            return False
-        
-        if self.is_paused:
-            # 恢复仿真
+        """Start one simulation worker; reject duplicate launch races."""
+        with self._start_lock:
+            if self.is_running or self._launching:
+                logging.warning("[WARNING] 仿真已经在启动或运行中")
+                return False
+            self._launching = True
+            self._stream_cancel_requested = False
+            self._stream_pause_event.set()
             self.is_paused = False
-            if self.status_callback:
-                self.status_callback("仿真恢复")
-            logging.info("[SUCCESS] 仿真已恢复")
-            return True
-        
-        # 启动新的仿真线程
-        self.is_paused = False
-        self.simulation_thread = threading.Thread(target=self._simulation_thread_func)
-        self.simulation_thread.daemon = True
-        self.simulation_thread.start()
-        
+            self.simulation_thread = threading.Thread(
+                target=self._simulation_thread_func,
+                name="GyroSimulationWorker",
+                daemon=True,
+            )
+            self.simulation_thread.start()
         logging.info("[SUCCESS] 仿真已启动")
         return True
-    
+
     def pause_simulation(self):
         if self.execution_mode == "incremental" and self.streaming_runner is not None:
             paused = self.streaming_runner.pause()
