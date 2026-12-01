@@ -57,6 +57,11 @@ class ConfigPanel:
                 width=200
             ),
             "rotation_amplitude": ft.TextField(label="旋转幅度 (rad/s)", value=str(config["simulation"]["rotation_amplitude"]), width=200),
+            "cavity_length": ft.TextField(label="腔长 (m)", value=str(config["laser_gyro"]["cavity_length"]), width=200),
+            "laser_wavelength": ft.TextField(label="激光波长 (nm)", value=str(config["laser_gyro"]["laser_wavelength"] * 1e9), width=200),
+            "cavity_area": ft.TextField(label="腔面积 (m²)", value=str(config["laser_gyro"].get("cavity_area", 0.028)), width=200),
+            "cavity_perimeter": ft.TextField(label="腔周长 (m)", value=str(config["laser_gyro"].get("cavity_perimeter", 0.6)), width=200),
+            "cavity_finesse": ft.TextField(label="腔精细度", value=str(config["laser_gyro"].get("cavity_finesse", 1000)), width=200),
             # 噪声设置
             "noise_enabled": ft.Checkbox(label="启用噪声", value=config["simulation"]["noise_enabled"], on_change=self._on_noise_toggled),
             "noise_level": ft.Slider(
@@ -235,9 +240,12 @@ class ConfigPanel:
                         [
                             ft.Column(
                                 [
-                                    ft.TextField(label="腔长 (m)", value=str(self.config["laser_gyro"]["cavity_length"]), width=200),
-                                    ft.TextField(label="激光波长 (nm)", value=str(self.config["laser_gyro"]["laser_wavelength"]*1e9), width=200),
-                                    ft.TextField(label="反射镜反射率", value=str(self.config["laser_gyro"]["mirror_reflectivity"]), width=200)
+                                    self.fields["cavity_length"],
+                                    self.fields["laser_wavelength"],
+                                    self.fields["cavity_area"],
+                                    self.fields["cavity_perimeter"],
+                                    self.fields["cavity_finesse"],
+                                    ft.TextField(label="反射镜反射率（暂未接入系统级求解）", value=str(self.config["laser_gyro"]["mirror_reflectivity"]), width=200, disabled=True)
                                 ],
                                 spacing=10
                             ),
@@ -532,6 +540,14 @@ class ConfigPanel:
                 "fault_injection_time": self.fields["fault_injection_time"].value,
             }
         )
+        laser = candidate.setdefault("laser_gyro", {})
+        laser.update({
+            "cavity_length": self.fields["cavity_length"].value,
+            "laser_wavelength": float(self.fields["laser_wavelength"].value) * 1e-9,
+            "cavity_area": self.fields["cavity_area"].value,
+            "cavity_perimeter": self.fields["cavity_perimeter"].value,
+            "cavity_finesse": self.fields["cavity_finesse"].value,
+        })
         validated = validate_simulation_config(candidate)
         self.config.clear()
         self.config.update(validated)
@@ -552,6 +568,11 @@ class ConfigPanel:
         self.fields["temperature"].value = str(self.config["simulation"]["temperature"])
         self.fields["rotation_profile"].value = self.config["simulation"]["rotation_profile"]
         self.fields["rotation_amplitude"].value = str(self.config["simulation"]["rotation_amplitude"])
+        self.fields["cavity_length"].value = str(self.config["laser_gyro"]["cavity_length"])
+        self.fields["laser_wavelength"].value = str(self.config["laser_gyro"]["laser_wavelength"] * 1e9)
+        self.fields["cavity_area"].value = str(self.config["laser_gyro"].get("cavity_area", 0.028))
+        self.fields["cavity_perimeter"].value = str(self.config["laser_gyro"].get("cavity_perimeter", 0.6))
+        self.fields["cavity_finesse"].value = str(self.config["laser_gyro"].get("cavity_finesse", 1000))
         self.fields["noise_enabled"].value = self.config["simulation"]["noise_enabled"]
         self.fields["noise_level"].value = self.config["simulation"].get("noise_level", 0.5)
         self.fields["noise_level_value"].value = f"{self.config['simulation'].get('noise_level', 0.5):.1f}"
