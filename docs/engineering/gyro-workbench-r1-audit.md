@@ -412,4 +412,25 @@ P0 审计已完成。现有代码具备复用基础，但当前 README 中的 We
 - 同时检查输出标准差归一化至 1e-7。
 - 此测试是当前频域合成器的算法回归测试，不等同于实测设备噪声谱验证，也不包含采样窗、泄漏和仪器噪声影响。
 
-本节对应提交：3ed1f590cf041dbdfec8d0ba6fc70e8961e8c7f7；该代码 Push/PR 检查已触发。
+本节对应提交：3ed1f590cf041dbdfec8d0ba6fc70e8961e8c7f7；该代码 Push/PR 检查已触发。## 30. Brownian PSD 与 Allan 偏差估计器复核（2026-12-01）
+
+### Brownian 随机游走谱
+- 新增随机游走 Brownian 序列的 Welch 风格分段平均 periodogram 回归测试。
+- 在 3–1000 Hz 频带拟合 log(PSD)-log(f)，目标斜率 -2.0，容限 ±0.2；这是对离散积分白噪声随机游走实现的算法级回归，不是实测器件噪声分类。
+
+### Allan 偏差估计器
+- 新增 allan_analysis.overlapping_allan_deviation(rate_samples, sample_period_s, cluster_sizes=None)。
+- 对均匀采样 rate 序列，采用重叠相邻 m 点平均差的标准估计式；输出 tau、Allan variance/deviation、cluster size 和每个 tau 的有效差分项数。
+- 严格检查输入维度、有限值、正采样周期和有效 cluster size。
+- 将 LaserGyroSystemSimulator._calculate_allan_variance() 改为调用该估计器，校验时间轴均匀采样，并显式记录 sample_period_s 与 input_kind。
+- 保留旧的 min 字段仅作兼容；结果解释明确指出最小 Allan deviation 不自动等于陀螺零偏稳定性。
+
+### 验证
+- 新增 tests/test_allan_analysis.py：与直接 O(N) 参考实现逐项对照、tau 单位、有效项数、非法输入，以及白色 rate 噪声 Allan deviation 的 tau^-1/2 斜率。
+- tests/test_incremental_signal_kernel.py 增加 Brownian 随机游走 PSD 斜率约 -2 的分段平均 periodogram 测试。
+- CI 纳入 Allan 测试和新模块 compileall。
+
+### 物理解释边界
+- Brownian 测试验证当前实现是积分白噪声型随机游走，其 PSD 斜率预期约 -2；不能将其与任意物理噪声分类直接等同。
+- Allan deviation 当前输入是仿真输出的 rate samples；要报告 bias stability，仍需稳定零输入、正确单位、足够长记录、去趋势策略和适用的 tau 区间，并按工程规范报告指定 tau 处的值，而不是全曲线最小值。
+- 当前系统的 gyro_output 从带噪声累积相位差分而来；其噪声单位、采样带宽和误差映射仍需单独审计，因此本轮只验证估计器算法，不宣称整机 bias stability 指标已验收。
