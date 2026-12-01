@@ -188,59 +188,36 @@ class MainWindow:
         self.simulation_controller.set_data_callback(self._on_data_update)
     
     def _on_status_update(self, status: str):
-        """
-        状态更新回调函数
-        
-        Args:
-            status: 新的状态字符串
-        """
-        # 更新状态栏
+        """Reflect kernel lifecycle state; use indeterminate progress while running."""
         self.status_bar.controls[1].value = f"状态: {status}"
-        
-        # 根据状态更新颜色
+
         if "失败" in status or "错误" in status:
             self.status_bar.controls[1].color = ft.Colors.RED
         elif "完成" in status:
             self.status_bar.controls[1].color = ft.Colors.GREEN
         else:
             self.status_bar.controls[1].color = ft.Colors.BLUE
-        
-        # 更新页面
-        self.page.update()
-        
-        # 记录日志
-        self.logger.info(f"[INFO] 状态更新: {status}")
-    
-    def _on_progress_update(self, progress: float):
-        """
-        进度更新回调函数
-        
-        Args:
-            progress: 进度值（0-100）
-        """
-        # 更新进度条
-        self.progress_bar.value = progress / 100
-        
-        # 根据进度显示或隐藏进度条
-        if progress > 0 and progress < 100:
+
+        if "仿真开始" in status:
+            # The current kernel has no stage callbacks: show activity, not a fake percentage.
+            self.progress_bar.value = None
             self.progress_bar.visible = True
-        elif progress >= 100:
-            # 进度完成后，延迟隐藏进度条
-            def hide_progress_bar():
-                self.progress_bar.visible = False
-                self.page.update()
-            
-            self.page.controls[0].controls[2].controls[0].value = "仿真完成"
-            self.page.controls[0].controls[2].controls[0].color = ft.Colors.GREEN
-            self.page.update()
-            
-            # 使用定时器延迟隐藏进度条
-            import threading
-            threading.Timer(1.0, hide_progress_bar).start()
-        
-        # 更新页面
+        elif any(token in status for token in ("仿真完成", "仿真失败", "初始化失败")):
+            self.progress_bar.value = 1.0 if "完成" in status else 0.0
+            self.progress_bar.visible = False
+
         self.page.update()
-    
+        self.logger.info(f"[INFO] 状态更新: {status}")
+
+    def _on_progress_update(self, progress: float):
+        """Accept only kernel-reported completion; intermediate percentages are not inferred."""
+        if progress >= 100:
+            self.progress_bar.value = 1.0
+            self.progress_bar.visible = False
+            self.status_bar.controls[0].value = "仿真完成"
+            self.status_bar.controls[0].color = ft.Colors.GREEN
+        self.page.update()
+
     def _on_data_update(self, data: Dict[str, Any]):
         """
         数据更新回调函数
