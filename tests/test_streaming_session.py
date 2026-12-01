@@ -47,6 +47,12 @@ class MonteCarloErrorStream:
 stats_module.MonteCarloErrorStream = MonteCarloErrorStream
 sys.modules[stats_module.__name__] = stats_module
 
+dual_module = types.ModuleType(f"{PACKAGE}.dual_loop_coordinator")
+class DualLoopCoordinator:
+    pass
+dual_module.DualLoopCoordinator = DualLoopCoordinator
+sys.modules[dual_module.__name__] = dual_module
+
 dither_module = types.ModuleType(f"{PACKAGE}.dither_control_stream")
 class DitherControlStream:
     pass
@@ -186,3 +192,47 @@ def test_streaming_session_forwards_dither_control_outputs():
     output = np.concatenate([chunk["dither_control_output"] for chunk in chunks])
     assert output.shape == rotation.shape
     assert final["dither_samples"] == len(rotation)
+
+
+def test_streaming_session_forwards_coordinated_dual_loop_outputs():
+    class FakeDualLoop:
+        def __init__(self):
+            self.frequency_lock = types.SimpleNamespace(sample_index=0)
+            self.dither_control = types.SimpleNamespace(
+                demodulator=types.SimpleNamespace(
+                    state=types.SimpleNamespace(sample_index=0)
+                )
+            )
+        def process_chunk(self, frequency_input, optical_input):
+            size = len(frequency_input)
+            self.frequency_lock.sample_index += size
+            self.dither_control.demodulator.state.sample_index += size
+            return {
+                "frequency_lock_residual_frequency_error_hz": np.asarray(frequency_input) * 0.5,
+                "dither_control_output": np.asarray(optical_input) * 0.2,
+            }
+
+    rotation = np.linspace(0.0, 1.0, 15)
+    dual = FakeDualLoop()
+    session = StreamingGyroSession(
+        FakeSimulator(), rotation, chunk_size=4,
+        fault_config={"fault_type": "none"}, dual_loop=dual,
+    )
+    chunks = list(session.iter_chunks())
+    final = session.finalize()
+    assert final["frequency_lock_samples"] == len(rotation)
+    assert final["dither_samples"] == len(rotation)
+    assert len(np.concatenate([
+        chunk["frequency_lock_residual_frequency_error_hz"] for chunk in chunks
+    ])) == len(rotation)
+    assert len(np.concatenate([
+        chunk["dither_control_output"] for chunk in chunks
+    ])) == len(rotation)
+
+
+def test_streaming_session_rejects_dual_loop_and_individual_loops_together():
+    with pytest.raises(ValueError, match="不能同时指定"):
+        StreamingGyroSession(
+            FakeSimulator(), np.ones(3), dual_loop=object(),
+            frequency_lock=object(),
+        )
