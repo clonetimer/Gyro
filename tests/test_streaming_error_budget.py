@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import importlib.util
 import sys
+import types
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -72,6 +73,9 @@ def test_running_statistics_reject_invalid_samples(values):
 
 
 def test_batch_monte_carlo_analysis_accepts_seeded_generator():
+    # error_budget imports YAML for file-backed configuration; this test
+    # constructs the analyzer with __new__, so a minimal import stub is enough.
+    sys.modules.setdefault("yaml", types.ModuleType("yaml"))
     error_path = Path(__file__).resolve().parents[1] / "src" / "system_level" / "error_budget.py"
     error_spec = importlib.util.spec_from_file_location("gyro_error_budget_seed_test", error_path)
     error_module = importlib.util.module_from_spec(error_spec)
