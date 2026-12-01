@@ -111,6 +111,7 @@ class StreamingGyroSession:
                 "control_error": control["error"],
                 "control_output": control["control"],
                 "filtered_control_output": control["filtered_control"],
+                **{f"frequency_lock_{key}": value for key, value in lock_result.items()},
             }
 
     def finalize(self) -> Dict[str, object]:
