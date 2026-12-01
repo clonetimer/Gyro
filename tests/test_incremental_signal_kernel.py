@@ -1,0 +1,115 @@
+from __future__ import annotations
+
+import importlib.util
+import sys
+import types
+from pathlib import Path
+from types import SimpleNamespace
+
+import numpy as np
+import pytest
+
+
+ROOT = Path(__file__).resolve().parents[1]
+PACKAGE_NAME = "gyro_step_kernel_test"
+package = types.ModuleType(PACKAGE_NAME)
+package.__path__ = [str(ROOT / "src" / "system_level")]
+sys.modules[PACKAGE_NAME] = package
+
+sagnac_module = types.ModuleType(f"{PACKAGE_NAME}.sagnac")
+
+
+class SagnacEffect:
+    def beat_frequency(self, rotation):
+        return 12.5 * np.asarray(rotation)
+
+    def frequency_shift(self, rotation):
+        return 12.5 * np.asarray(rotation)
+
+    def phase_shift(self, rotation, integration_time):
+        return 2 * np.pi * 12.5 * np.asarray(rotation) * integration_time
+
+
+class CavityParameters:
+    pass
+
+
+sagnac_module.SagnacEffect = SagnacEffect
+sagnac_module.CavityParameters = CavityParameters
+sys.modules[sagnac_module.__name__] = sagnac_module
+
+control_module = types.ModuleType(f"{PACKAGE_NAME}.control_loops")
+for name in ("ControlSystem", "FrequencyLockLoop", "DitherControl", "LoopParameters"):
+    setattr(control_module, name, type(name, (), {}))
+sys.modules[control_module.__name__] = control_module
+
+error_module = types.ModuleType(f"{PACKAGE_NAME}.error_budget")
+error_module.ErrorBudgetAnalyzer = type("ErrorBudgetAnalyzer", (), {})
+error_module.ErrorSource = type("ErrorSource", (), {})
+sys.modules[error_module.__name__] = error_module
+
+module_path = ROOT / "src" / "system_level" / "system_simulator.py"
+spec = importlib.util.spec_from_file_location(f"{PACKAGE_NAME}.system_simulator", module_path)
+system_module = importlib.util.module_from_spec(spec)
+sys.modules[spec.name] = system_module
+spec.loader.exec_module(system_module)
+LaserGyroSystemSimulator = system_module.LaserGyroSystemSimulator
+
+
+def make_simulator(sample_rate=20, duration=1.0):
+    simulator = LaserGyroSystemSimulator.__new__(LaserGyroSystemSimulator)
+    simulator.params = SimpleNamespace(
+        sample_rate=sample_rate,
+        duration=duration,
+        rotation_profile="sine",
+        rotation_amplitude=2.0,
+    )
+    simulator.sagnac = SagnacEffect()
+    simulator.time_vector = None
+    return simulator
+
+
+@pytest.mark.parametrize("chunk_size", [1, 3, 7, 100])
+def test_incremental_ideal_signal_chunks_match_batch_equations(chunk_size):
+    simulator = make_simulator(sample_rate=20, duration=1.0)
+    rotation = np.linspace(-2.0, 2.0, 21)
+
+    chunks = list(simulator.iter_ideal_signal_chunks(rotation, chunk_size=chunk_size))
+    stitched = {
+        key: np.concatenate([chunk[key] for chunk in chunks])
+        for key in ("time", "rotation_rate", "frequency_shift", "beat_frequency",
+                    "phase_output", "accumulated_phase")
+    }
+
+    time_axis = np.linspace(0, 1.0, rotation.size)
+    beat = 12.5 * rotation
+    expected = {
+        "time": time_axis,
+        "rotation_rate": rotation,
+        "frequency_shift": 12.5 * rotation,
+        "beat_frequency": beat,
+        "phase_output": 2 * np.pi * beat / 20,
+        "accumulated_phase": np.cumsum(2 * np.pi * beat) / 20,
+    }
+    for key, expected_values in expected.items():
+        np.testing.assert_allclose(stitched[key], expected_values, rtol=1e-13, atol=1e-13)
+
+
+def test_incremental_kernel_rejects_invalid_chunk_size():
+    simulator = make_simulator()
+    with pytest.raises(ValueError, match="chunk_size"):
+        list(simulator.iter_ideal_signal_chunks(np.ones(4), chunk_size=0))
+
+
+@pytest.mark.parametrize(
+    "rotation",
+    [
+        np.ones((2, 2)),
+        np.array([1.0]),
+        np.array([1.0, np.nan]),
+    ],
+)
+def test_incremental_kernel_rejects_invalid_rotation_profile(rotation):
+    simulator = make_simulator()
+    with pytest.raises(ValueError):
+        list(simulator.iter_ideal_signal_chunks(rotation, chunk_size=2))
