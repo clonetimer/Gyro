@@ -337,13 +337,15 @@ class LaserGyroSystemSimulator:
         rotation_profile: Optional[np.ndarray] = None,
         chunk_size: int = 50000,
         seed: Optional[int] = None,
+        include_brownian: bool = False,
     ):
-        """Yield deterministic Sagnac chunks with stateful stochastic noise.
+        """Yield Sagnac chunks using the legacy batch noise contract by default.
 
-        White noise is drawn from one persistent RNG stream. Brownian noise
-        carries its cumulative state across chunks. The legacy flicker model
-        is spectral/global, so its realization is generated once for the full
-        record and sliced; it is not claimed to be an online 1/f generator.
+        The existing batch simulate() path adds white and flicker noise only;
+        Brownian noise is therefore opt-in here to avoid silently changing
+        model semantics. White/Brownian random arrays and the global spectral
+        flicker realization are materialized once so chunk boundaries do not
+        change their seeded samples.
         This method is an incremental signal/noise primitive, not the complete
         system simulator (control, fault and error-budget states are separate).
         """
@@ -374,7 +376,10 @@ class LaserGyroSystemSimulator:
         # slice it, so changing chunk_size cannot change stochastic samples.
         if noise_enabled:
             white_record = rng.standard_normal(rotation.size) * 1e-3 * noise_scale
-            brownian_increments_record = rng.standard_normal(rotation.size) * 1e-7 * noise_scale
+            brownian_increments_record = (
+                rng.standard_normal(rotation.size) * 1e-7 * noise_scale
+                if include_brownian else np.zeros(rotation.size, dtype=float)
+            )
         else:
             white_record = np.zeros(rotation.size, dtype=float)
             brownian_increments_record = np.zeros(rotation.size, dtype=float)
