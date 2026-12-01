@@ -330,3 +330,28 @@ def test_incremental_brownian_noise_is_explicit_opt_in():
     )
     brownian = np.concatenate([chunk["brownian_noise"] for chunk in chunks])
     assert np.any(np.abs(brownian) > 0)
+
+
+def test_batch_compatible_white_and_flicker_noise_statistics():
+    simulator = make_simulator(sample_rate=1000, duration=10.0)
+    simulator.params.noise_enabled = True
+    simulator.params.noise_level = 0.7
+    rotation = np.zeros(10001, dtype=float)
+    # Deterministic unit-variance realization lets this test isolate scaling
+    # and the white/flicker composition contract from SciPy FFT details.
+    simulator._generate_flicker_noise = (
+        lambda n, rng=None: np.full(n, 1e-7, dtype=float)
+    )
+    chunks = list(
+        simulator.iter_noisy_signal_chunks(
+            rotation, chunk_size=997, seed=20261201
+        )
+    )
+    white = np.concatenate([chunk["white_noise"] for chunk in chunks])
+    flicker = np.concatenate([chunk["flicker_noise"] for chunk in chunks])
+    brownian = np.concatenate([chunk["brownian_noise"] for chunk in chunks])
+
+    expected_white_std = 1e-3 * 0.7
+    assert np.std(white) == pytest.approx(expected_white_std, rel=0.04)
+    assert np.allclose(flicker, 1e-7 * 0.7)
+    assert np.count_nonzero(brownian) == 0
