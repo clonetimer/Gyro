@@ -261,10 +261,11 @@ class LaserGyroSystemSimulator:
             self.time_vector = np.linspace(0, self.params.duration, rotation.size)
 
         rng = np.random.default_rng(seed)
-        noise_scale = float(self.params.noise_level)
+        noise_enabled = bool(self.params.noise_enabled)
+        noise_scale = float(getattr(self.params, "noise_level", 0.5))
         flicker = (
             self._generate_flicker_noise(rotation.size, rng=rng) * noise_scale
-            if self.params.noise_enabled else np.zeros(rotation.size, dtype=float)
+            if noise_enabled else np.zeros(rotation.size, dtype=float)
         )
         brownian_state = 0.0
         time_axis = self.time_vector
@@ -273,7 +274,7 @@ class LaserGyroSystemSimulator:
             end = min(start + chunk_size, rotation.size)
             ideal = rotation[start:end]
             frequency = self.sagnac.frequency_shift(ideal)
-            if self.params.noise_enabled:
+            if noise_enabled:
                 white = rng.standard_normal(end - start) * 1e-3 * noise_scale
                 brownian_increments = rng.standard_normal(end - start) * 1e-7 * noise_scale
                 brownian = np.cumsum(brownian_increments) + brownian_state
