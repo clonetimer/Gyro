@@ -405,3 +405,11 @@ P0 审计已完成。现有代码具备复用基础，但当前 README 中的 We
 - 批量 simulate() 的 seed 与分步 session 的全链路随机流尚未形成完全统一的跨所有模块 API；本轮配对仅验证白噪声和 1/f 噪声通道。
 - Monte-Carlo 误差源的批量/分块随机样本配对、九种故障与 legacy batch 的逐项配对尚待完成。
 - 真实 1/f PSD 斜率、Brownian PSD 与 Allan 偏差仍未验证。
+## 29. 1/f 噪声频谱验证（2026-12-01）
+
+- 将 flicker 噪声频域合成的 IFFT 从 SciPy fftpack 改为 NumPy FFT，生成公式与频谱构造不变，减少测试和运行环境的额外依赖。
+- 新增 PSD 斜率测试：固定 seed 生成 8192 点 1/f 噪声，使用 rFFT periodogram，在 5–1500 Hz 区间对 log10(power) 与 log10(frequency) 线性拟合，斜率目标 -1.0，容限 ±0.03。
+- 同时检查输出标准差归一化至 1e-7。
+- 此测试是当前频域合成器的算法回归测试，不等同于实测设备噪声谱验证，也不包含采样窗、泄漏和仪器噪声影响。
+
+本节对应提交：3ed1f590cf041dbdfec8d0ba6fc70e8961e8c7f7；该代码 Push/PR 检查已触发。
