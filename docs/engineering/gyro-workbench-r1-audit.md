@@ -122,3 +122,7 @@ P0 审计已完成。现有代码具备复用基础，但当前 README 中的 We
 - `operator/gui/monitor_panel.py`：增加快速仿真/实时结果展示选择和展示速度。
 - `operator/simulator/simulation_controller.py`：增加真实计算结果按仿真时间轴分块推送，不合成、不插值、不伪造信号。
 - `tests/test_workbench_realtime_device.py`：覆盖模式校验、真实结果切片完整性和设备图 PNG 渲染。
+
+- 最新设备图示/实时结果展示实现提交：`e45027791251b945e521d45c222da44ad217ba4e`。
+- 对应 push 与 PR Actions 均通过：`46642516575`、`46642509613`。
+- 实时展示测试将控制器隔离于完整可选模型依赖，验证分块样本拼接后与原始计算数组完全一致；它不替代完整物理模型集成测试。
