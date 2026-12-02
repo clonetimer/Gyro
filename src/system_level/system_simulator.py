@@ -423,13 +423,14 @@ class LaserGyroSystemSimulator:
     ) -> Dict:
         """执行系统仿真；seed 可选，用于配对随机工况复现。"""
         if seed is None:
-            noise_rng = fault_rng = mc_rng = np.random
+            noise_rng = phase_rng = fault_rng = mc_rng = np.random
             mc_seed = None
         else:
             from .random_streams import component_generators
             streams = component_generators(seed)
             noise_rng = streams["signal_noise"]
-            fault_rng = streams["fault_and_phase"]
+            phase_rng = streams["phase_error"]
+            fault_rng = streams["fault_injection"]
             mc_rng = None
             from .random_streams import derive_component_seeds
             mc_seed = derive_component_seeds(seed)["monte_carlo"]
@@ -486,7 +487,7 @@ class LaserGyroSystemSimulator:
         adjusted_rss_error = rss_error * (1.0 + (1000 - self.sagnac.cavity.finesse) / 1000)
         
         # 生成误差信号
-        error_signal = fault_rng.normal(0, adjusted_rss_error, len(accumulated_phase))
+        error_signal = phase_rng.normal(0, adjusted_rss_error, len(accumulated_phase))
         
         # 动态故障注入逻辑
         # 检查是否有外部传递的故障配置
