@@ -173,5 +173,7 @@ jobs:
             ${{ runner.temp }}/gyro-r1-windows-acceptance.zip
             ${{ runner.temp }}/gyro-r1-windows-acceptance.sha256
             ${{ runner.temp }}/gyro-r1-windows-acceptance-manifest.json
+            acceptance-results/acceptance-result.json
+            acceptance-results/workbench-server.log
           if-no-files-found: error
           retention-days: 14
