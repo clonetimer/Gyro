@@ -665,3 +665,25 @@ P0 审计已完成。现有代码具备复用基础，但当前 README 中的 We
 - 首轮窗口测试期望只打开 2 个数据块，但区间 `[25,45)` 实际与 `[20,30)`、`[30,40)`、`[40,50)` 三个块相交；CI 正确报告实际打开 3 个块。
 - 已修正测试预期为 3 个相交块，并保持对其余 7 个不相交块不打开的断言。此修订不放宽生产读取逻辑。
 - 修订提交 `dd18bf305de27a1421febb7798199dbb93609732` 的 Push/PR CI 运行中，待最终结果登记。
+
+## 41. 分步 1/f 噪声有界状态生成与峰值保持预览（2026-12-02）
+
+### 1/f 噪声分块生成
+- 新增 PinkNoiseStream，采用 stateful Voss-McCartney octave-row 更新；状态只保留固定数量（默认 16）的行值、计数器和 RNG，不分配与总记录长度相同的 flicker 数组。
+- iter_noisy_signal_chunks() 改为逐 chunk 生成 white、pink 和可选 Brownian 分量；white/pink/Brownian 使用独立 RNG 子流，确保 chunk_size 变化不改变同 seed 的各噪声序列。
+- streaming pink noise 对数 PSD 斜率测试覆盖 2–100 Hz，目标 -1.0 ±0.15；标准差目标 1e-7，相对容差 8%。
+- 增加 10003 点跨 chunk_size=1/17/128/997/8860 逐样本完全一致测试，并检查 generator 内部 pink state 固定为 16 行。
+- 明确批量 simulate() 仍使用整段 FFT 1/f 实现；流式 Voss-McCartney 是有界状态近似，不能声称与 legacy FFT realization 逐样本一致。二者的频谱统计分别验证。
+
+### 峰值保持降采样
+- load_result_window() 新增 downsample_mode=minmax|stride，默认 minmax。
+- minmax 按窗口分桶，保留每桶极小值/极大值样本索引，并对 time 和其他通道使用同一索引；保证尖峰不会像固定 stride 那样轻易丢失。
+- ReplayPanel 增加“峰值保持/固定步长”选择；默认峰值保持。
+- 新增窄脉冲回归测试，1000 点信号仅一个采样点出现幅值 100，40 点预览仍必须保留该尖峰和对应时间。
+
+### CI 与边界
+- 首轮将旧的“流式 flicker 与批量 FFT 逐样本配对”测试继续沿用，CI 正确暴露两种不同随机过程不应要求 bitwise equality；已将验收改为流式统计特性、同 seed 分块不变性和有界状态。
+- streaming pink-noise 测试提交 `f4132ea1d99eb64744f170ecf194c21417ce65a5` Push/PR PASS（`46805591287` / `46805596553`）。
+- 新增 minmax 尖峰保持测试及更明确的 chunk 采集断言后，最新代码/文档 CI 以最新 SHA 对应 Actions 为准。
+- minmax 是交互预览算法，不是科研用抗混叠滤波器或完整峰值包络；精密分析仍需原始全采样数据。
+- 当前 rotation_profile 仍在会话开始时持有完整输入数组；本轮解决的是 1/f 随机实现不再按总记录长度分配数组，不宣称整条仿真管线已完全 O(chunk_size) 内存。
