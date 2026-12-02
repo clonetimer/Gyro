@@ -54,16 +54,106 @@ def save_result_artifact(result: Optional[Dict[str, Any]], artifact_dir: str | P
     return str(target.resolve())
 
 
+class ChunkedResultWriter:
+    """Bounded-memory chunk writer for incremental experiment waveforms."""
+
+    def __init__(self, artifact_dir: str | Path, run_id: str):
+        self.root = Path(artifact_dir).resolve() / f"{run_id}.chunks"
+        self.root.mkdir(parents=True, exist_ok=False)
+        self.run_id = run_id
+        self.chunk_files: list[str] = []
+        self.channels: Optional[list[str]] = None
+        self.sample_count = 0
+        self.closed = False
+
+    def append(self, chunk: Dict[str, Any]) -> None:
+        if self.closed:
+            raise RuntimeError("分步结果写入器已关闭")
+        arrays = {
+            str(key): np.asarray(value)
+            for key, value in chunk.items()
+            if isinstance(value, (np.ndarray, list, tuple))
+            and np.asarray(value).ndim == 1
+            and np.asarray(value).dtype.kind in "biufc"
+        }
+        if not arrays:
+            return
+        lengths = {value.size for value in arrays.values()}
+        if len(lengths) != 1:
+            raise ValueError("分步数据块的通道长度不一致")
+        keys = sorted(arrays)
+        if self.channels is None:
+            self.channels = keys
+        elif keys != self.channels:
+            raise ValueError("分步数据块的通道集合发生变化")
+        index = len(self.chunk_files)
+        name = f"chunk_{index:08d}.npz"
+        target = self.root / name
+        temporary = target.with_suffix(".npz.tmp")
+        with temporary.open("wb") as stream:
+            np.savez_compressed(stream, **arrays)
+            stream.flush()
+            os.fsync(stream.fileno())
+        os.replace(temporary, target)
+        self.chunk_files.append(name)
+        self.sample_count += next(iter(lengths))
+
+    def finalize(self) -> str:
+        if self.closed:
+            raise RuntimeError("分步结果写入器已关闭")
+        manifest = {
+            "format": "gyro-chunked-npz-v1",
+            "run_id": self.run_id,
+            "channels": self.channels or [],
+            "sample_count": self.sample_count,
+            "chunk_count": len(self.chunk_files),
+            "chunks": self.chunk_files,
+        }
+        target = self.root / "manifest.json"
+        temporary = self.root / "manifest.json.tmp"
+        with temporary.open("w", encoding="utf-8") as stream:
+            json.dump(manifest, stream, ensure_ascii=False, indent=2)
+            stream.flush()
+            os.fsync(stream.fileno())
+        os.replace(temporary, target)
+        self.closed = True
+        return str(target.resolve())
+
+    def abort(self) -> None:
+        if self.closed:
+            return
+        import shutil
+        shutil.rmtree(self.root, ignore_errors=True)
+        self.closed = True
+
+
 def load_result_artifact(artifact_path: str | Path) -> Dict[str, np.ndarray]:
     """Load numeric arrays only; pickle/object arrays are never enabled."""
     path = Path(artifact_path).expanduser().resolve()
+    if path.is_file() and path.name == "manifest.json":
+        manifest = json.loads(path.read_text(encoding="utf-8"))
+        if manifest.get("format") != "gyro-chunked-npz-v1":
+            raise ValueError("不支持的分步结果工件格式")
+        collected: Dict[str, list[np.ndarray]] = {
+            key: [] for key in manifest.get("channels", [])
+        }
+        for filename in manifest.get("chunks", []):
+            chunk_path = (path.parent / filename).resolve()
+            try:
+                chunk_path.relative_to(path.parent.resolve())
+            except ValueError:
+                raise ValueError("分步工件清单包含目录外路径")
+            with np.load(chunk_path, allow_pickle=False) as archive:
+                for key in collected:
+                    collected[key].append(np.array(archive[key], copy=True))
+        return {
+            key: np.concatenate(parts) if parts else np.asarray([], dtype=float)
+            for key, parts in collected.items()
+        }
     if not path.is_file() or path.suffix.lower() != ".npz":
         raise FileNotFoundError(f"实验结果文件不存在或格式不支持: {path}")
     with np.load(path, allow_pickle=False) as archive:
-        return {
-            key: np.array(archive[key], copy=True)
-            for key in archive.files
-        }
+        return {key: np.array(archive[key], copy=True) for key in archive.files}
 
 
 def summarize_result(result: Optional[Dict[str, Any]]) -> Dict[str, Any]:
