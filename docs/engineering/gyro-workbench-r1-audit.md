@@ -547,3 +547,29 @@ P0 审计已完成。现有代码具备复用基础，但当前 README 中的 We
 ### 本轮最终 CI 登记
 - 最新提交 `0b8776301c97f83726331f71afb884335b6861d8` 的 Push CI PASS（`46782092059`），PR CI PASS（`46782083985`）。
 - 实验历史核心提交 `e04b0ecae902227cc9906014823db38706fcf224` 的 Push/PR CI 均 PASS（`46781991776` / `46781999394`）。
+
+## 37. 原始实验结果工件与历史回放接入（2026-12-02）
+
+### NPZ 工件
+- 新增 `save_result_artifact()`：对已完成的 fast/realtime 批量运行，将数值型一维/多维数组保存为压缩 NPZ，按 run_id 命名，写入 output_dir/experiments。
+- 文件采用临时文件写入、flush/fsync 后原子 replace，避免进程中断留下半写文件被登记为正式工件。
+- SQLite experiments 表新增 artifact_path；初始化时检查旧表结构并执行 ALTER TABLE，兼容此前已创建的历史数据库。
+- 新增 `load_result_artifact()`，固定 `allow_pickle=False`，拒绝 object/pickle 数组。
+- 历史详情下拉仅显示 completed 且存在工件路径的记录；加载后沿用原有数据通道列表与绘图能力，存在 time 数组时使用真实时间轴绘图。
+
+### 控制器生命周期
+- fast/realtime 完成时保存原始数值数组并将工件路径写回对应 run_id。
+- 若 NPZ 工件写入失败，仍必须写入实验终态；记录保持 completed，并在 error 字段标明结果文件保存失败，避免历史记录永久卡在 running。
+- incremental 当前会话结果只保留统计摘要，没有缓存完整时序数组，因此本轮不为其伪造 NPZ；后续需增加有界/可配置原始数据 sink 后再支持完整回放。
+
+### 测试
+- NPZ 数值数组往返逐项一致。
+- 历史记录保存 artifact_path 并能重新读取。
+- object 数组在 allow_pickle=False 下拒绝加载。
+- 控制器批量完成时生成工件并关联历史记录。
+
+### 边界
+- 目前只持久化批量 fast/realtime 的数值数组；控制结果嵌套结构、Monte-Carlo 全样本和非数组元数据不进入 NPZ，摘要仍在 SQLite。
+- 历史回放加载已接入 ReplayPanel，但需要 Windows/Flet 实机确认交互与文件选择器行为。
+- 历史筛选、删除、跨实验曲线叠加对比、CSV 导出与报告仍待实现。
+- 分步模式完整波形持久化暂缓，避免未经内存预算就把高采样率完整波形全部缓存到内存。
