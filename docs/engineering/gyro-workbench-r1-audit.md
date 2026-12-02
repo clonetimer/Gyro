@@ -578,3 +578,8 @@ P0 审计已完成。现有代码具备复用基础，但当前 README 中的 We
 - 最新修复提交 `7388283a5818877071fed5e38fda9b6b62449cd5` Push/PR CI PASS（`46783475404` / `46783467733`）。
 - 新增旧 SQLite schema 迁移测试：预置无 artifact_path 的历史表，实例化 Store 自动 ALTER TABLE，随后完成一条新记录并验证 artifact_path 为 null。
 - 迁移测试提交 `ac09e4f1457b8090c635d124735e62b4ad3a3ef8` 的 CI 正在运行，结果待登记。
+
+### NPZ 工件与历史迁移最终验收登记
+- NPZ 工件/回放提交 `7388283a5818877071fed5e38fda9b6b62449cd5` Push/PR PASS：`46783475404` / `46783467733`。
+- 旧 SQLite schema 自动迁移测试提交 `ac09e4f1457b8090c635d124735e62b4ad3a3ef8` Push/PR PASS：`46783531137` / `46783543229`。
+- 当前最新审计文档提交 `389790074b36876cc57507e58204e7338cef662e` Push/PR PASS：`46783599995` / `46783590118`。
