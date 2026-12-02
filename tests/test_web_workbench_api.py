@@ -147,7 +147,7 @@ def test_scientific_analysis_uses_original_history_samples(tmp_path):
         )
         assert allan_result.status_code == 200
         assert len(allan_result.json()["tau_s"]) > 0
-        assert "not" not in allan_result.json()["interpretation_limit"].lower() or "calibrated" in allan_result.json()["interpretation_limit"].lower()
+        assert "已标定" in allan_result.json()["interpretation_limit"]
 
         noise_result = client.get(
             f"/api/v1/runs/{run_id}/analysis", params={"kind": "noise"}
