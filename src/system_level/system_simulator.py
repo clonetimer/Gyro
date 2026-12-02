@@ -273,12 +273,10 @@ class LaserGyroSystemSimulator:
         selected = profile_type or self.params.rotation_profile
         total = int(self.params.duration * self.params.sample_rate)
         if selected == "random":
-            rotation = self.generate_rotation_profile(selected)
-            time = self.time_vector
-            for start in range(0, total, chunk_size):
-                stop = min(start + chunk_size, total)
-                yield time[start:stop], rotation[start:stop]
-            return
+            raise ValueError(
+                "random 旋转剖面依赖整段 filtfilt；为避免伪装成有界内存，"
+                "分步模式暂不支持该剖面，请改用 step/sine/ramp 或快速仿真"
+            )
         for start in range(0, total, chunk_size):
             stop = min(start + chunk_size, total)
             yield self._rotation_profile_chunk(start, stop, total, selected)
