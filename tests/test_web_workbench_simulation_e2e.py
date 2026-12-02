@@ -1,0 +1,56 @@
+from __future__ import annotations
+
+from fastapi.testclient import TestClient
+
+from run_workbench import load_config
+from gyro_web.api import create_app
+
+
+def test_fast_simulation_runs_through_api_and_persists_reportable_evidence(tmp_path):
+    config = load_config()
+    config["output"]["output_dir"] = str(tmp_path / "results")
+    config["simulation"].update(
+        {
+            "duration": 0.05,
+            "sample_rate": 2000,
+            "noise_enabled": False,
+            "disturbances_enabled": False,
+            "fault_type": "none",
+            "seed": 314159,
+        }
+    )
+    app = create_app(config=config)
+
+    with TestClient(app) as client:
+        accepted = client.post("/api/v1/runs", json={"mode": "fast", "speed": 1.0})
+        assert accepted.status_code == 202
+
+        controller = app.state.controller
+        worker = controller.simulation_thread
+        assert worker is not None
+        worker.join(timeout=30)
+        assert not worker.is_alive(), "short fast simulation did not finish within 30 seconds"
+
+        run_id = controller._history_run_id
+        assert run_id
+        record = controller.history_store.get_run(run_id)
+        assert record is not None
+        assert record["status"] == "completed"
+        assert record["artifact_path"]
+        assert record["summary"]["time"]["count"] >= 2
+
+        listed = client.get("/api/v1/runs", params={"status": "completed"})
+        assert listed.status_code == 200
+        assert any(item["run_id"] == run_id for item in listed.json()["items"])
+
+        report = client.get(f"/api/v1/runs/{run_id}/report")
+        assert report.status_code == 200
+        assert run_id in report.text
+        assert "314159" in report.text
+
+        analysis = client.get(
+            f"/api/v1/runs/{run_id}/analysis",
+            params={"kind": "time"},
+        )
+        assert analysis.status_code == 200
+        assert analysis.json()["sample_count"] == record["summary"]["time"]["count"]
