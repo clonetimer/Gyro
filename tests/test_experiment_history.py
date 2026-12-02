@@ -16,6 +16,8 @@ sys.modules[SPEC.name] = MODULE
 SPEC.loader.exec_module(MODULE)
 ExperimentHistoryStore = MODULE.ExperimentHistoryStore
 summarize_result = MODULE.summarize_result
+save_result_artifact = MODULE.save_result_artifact
+load_result_artifact = MODULE.load_result_artifact
 
 
 def test_history_store_persists_lifecycle_config_and_summary(tmp_path):
@@ -74,3 +76,30 @@ def test_history_store_validates_terminal_state_and_limit(tmp_path):
         store.finish_run(run_id, "running")
     with pytest.raises(ValueError, match="limit"):
         store.list_runs(limit=0)
+
+
+def test_npz_artifact_round_trip_and_history_link(tmp_path):
+    store = ExperimentHistoryStore(tmp_path / "runs.sqlite3")
+    run_id = store.create_run("fast", 77, {"simulation": {"seed": 77}})
+    original = {
+        "time": np.linspace(0.0, 1.0, 101),
+        "rotation_rate": np.sin(np.linspace(0.0, 1.0, 101)),
+        "beat_frequency": np.arange(101, dtype=np.float64),
+    }
+    artifact = save_result_artifact(original, tmp_path / "artifacts", run_id)
+    assert artifact is not None
+    restored = load_result_artifact(artifact)
+    assert set(restored) == set(original)
+    for key in original:
+        np.testing.assert_array_equal(restored[key], original[key])
+    store.finish_run(run_id, "completed", summarize_result(original), artifact_path=artifact)
+    record = store.get_run(run_id)
+    assert record["artifact_path"] == artifact
+    assert record["summary"]["rotation_rate"]["count"] == 101
+
+
+def test_npz_artifact_loader_rejects_object_arrays(tmp_path):
+    unsafe = tmp_path / "unsafe.npz"
+    np.savez(unsafe, payload=np.array([{"not": "safe"}], dtype=object))
+    with pytest.raises(ValueError):
+        load_result_artifact(unsafe)
