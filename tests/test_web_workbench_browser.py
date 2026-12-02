@@ -106,7 +106,7 @@ def test_browser_workbench_starts_and_connects_to_api(tmp_path):
                     timeout=10000,
                 )
                 page.locator(f'[data-open="{run_id}"]').click()
-                assert page.locator("#history-detail").is_visible()
+                page.locator("#history-detail").wait_for(state="visible", timeout=10000)
 
                 with page.expect_download() as download_info:
                     page.locator("#download-report").click()
