@@ -48,7 +48,9 @@ def test_fast_simulation_runs_through_api_and_persists_reportable_evidence(tmp_p
         assert record is not None
         assert record["status"] == "completed"
         assert record["artifact_path"]
-        assert client.get("/api/v1/status").json()["is_running"] is False
+        final_status = client.get("/api/v1/status").json()
+        assert final_status["is_running"] is False
+        assert final_status["run_id"] == run_id
         assert terminal_callbacks[-1] == ("仿真完成", False)
         assert record["summary"]["time"]["count"] >= 2
 
