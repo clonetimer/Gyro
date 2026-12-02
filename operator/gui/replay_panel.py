@@ -17,6 +17,7 @@ matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 from matplotlib.backends.backend_agg import FigureCanvasAgg
 import io
+import json
 
 # 添加项目根目录到Python路径
 script_dir = os.path.dirname(os.path.abspath(__file__))
@@ -173,6 +174,10 @@ class ReplayPanel:
             f"结束时间：{record.get('finished_at') or '未结束'}",
             f"样本数：{summary.get('processed_samples', summary.get('time', {}).get('count', '-'))}",
             f"工件：{record.get('artifact_path') or '无原始波形文件'}",
+            "实验配置：",
+            json.dumps(record.get("config", {}), ensure_ascii=False, indent=2),
+            "关键统计：",
+            json.dumps(summary, ensure_ascii=False, indent=2),
         ]
         if record.get("error"):
             lines.append(f"错误：{record['error']}")
