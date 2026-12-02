@@ -57,14 +57,14 @@ class AnalysisPanel:
         
         # 初始化数据导出按钮
         self.export_button = ft.ElevatedButton(
-            text="导出数据",
+            content="导出数据",
             on_click=self._on_export_data,
             icon=ft.Icons.DOWNLOAD
         )
         
         # 初始化报告生成按钮
         self.report_button = ft.ElevatedButton(
-            text="生成报告",
+            content="生成报告",
             on_click=self._on_generate_report,
             icon=ft.Icons.DESCRIPTION
         )
