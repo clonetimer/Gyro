@@ -11,6 +11,7 @@ import time
 import threading
 import logging
 import copy
+from pathlib import Path
 from typing import Dict, Any, Optional, Callable
 import numpy as np
 
@@ -24,6 +25,7 @@ try:
     from src.system_level.system_simulator import (
         LaserGyroSystemSimulator, SimulationParameters
     )
+    from src.system_level.experiment_history import ExperimentHistoryStore, summarize_result
     logging.info("[SUCCESS] 成功导入系统级仿真器")
 except ImportError as e:
     logging.error(f"[ERROR] 导入系统级仿真器失败: {e}")
@@ -67,6 +69,12 @@ class SimulationController:
         self._start_lock = threading.Lock()
         self.simulation_start_time = None
         self.simulation_duration = 0.0
+        self._history_run_id = None
+        self._run_seed = self.config.get("simulation", {}).get("seed")
+        output_config = self.config.get("output", {})
+        history_dir = output_config.get("output_dir", "results")
+        history_path = Path(history_dir) / "gyro_experiments.sqlite3"
+        self.history_store = ExperimentHistoryStore(history_path)
         
         # 初始化仿真参数
         self.sim_params = self._create_simulation_parameters()
@@ -291,70 +299,80 @@ class SimulationController:
             raise RuntimeError(self.streaming_runner.error or "分步仿真失败")
         return False
 
-    def _simulation_thread_func(self):
-        """
-        仿真线程函数
-        """
+    def _finish_history(self, status: str, error: Optional[str] = None) -> None:
+        if not self._history_run_id:
+            return
         try:
-            # 初始化仿真，此时is_running应该为False
+            summary = summarize_result(self.simulation_results)
+            self.history_store.finish_run(
+                self._history_run_id, status=status, summary=summary, error=error
+            )
+        except Exception:
+            logging.exception("[ERROR] 保存实验历史记录失败")
+        finally:
+            self._history_run_id = None
+
+    def _simulation_thread_func(self):
+        """Execute one run and persist its lifecycle metadata."""
+        terminal_status = "failed"
+        error_message = None
+        try:
+            simulation_config = copy.deepcopy(self.config)
+            self._run_seed = simulation_config.get("simulation", {}).get("seed")
+            self._history_run_id = self.history_store.create_run(
+                mode=self.execution_mode,
+                seed=self._run_seed,
+                config=simulation_config,
+            )
             if not self.init_simulation():
-                logging.error("[ERROR] 仿真初始化失败")
+                error_message = "仿真初始化失败"
+                logging.error("[ERROR] %s", error_message)
                 if self.status_callback:
-                    self.status_callback("仿真初始化失败")
+                    self.status_callback(error_message)
                 return
-            
-            # 初始化成功后，设置is_running为True
+
             self.is_running = True
-            
-            # 更新状态
             if self.status_callback:
                 self.status_callback("仿真开始")
-            
-            # 记录开始时间
             self.simulation_start_time = time.time()
-            
-            # Execute the selected, explicitly labeled model path.
+
             if self.execution_mode == "incremental":
                 completed = self._run_incremental_session()
                 if not completed:
+                    terminal_status = "cancelled"
                     return
             else:
-                self.simulation_results = self.simulator.simulate()
+                self.simulation_results = self.simulator.simulate(seed=self._run_seed)
 
             if self.execution_mode == "realtime":
                 if self.status_callback:
                     self.status_callback("模型计算完成，开始实时结果展示")
                 self._stream_completed_results(self.simulation_results)
 
-            # 更新状态
             if self.status_callback:
                 self.status_callback("仿真完成")
-            
-            # 调用数据回调
             if (
                 self.data_callback
                 and self.simulation_results
                 and self.execution_mode != "incremental"
             ):
-                # Incremental mode has streamed chunk payloads already; its
-                # final result is a session summary, not a batch-shaped array map.
                 self.data_callback(self.simulation_results)
-            
-            # 更新进度
             if self.progress_callback:
                 self.progress_callback(100.0)
-            
+            terminal_status = "completed"
             logging.info("[SUCCESS] 仿真执行完成")
-        except Exception as e:
-            logging.error(f"[ERROR] 仿真执行失败: {e}")
+        except Exception as exc:
+            error_message = f"{type(exc).__name__}: {exc}"
+            logging.exception("[ERROR] 仿真执行失败")
             if self.status_callback:
-                self.status_callback(f"仿真失败: {e}")
+                self.status_callback(f"仿真失败: {exc}")
         finally:
+            self._finish_history(terminal_status, error_message)
             self.is_running = False
             self.is_paused = False
             with self._start_lock:
                 self._launching = False
-    
+
     def start_simulation(self):
         """Start one simulation worker; reject duplicate launch races."""
         with self._start_lock:
