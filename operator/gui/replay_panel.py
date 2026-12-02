@@ -64,6 +64,10 @@ class ReplayPanel:
         self.history_status_filter = None
         self.history_mode_filter = None
         self.history_search = None
+        self.window_start = None
+        self.window_stop = None
+        self.window_max_points = None
+        self.window_status = None
         
         # 日志记录
         self.logger = logging.getLogger(__name__)
@@ -128,6 +132,10 @@ class ReplayPanel:
             value="all",
         )
         self.history_search = ft.TextField(label="搜索 run_id / 配置 / 错误", width=260)
+        self.window_start = ft.TextField(label="起始样本", value="0", width=120)
+        self.window_stop = ft.TextField(label="结束样本（留空=末尾）", value="", width=180)
+        self.window_max_points = ft.TextField(label="最多绘图点", value="20000", width=130)
+        self.window_status = ft.Text("长记录按窗口加载并降采样", size=11, color=ft.Colors.GREY_600)
         return ft.Column(
             [
                 ft.Row(
@@ -147,6 +155,14 @@ class ReplayPanel:
                 ft.Row([self.history_status_filter, self.history_mode_filter,
                         self.history_search], wrap=True, spacing=8),
                 self.history_detail,
+                ft.Row(
+                    [
+                        self.window_start, self.window_stop, self.window_max_points,
+                        ft.OutlinedButton(text="加载数据窗口", icon=ft.Icons.ZOOM_IN,
+                                          on_click=self._load_history_window),
+                    ], wrap=True, spacing=8,
+                ),
+                self.window_status,
                 ft.Row(
                     [
                         self.compare_first,
@@ -296,22 +312,43 @@ class ReplayPanel:
         self.page.update()
 
     def _load_history_artifact(self, e=None):
+        self._load_history_window(e)
+
+    def _load_history_window(self, e=None):
         try:
             run_id = self.history_selector.value
             if not run_id:
-                raise ValueError("请先选择一条具有原始结果文件的历史实验")
+                raise ValueError("请先选择一条历史实验")
             record = self.simulation_controller.history_store.get_run(run_id)
             if not record or not record.get("artifact_path"):
-                raise FileNotFoundError("该历史实验没有关联的原始 NPZ 结果文件")
-            from simulator.experiment_history import load_result_artifact
-            self.loaded_data = load_result_artifact(record["artifact_path"])
+                raise FileNotFoundError("该历史实验没有关联原始结果文件")
+            start = int((self.window_start.value or "0").strip())
+            stop_text = (self.window_stop.value or "").strip()
+            stop = int(stop_text) if stop_text else None
+            max_points = int((self.window_max_points.value or "20000").strip())
+            from simulator.experiment_history import load_result_window
+            self.loaded_data = load_result_window(
+                record["artifact_path"], start=start, stop=stop,
+                max_points=max_points,
+            )
             self.selected_file = record["artifact_path"]
             self._update_data_list()
-            self.replay_button.disabled = False
+            self.replay_button.disabled = not bool(self.loaded_data)
             self.replay_button.update()
-            self._show_message(f"已加载历史实验 {run_id[:8]}")
+            total = record.get("summary", {}).get("processed_samples")
+            loaded = next(
+                (value.size for value in self.loaded_data.values()
+                 if isinstance(value, np.ndarray) and value.ndim == 1),
+                0,
+            )
+            self.window_status.value = (
+                f"实验 {run_id[:8]} | 总样本 {total or '未知'} | "
+                f"当前窗口显示 {loaded} 点（已按上限降采样）"
+            )
+            self.page.update()
+            self._show_message(f"已加载历史实验窗口 {run_id[:8]}")
         except Exception as exc:
-            self._show_message(f"加载历史结果失败：{exc}", error=True)
+            self._show_message(f"加载历史窗口失败：{exc}", error=True)
 
     def _show_message(self, message: str, error: bool = False):
         self.page.snack_bar = ft.SnackBar(
