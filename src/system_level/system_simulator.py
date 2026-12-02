@@ -286,7 +286,8 @@ class LaserGyroSystemSimulator:
         return time, np.asarray(rotation, dtype=float)
 
     def iter_rotation_profile_chunks(self, chunk_size: int = 50000,
-                                     profile_type: Optional[str] = None):
+                                     profile_type: Optional[str] = None,
+                                     total_samples: Optional[int] = None):
         """Yield deterministic step/sine/ramp inputs in bounded chunks.
 
         The random profile deliberately remains on the legacy whole-record
@@ -296,7 +297,12 @@ class LaserGyroSystemSimulator:
         if chunk_size < 1:
             raise ValueError("chunk_size 必须大于 0")
         selected = profile_type or self.params.rotation_profile
-        total = int(self.params.duration * self.params.sample_rate)
+        total = int(
+            total_samples if total_samples is not None
+            else self.params.duration * self.params.sample_rate
+        )
+        if total < 2:
+            raise ValueError("仿真采样点数必须至少为 2")
         if selected == "random":
             raise ValueError(
                 "random 旋转剖面依赖整段 filtfilt；为避免伪装成有界内存，"
@@ -430,6 +436,7 @@ class LaserGyroSystemSimulator:
         chunk_size: int = 50000,
         seed: Optional[int] = None,
         include_brownian: bool = False,
+        sample_count: Optional[int] = None,
     ):
         """Yield Sagnac chunks with bounded-state stochastic noise.
 
@@ -450,10 +457,15 @@ class LaserGyroSystemSimulator:
         # Deterministic step/sine/ramp inputs are generated lazily per chunk.
         # An explicitly supplied ndarray remains supported for existing callers.
         if rotation_profile is None:
-            total_samples = int(self.params.duration * self.params.sample_rate)
+            total_samples = int(
+                sample_count if sample_count is not None
+                else self.params.duration * self.params.sample_rate
+            )
             if total_samples < 2:
                 raise ValueError("仿真采样点数必须至少为 2")
-            input_chunks = self.iter_rotation_profile_chunks(chunk_size=chunk_size)
+            input_chunks = self.iter_rotation_profile_chunks(
+                chunk_size=chunk_size, total_samples=total_samples
+            )
             self.time_vector = None
         else:
             rotation = np.asarray(rotation_profile, dtype=float)
