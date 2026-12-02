@@ -31,8 +31,10 @@ def test_fast_simulation_runs_through_api_and_persists_reportable_evidence(tmp_p
         worker.join(timeout=30)
         assert not worker.is_alive(), "short fast simulation did not finish within 30 seconds"
 
-        run_id = controller._history_run_id
-        assert run_id
+        records = controller.history_store.list_runs(limit=1, status="completed")
+        assert records
+        record = records[0]
+        run_id = record["run_id"]
         record = controller.history_store.get_run(run_id)
         assert record is not None
         assert record["status"] == "completed"
