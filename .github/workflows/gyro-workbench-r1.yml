@@ -31,7 +31,7 @@ jobs:
           operator/simulator/simulation_controller.py
           src/system_level/system_simulator.py
           src/system_level/random_streams.py
-          src/system_level/experiment_history.py
+          operator/simulator/experiment_history.py
           src/system_level/allan_analysis.py
           src/system_level/frequency_lock_plant.py
           src/system_level/dither_control_stream.py
