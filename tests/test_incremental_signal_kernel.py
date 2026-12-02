@@ -361,11 +361,14 @@ def test_seeded_streaming_noise_is_reproducible_and_chunk_invariant():
         chunks = list(simulator.iter_noisy_signal_chunks(
             rotation, chunk_size=chunk_size, seed=8128
         ))
-        return {
-            key: np.concatenate([chunk[key] for chunk in chunks])
-            for key in ("white_noise", "flicker_noise", "brownian_noise",
-                        "noisy_frequency_shift")
-        }
+        assert chunks, f"no chunks generated for {chunk_size=}"
+        result = {}
+        for key in ("white_noise", "flicker_noise", "brownian_noise",
+                    "noisy_frequency_shift"):
+            values = [chunk[key] for chunk in chunks if key in chunk]
+            assert values and all(value.size > 0 for value in values), key
+            result[key] = np.concatenate(values)
+        return result
 
     baseline = collect(101)
     for chunk_size in (1, 13, 37, 101):
