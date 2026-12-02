@@ -20,6 +20,7 @@ save_result_artifact = MODULE.save_result_artifact
 load_result_artifact = MODULE.load_result_artifact
 compare_run_summaries = MODULE.compare_run_summaries
 export_run_csv = MODULE.export_run_csv
+ChunkedResultWriter = MODULE.ChunkedResultWriter
 
 
 def test_history_store_persists_lifecycle_config_and_summary(tmp_path):
@@ -167,3 +168,61 @@ def test_csv_export_contains_numeric_channels_and_time_axis(tmp_path):
     lines = Path(output).read_text(encoding="utf-8-sig").splitlines()
     assert lines[0] == "time,rotation_rate,beat_frequency"
     assert len(lines) == 4
+
+
+def test_chunked_waveform_writer_round_trip_and_manifest(tmp_path):
+    store = ExperimentHistoryStore(tmp_path / "runs.sqlite3")
+    run_id = store.create_run("incremental", 19, {"simulation": {"seed": 19}})
+    writer = ChunkedResultWriter(tmp_path / "experiments", run_id)
+    time = np.linspace(0.0, 1.0, 11)
+    rotation = np.sin(time)
+    writer.append({"time": time[:4], "rotation_rate": rotation[:4]})
+    writer.append({"time": time[4:8], "rotation_rate": rotation[4:8]})
+    writer.append({"time": time[8:], "rotation_rate": rotation[8:]})
+    manifest = writer.finalize()
+
+    restored = load_result_artifact(manifest)
+    assert np.array_equal(restored["time"], time)
+    assert np.array_equal(restored["rotation_rate"], rotation)
+    store.finish_run(run_id, "completed", {"processed_samples": 11}, artifact_path=manifest)
+    assert store.get_run(run_id)["artifact_path"] == manifest
+
+
+def test_chunked_writer_rejects_channel_shape_changes_and_abort_cleans(tmp_path):
+    writer = ChunkedResultWriter(tmp_path / "experiments", "bad-run")
+    writer.append({"time": np.arange(3), "signal": np.arange(3)})
+    with pytest.raises(ValueError, match="通道集合"):
+        writer.append({"time": np.arange(3)})
+    root = writer.root
+    writer.abort()
+    assert not root.exists()
+
+
+def test_history_filters_and_safe_artifact_deletion(tmp_path):
+    store = ExperimentHistoryStore(tmp_path / "runs.sqlite3")
+    completed = store.create_run("fast", 1, {"case": "normal"})
+    failed = store.create_run("incremental", 2, {"case": "fault"})
+    artifact = save_result_artifact(
+        {"time": np.arange(3)}, tmp_path / "experiments", completed
+    )
+    store.finish_run(completed, "completed", {}, artifact_path=artifact)
+    store.finish_run(failed, "failed", {}, "injected failure")
+
+    assert [row["run_id"] for row in store.list_runs(mode="fast")] == [completed]
+    assert [row["run_id"] for row in store.list_runs(status="failed")] == [failed]
+    assert [row["run_id"] for row in store.list_runs(search="fault")] == [failed]
+    assert store.delete_run(completed)
+    assert not Path(artifact).exists()
+    assert store.get_run(completed) is None
+    assert not store.delete_run("missing")
+
+
+def test_history_delete_refuses_artifact_outside_managed_directory(tmp_path):
+    store = ExperimentHistoryStore(tmp_path / "runs.sqlite3")
+    run_id = store.create_run("fast", None, {})
+    outside = tmp_path / "outside.npz"
+    np.savez(outside, time=np.arange(2))
+    store.finish_run(run_id, "completed", {}, artifact_path=str(outside))
+    with pytest.raises(ValueError, match="目录之外"):
+        store.delete_run(run_id)
+    assert store.get_run(run_id) is not None
