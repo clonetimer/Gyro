@@ -102,6 +102,10 @@ class MonitorPanel:
         
         # 初始化数据显示组件
         self.data_display = ft.Text(value="等待仿真数据...", size=14)
+        self.history_display = ft.Text(value="暂无实验记录", size=11)
+        self.history_refresh_button = ft.OutlinedButton(
+            text="刷新历史记录", on_click=self._on_refresh_history
+        )
         
         # 初始化性能指标显示
         self.performance_metrics = ft.Column(
@@ -148,7 +152,11 @@ class MonitorPanel:
                     self.data_display,
                     self.signal_chart,
                     ft.Divider(height=1),
-                    self.performance_metrics
+                    self.performance_metrics,
+                    ft.Divider(height=1),
+                    ft.Text("实验历史", size=16, weight=ft.FontWeight.BOLD),
+                    self.history_refresh_button,
+                    self.history_display,
                 ],
                 spacing=10
             ),
@@ -207,6 +215,33 @@ class MonitorPanel:
         self.stop_button.disabled = self.mode_selector.value != "incremental"
         self.page.update()
 
+    def _on_refresh_history(self, e=None):
+        self.refresh_history()
+
+    def refresh_history(self):
+        try:
+            records = self.simulation_controller.history_store.list_runs(limit=8)
+            if not records:
+                self.history_display.value = "暂无实验记录"
+            else:
+                lines = []
+                for record in records:
+                    summary = record.get("summary", {})
+                    sample_count = summary.get(
+                        "processed_samples",
+                        summary.get("time", {}).get("count", "-")
+                        if isinstance(summary.get("time"), dict) else "-",
+                    )
+                    seed = record.get("seed")
+                    lines.append(
+                        f"{record['created_at'][:19]} | {record['mode']} | "
+                        f"{record['status']} | samples={sample_count} | seed={seed}"
+                    )
+                self.history_display.value = "\\n".join(lines)
+        except Exception as exc:
+            self.history_display.value = f"历史记录读取失败：{exc}"
+        self.page.update()
+
     def update_run_status(self, status: str):
         """Update run controls from controller lifecycle callbacks."""
         if "分步仿真开始" in status:
@@ -218,11 +253,12 @@ class MonitorPanel:
             self.pause_button.text = "恢复"
         elif "已恢复" in status:
             self.pause_button.text = "暂停"
-        elif any(token in status for token in ("分步仿真完成", "分步仿真已取消", "仿真失败")):
+        elif any(token in status for token in ("仿真完成", "分步仿真已取消", "仿真失败")):
             self.start_button.disabled = False
             self.pause_button.disabled = True
             self.stop_button.disabled = True
             self.pause_button.text = "暂停 / 恢复"
+            self.refresh_history()
         self.page.update()
 
     def update_stream_data(self, data: Dict[str, Any]):
