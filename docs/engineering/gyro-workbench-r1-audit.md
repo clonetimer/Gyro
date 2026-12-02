@@ -583,3 +583,38 @@ P0 审计已完成。现有代码具备复用基础，但当前 README 中的 We
 - NPZ 工件/回放提交 `7388283a5818877071fed5e38fda9b6b62449cd5` Push/PR PASS：`46783475404` / `46783467733`。
 - 旧 SQLite schema 自动迁移测试提交 `ac09e4f1457b8090c635d124735e62b4ad3a3ef8` Push/PR PASS：`46783531137` / `46783543229`。
 - 当前最新审计文档提交 `389790074b36876cc57507e58204e7338cef662e` Push/PR PASS：`46783599995` / `46783590118`。
+
+## 38. 历史详情、多工况摘要对比与 CSV 导出（2026-12-02）
+
+### 历史详情
+- ReplayPanel 历史记录下拉支持查看 run_id、状态、模式、seed、起止时间、样本数、工件路径、完整保存配置 JSON、紧凑统计摘要和错误信息。
+- 只有 completed 且关联 NPZ 的记录可直接加载原始波形；所有历史记录可用于元数据摘要对比。
+
+### 多工况对比
+- 新增 compare_run_summaries()，只对两条记录都存在的 rotation_rate、frequency_shift、beat_frequency、phase_output 指标进行比较。
+- 对 count/min/max/mean 输出 A、B 和 B-A 差值；缺失指标不补零、不推断。
+- ReplayPanel 增加 A/B 两个历史记录选择器和“对比工况”操作；没有共同指标时明确提示。
+
+### CSV 导出
+- 新增 export_run_csv()，从安全加载的 NPZ 工件导出一维数值通道，UTF-8 BOM 编码，run_id 命名。
+- 要求参与导出的通道长度一致；不一致时拒绝生成错位 CSV。
+- 默认写入 output_dir/exports，采用临时文件、flush/fsync 和原子替换。
+- ReplayPanel 在选择具有工件的历史实验后提供“导出 CSV”。
+
+### 实验报告科学性修正
+- 重写 AnalysisPanel 报告正文：只汇总实际配置与当前结果数组的 count/min/max/mean/std。
+- 删除旧模板自动宣称“性能指标符合设计要求”“噪声在预期范围内”等没有证据支持的结论。
+- 报告明确说明未标定 surrogate 不可解释为实测性能；零偏稳定性、角度随机游走、标度因数非线性度、带宽等必须经过单位、标定工况、采样条件和估计方法专项验证。
+- 报告使用 UTF-8 写入 output_dir/reports。
+
+### 测试与 CI
+- 新增 compare_run_summaries 共同指标/差值测试。
+- 新增 CSV 导出头部、时间轴和行数测试。
+- 新增 AnalysisPanel 报告测试，确认只输出实测数据统计并包含验证边界。
+- 报告功能提交 `029fcd7ebd2dc67470f271a3f26213f670edbc9c` Push/PR PASS（`46786290770` / `46786296845`）。
+- 对比和 CSV 导出提交 `4a1050fbedcf2a2530cbd09b20e9983ad40538ab` 的 Push/PR PASS（`46786076936` / `467860...`；需以 Actions 页面最终对应 PR run 核实）。
+
+### 边界
+- 对比目前是摘要统计对比，不是原始波形重采样/时间对齐后的叠加图；不同采样率或不同记录长度不可直接做逐点差值。
+- CSV 当前导出所有等长一维数值通道，不含嵌套对象、二维通道和 Monte-Carlo 原始样本。
+- 本轮 UI 已接入代码并通过 CI，但仍未完成 Windows/Flet 实机验收。
