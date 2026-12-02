@@ -237,7 +237,7 @@ class MonitorPanel:
                         f"{record['created_at'][:19]} | {record['mode']} | "
                         f"{record['status']} | samples={sample_count} | seed={seed}"
                     )
-                self.history_display.value = "\\n".join(lines)
+                self.history_display.value = "\n".join(lines)
         except Exception as exc:
             self.history_display.value = f"历史记录读取失败：{exc}"
         self.page.update()
