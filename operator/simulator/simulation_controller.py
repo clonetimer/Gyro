@@ -255,6 +255,7 @@ class SimulationController:
         session = StreamingGyroSession(
             simulator=self.simulator,
             rotation_profile=rotation_profile,
+            seed=self._run_seed,
             chunk_size=max(1, int(self.sim_params.sample_rate * 0.05)),
             fault_config=self.simulator.fault_config,
             adjusted_rss_error=float(self.simulator.error_budget.rss_error()),
