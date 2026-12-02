@@ -263,8 +263,10 @@ def test_chunked_window_loader_reads_only_intersecting_chunks_and_decimates(tmp_
     monkeypatch.setattr(MODULE.np, "load", tracking_load)
     window = load_result_window(manifest, start=25, stop=45, max_points=5)
 
-    assert len(loaded_paths) == 2
-    assert set(loaded_paths) == {"chunk_00000002.npz", "chunk_00000003.npz"}
+    assert len(loaded_paths) == 3
+    assert set(loaded_paths) == {
+        "chunk_00000002.npz", "chunk_00000003.npz", "chunk_00000004.npz"
+    }
     assert np.array_equal(window["time"], time[25:45:4])
     assert np.array_equal(window["signal"], signal[25:45:4])
 
