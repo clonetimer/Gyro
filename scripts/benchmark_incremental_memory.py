@@ -1,16 +1,18 @@
 #!/usr/bin/env python3
-"""Measure process RSS and elapsed time for the incremental Gyro pipeline.
+"""Measure RSS, compute, chunk-write and window-replay costs for Gyro.
 
-Example:
+Run each chunk size in a fresh process so the process-wide RSS high-water mark
+is comparable. Example PowerShell:
+  python scripts/benchmark_incremental_memory.py --samples 2000000 --chunk-size 10000
   python scripts/benchmark_incremental_memory.py --samples 2000000 --chunk-size 50000
+  python scripts/benchmark_incremental_memory.py --samples 2000000 --chunk-size 100000
 
-This is an opt-in engineering benchmark, not a CI timing assertion. It writes
-real incremental session chunks to a ChunkedResultWriter and emits one JSON
-record suitable for comparing runs on the same machine/environment.
+This is an opt-in engineering benchmark, not a CI timing assertion.
 """
 from __future__ import annotations
 
 import argparse
+import importlib.util
 import json
 import os
 import platform
@@ -28,7 +30,17 @@ if str(ROOT) not in sys.path:
 
 from src.system_level.streaming_session import StreamingGyroSession
 from src.system_level.system_simulator import LaserGyroSystemSimulator, SimulationParameters
-from operator.simulator.experiment_history import ChunkedResultWriter
+
+# Load this helper by file path: the repository's operator/ directory shares
+# a name with Python's stdlib operator module and may already be cached.
+_HISTORY_PATH = ROOT / "operator" / "simulator" / "experiment_history.py"
+_SPEC = importlib.util.spec_from_file_location("gyro_benchmark_history", _HISTORY_PATH)
+_HISTORY = importlib.util.module_from_spec(_SPEC)
+assert _SPEC is not None and _SPEC.loader is not None
+sys.modules[_SPEC.name] = _HISTORY
+_SPEC.loader.exec_module(_HISTORY)
+ChunkedResultWriter = _HISTORY.ChunkedResultWriter
+load_result_window = _HISTORY.load_result_window
 
 
 def parse_args() -> argparse.Namespace:
@@ -40,13 +52,14 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--output-dir", type=Path, default=Path("benchmark-results"))
     parser.add_argument("--profile", choices=("step", "sine", "ramp"), default="sine")
     parser.add_argument("--fault", default="none")
+    parser.add_argument("--replay-points", type=int, default=20_000)
     return parser.parse_args()
 
 
 def main() -> int:
     args = parse_args()
-    if args.samples < 2 or args.chunk_size < 1 or args.sample_rate <= 0:
-        raise SystemExit("--samples 必须 >=2，--chunk-size 和 --sample-rate 必须为正数")
+    if args.samples < 2 or args.chunk_size < 1 or args.sample_rate <= 0 or args.replay_points < 2:
+        raise SystemExit("samples/replay-points 必须 >=2，chunk-size/sample-rate 必须为正数")
 
     args.output_dir.mkdir(parents=True, exist_ok=True)
     run_id = f"gyro-bench-{args.samples}-{args.chunk_size}-{args.seed}"
@@ -89,12 +102,30 @@ def main() -> int:
         )
         writer = ChunkedResultWriter(args.output_dir, run_id)
         emitted = 0
+        compute_elapsed = 0.0
+        write_elapsed = 0.0
+        loop_started = time.perf_counter()
         for chunk in session.iter_chunks():
+            chunk_ready = time.perf_counter()
+            compute_elapsed += chunk_ready - loop_started
+            write_started = time.perf_counter()
             writer.append(chunk)
+            write_elapsed += time.perf_counter() - write_started
             emitted += len(chunk["time"])
+            loop_started = time.perf_counter()
+
         summary = session.finalize()
+        finalize_started = time.perf_counter()
         artifact_path = writer.finalize()
+        finalize_write_elapsed = time.perf_counter() - finalize_started
         writer = None
+
+        replay_started = time.perf_counter()
+        replay = load_result_window(
+            artifact_path, start=0, stop=emitted,
+            max_points=min(args.replay_points, emitted), downsample_mode="minmax",
+        )
+        replay_elapsed = time.perf_counter() - replay_started
         elapsed = time.perf_counter() - started
         peak_rss[0] = max(peak_rss[0], process.memory_info().rss)
         artifact_bytes = sum(
@@ -118,14 +149,20 @@ def main() -> int:
             "baseline_rss_bytes": baseline_rss,
             "peak_rss_bytes": peak_rss[0],
             "peak_rss_delta_bytes": max(0, peak_rss[0] - baseline_rss),
-            "elapsed_s": elapsed,
+            "compute_loop_s": compute_elapsed,
+            "chunk_write_s": write_elapsed,
+            "manifest_finalize_s": finalize_write_elapsed,
+            "window_replay_s": replay_elapsed,
+            "window_replay_points": len(replay.get("time", [])),
+            "elapsed_total_s": elapsed,
             "samples_per_second": emitted / elapsed if elapsed else None,
             "artifact_bytes": artifact_bytes,
             "artifact_path": str(Path(artifact_path).resolve()),
             "session_summary": summary,
             "measurement_note": (
-                "RSS sampled every 10 ms; peak is process-wide and includes imports, "
-                "model construction, compression buffers and the sampler interval."
+                "RSS sampled every 10 ms; process-wide peak includes imports, "
+                "model construction, compression buffers and replay. Run each "
+                "chunk size in a fresh process; compare only identical environments."
             ),
         }
         print(json.dumps(report, ensure_ascii=False, indent=2))
