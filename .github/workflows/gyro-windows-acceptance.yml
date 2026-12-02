@@ -2,6 +2,9 @@ name: Gyro Windows Acceptance Build
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - feature/gyro-workbench-r1
 
 permissions:
   contents: read
