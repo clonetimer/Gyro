@@ -57,6 +57,9 @@ class ReplayPanel:
         self.data_list = None
         self.graph_image = None
         self.history_selector = None
+        self.compare_first = None
+        self.compare_second = None
+        self.history_detail = None
         
         # 日志记录
         self.logger = logging.getLogger(__name__)
@@ -100,26 +103,35 @@ class ReplayPanel:
         return main_layout
     
     def _create_history_controls(self):
-        self.history_selector = ft.Dropdown(
-            label="历史实验",
-            width=360,
-            options=[],
-        )
-        return ft.Row(
+        self.history_selector = ft.Dropdown(label="历史实验", width=320, options=[])
+        self.compare_first = ft.Dropdown(label="对比实验 A", width=260, options=[])
+        self.compare_second = ft.Dropdown(label="对比实验 B", width=260, options=[])
+        self.history_detail = ft.Text("选择历史实验后查看详情", size=12)
+        return ft.Column(
             [
-                self.history_selector,
-                ft.OutlinedButton(
-                    text="刷新历史",
-                    icon=ft.Icons.REFRESH,
-                    on_click=self._refresh_history_options,
+                ft.Row(
+                    [
+                        self.history_selector,
+                        ft.OutlinedButton(text="刷新历史", icon=ft.Icons.REFRESH,
+                                          on_click=self._refresh_history_options),
+                        ft.ElevatedButton(text="加载历史结果", icon=ft.Icons.HISTORY,
+                                          on_click=self._load_history_artifact),
+                        ft.OutlinedButton(text="导出 CSV", icon=ft.Icons.DOWNLOAD,
+                                          on_click=self._export_history_csv),
+                    ],
+                    wrap=True, spacing=8,
                 ),
-                ft.ElevatedButton(
-                    text="加载历史结果",
-                    icon=ft.Icons.HISTORY,
-                    on_click=self._load_history_artifact,
+                self.history_detail,
+                ft.Row(
+                    [
+                        self.compare_first,
+                        self.compare_second,
+                        ft.OutlinedButton(text="对比工况", icon=ft.Icons.COMPARE_ARROWS,
+                                          on_click=self._compare_history_runs),
+                    ],
+                    wrap=True, spacing=8,
                 ),
             ],
-            wrap=True,
             spacing=8,
         )
 
@@ -127,7 +139,7 @@ class ReplayPanel:
         try:
             records = self.simulation_controller.history_store.list_runs(limit=100)
             self._history_records = {record["run_id"]: record for record in records}
-            self.history_selector.options = [
+            options = [
                 ft.dropdown.Option(
                     record["run_id"],
                     text=(
@@ -136,12 +148,79 @@ class ReplayPanel:
                     ),
                 )
                 for record in records
+            ]
+            self.history_selector.options = [
+                option for option, record in zip(options, records)
                 if record.get("artifact_path") and record["status"] == "completed"
             ]
+            self.compare_first.options = options
+            self.compare_second.options = options
             self.history_selector.value = None
+            self.history_selector.on_change = self._on_history_selected
+            self.compare_first.value = None
+            self.compare_second.value = None
             self.page.update()
         except Exception as exc:
             self._show_message(f"读取历史记录失败：{exc}", error=True)
+
+    def _show_history_detail(self, record):
+        summary = record.get("summary", {})
+        lines = [
+            f"实验编号：{record['run_id']}",
+            f"状态 / 模式：{record['status']} / {record['mode']}",
+            f"随机种子：{record.get('seed')}",
+            f"开始时间：{record.get('started_at')}",
+            f"结束时间：{record.get('finished_at') or '未结束'}",
+            f"样本数：{summary.get('processed_samples', summary.get('time', {}).get('count', '-'))}",
+            f"工件：{record.get('artifact_path') or '无原始波形文件'}",
+        ]
+        if record.get("error"):
+            lines.append(f"错误：{record['error']}")
+        self.history_detail.value = "\n".join(lines)
+        self.page.update()
+
+    def _on_history_selected(self, e=None):
+        run_id = self.history_selector.value
+        record = self.simulation_controller.history_store.get_run(run_id) if run_id else None
+        if record:
+            self._show_history_detail(record)
+
+    def _compare_history_runs(self, e=None):
+        try:
+            first_id, second_id = self.compare_first.value, self.compare_second.value
+            if not first_id or not second_id or first_id == second_id:
+                raise ValueError("请选择两条不同的实验记录")
+            from simulator.experiment_history import compare_run_summaries
+            first = self.simulation_controller.history_store.get_run(first_id)
+            second = self.simulation_controller.history_store.get_run(second_id)
+            comparison = compare_run_summaries(first, second)
+            lines = [f"实验 A：{first_id[:8]}    实验 B：{second_id[:8]}"]
+            if not comparison["metrics"]:
+                lines.append("两条记录没有可直接比较的共同指标")
+            for metric, statistics in comparison["metrics"].items():
+                lines.append(metric)
+                for name, values in statistics.items():
+                    lines.append(
+                        f"  {name}: A={values['first']:.6g}, "
+                        f"B={values['second']:.6g}, Δ={values['delta']:.6g}"
+                    )
+            self.history_detail.value = "\n".join(lines)
+            self.page.update()
+        except Exception as exc:
+            self._show_message(f"工况对比失败：{exc}", error=True)
+
+    def _export_history_csv(self, e=None):
+        try:
+            run_id = self.history_selector.value
+            if not run_id:
+                raise ValueError("请先选择一条历史实验")
+            record = self.simulation_controller.history_store.get_run(run_id)
+            output_dir = self.config.get("output", {}).get("output_dir", "results")
+            from simulator.experiment_history import export_run_csv
+            path = export_run_csv(record, os.path.join(output_dir, "exports"))
+            self._show_message(f"CSV 已导出：{path}")
+        except Exception as exc:
+            self._show_message(f"CSV 导出失败：{exc}", error=True)
 
     def _load_history_artifact(self, e=None):
         try:
