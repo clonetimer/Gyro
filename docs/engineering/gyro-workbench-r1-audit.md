@@ -899,3 +899,10 @@ P0 审计已完成。现有代码具备复用基础，但当前 README 中的 We
 - 浏览器端 Playwright/Chromium 真实交互验收、Windows 本机启动和长记录 GUI 同时运行仍待完成。
 - 目前 API 是单进程单控制器模型；不宣称多进程、多用户并发调度。远程监听默认不开放，当前规范启动默认仅绑定 localhost。
 - PR #2 继续 Draft，不合并 main；本次迁移不能登记 R1 完成。
+
+
+### P6.5 Web 前后端第一轮自动化验收（2026-12-02）
+- Linux API/单元测试：185 passed；覆盖 API config、health、history/window/delete、WebSocket snapshot、worker launch 状态。
+- 新增 Playwright + Chromium 浏览器冒烟：真实启动 `run_web_workbench.py` 子进程，访问首页、等待 WebSocket 连接、检查配置表单/启动按钮、切换实验历史和返回仿真实验；Actions run `46848247297` 对应 browser job PASS。
+- 同一 Actions run 的 launcher-tests PASS，Windows benchmark matrix 中 2M/10k、2M/50k、2M/100k 已 PASS；500k/50k 和 5M/50k 尚在执行中，需全部结束后再登记整轮 workflow PASS。
+- 该自动化浏览器测试证明页面可启动、资源可加载、WebSocket 可连通和基础导航可用；尚不代表真实仿真按钮端到端执行、用户目标 Windows 电脑验收或完整功能迁移。
