@@ -852,3 +852,18 @@ P0 审计已完成。现有代码具备复用基础，但当前 README 中的 We
 - 工件：`gyro-windows-benchmark-500000-50000`、`gyro-windows-benchmark-2000000-10000`、`gyro-windows-benchmark-2000000-50000`、`gyro-windows-benchmark-2000000-100000`、`gyro-windows-benchmark-5000000-50000`；均保留 JSON 原始测量。
 - 本轮可登记 **P6.4 托管 Windows runner 长记录性能基准 PASS**。这不是用户目标 PC 的硬件认证，也不覆盖长时间多次连续运行、Flet GUI 同时绘图时的额外内存。
 - P6.5 仍未完成：需要用户目标 Windows 设备真实启动 Flet 浏览器工作台，验收快速/分步仿真、暂停/恢复/取消、历史详情、窗口回放、CSV 导出及异常退出恢复。
+
+
+## 48. P6.5 启动 API 与运行控制交互收敛（2026-12-02）
+
+### 发现与修正
+- 当前 Flet 文档的动态 Web 启动 API 使用 `ft.run(..., view=ft.AppView.WEB_BROWSER)`；旧入口继续调用 `ft.app` 并强制指定 `web_renderer="html"`，与当前 WebRenderer 枚举（CanvasKit / skwasm / auto）不一致。
+- 新增 `run_flet_web_app()`：优先使用当前 `ft.run` + `AppView.WEB_BROWSER`，仅在旧 Flet 没有 `run` 时回退到 `ft.app` + `WEB_BROWSER`；移除已不适用的硬编码 html renderer。
+- 增加当前与 legacy Flet API 的 launcher 单元测试。
+- 修复运行控制生命周期：快速/实时展示/分步模式启动时均禁用重复启动与模式切换；只有分步 worker 真正启动后才开放暂停/停止；完成、失败、初始化失败、取消后恢复控件；启动被控制器拒绝时给出明确提示。
+- 修复空闲状态下选择 incremental 模式就启用暂停/停止按钮的问题。
+- 新增 UI 状态契约测试，覆盖 fast/realtime 生命周期、incremental 暂停/恢复/取消、初始化失败和空闲模式切换。
+
+### 适用边界
+- 这些是 API 兼容和控件状态逻辑的自动化测试，不替代真实浏览器/Flet 页面启动、WebSocket 交互、图表渲染和目标 Windows 人工验收。
+- P6.5 的 Windows/Flet 实机验收清单仍全部 NOT RUN，需在目标设备执行并提交证据。
