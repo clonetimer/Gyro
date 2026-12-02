@@ -867,3 +867,9 @@ P0 审计已完成。现有代码具备复用基础，但当前 README 中的 We
 ### 适用边界
 - 这些是 API 兼容和控件状态逻辑的自动化测试，不替代真实浏览器/Flet 页面启动、WebSocket 交互、图表渲染和目标 Windows 人工验收。
 - P6.5 的 Windows/Flet 实机验收清单仍全部 NOT RUN，需在目标设备执行并提交证据。
+
+
+### P6.5 控件状态回归反馈（2026-12-02）
+- 首轮控件生命周期新增测试发现：通用“仿真开始”回调到达时，分步模式的 pause/stop 按钮可能早于 StreamingGyroSession 创建而提前启用。
+- 已修正为：worker 启动期间只禁用重复启动和模式切换；pause/stop 保持禁用，直到控制器发出“分步仿真开始”（runner 已创建）才启用。
+- 测试覆盖 generic start → incremental session ready → pause → resume → cancel 全状态序列；当前修正提交 `ccd011c55e8c4a6a7ad17bba82a0f8a8d93de52d`，等待最新 SHA 的 CI 结果。
