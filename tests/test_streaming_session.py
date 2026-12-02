@@ -120,7 +120,7 @@ class FakeSimulator:
     def __init__(self):
         self.params = types.SimpleNamespace(duration=1.0)
         self.error_budget = FakeErrorBudget()
-    def iter_noisy_signal_chunks(self, rotation, chunk_size, seed):
+    def iter_noisy_signal_chunks(self, rotation, chunk_size, seed, sample_count=None):
         for start in range(0, len(rotation), chunk_size):
             end = min(start + chunk_size, len(rotation))
             values = rotation[start:end]
