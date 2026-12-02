@@ -280,3 +280,26 @@ def test_initialization_failure_restores_run_controls():
     assert panel.start_button.disabled is False
     assert panel.mode_selector.disabled is False
     assert panel.refresh_history_calls == 1
+
+
+def test_idle_mode_selection_never_enables_pause_or_stop():
+    from types import SimpleNamespace
+
+    panel = _make_monitor_panel_for_lifecycle_test("fast")
+    panel.mode_note = SimpleNamespace(value="")
+    panel.simulation_controller = SimpleNamespace(is_running=False, _launching=False)
+    panel.pause_button.disabled = True
+    panel.stop_button.disabled = True
+    panel.speed_selector.disabled = True
+
+    panel.mode_selector.value = "incremental"
+    panel._on_mode_changed(None)
+    assert panel.pause_button.disabled is True
+    assert panel.stop_button.disabled is True
+    assert panel.speed_selector.disabled is True
+
+    panel.mode_selector.value = "realtime"
+    panel._on_mode_changed(None)
+    assert panel.pause_button.disabled is True
+    assert panel.stop_button.disabled is True
+    assert panel.speed_selector.disabled is False
