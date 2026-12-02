@@ -190,3 +190,62 @@ class ExperimentHistoryStore:
         item["config"] = json.loads(item.pop("config_json"))
         item["summary"] = json.loads(item.pop("summary_json"))
         return item
+
+
+def compare_run_summaries(first: Dict[str, Any], second: Dict[str, Any]) -> Dict[str, Any]:
+    """Compare only metrics present in both persisted summaries."""
+    first_summary = first.get("summary", {})
+    second_summary = second.get("summary", {})
+    metrics = ("rotation_rate", "frequency_shift", "beat_frequency", "phase_output")
+    comparison: Dict[str, Any] = {
+        "run_ids": [first.get("run_id"), second.get("run_id")],
+        "status": [first.get("status"), second.get("status")],
+        "mode": [first.get("mode"), second.get("mode")],
+        "metrics": {},
+    }
+    for metric in metrics:
+        left = first_summary.get(metric)
+        right = second_summary.get(metric)
+        if not isinstance(left, dict) or not isinstance(right, dict):
+            continue
+        entry = {}
+        for statistic in ("count", "min", "max", "mean"):
+            a, b = left.get(statistic), right.get(statistic)
+            if isinstance(a, (int, float)) and isinstance(b, (int, float)):
+                entry[statistic] = {"first": a, "second": b, "delta": b - a}
+        if entry:
+            comparison["metrics"][metric] = entry
+    return comparison
+
+
+def export_run_csv(record: Dict[str, Any], output_dir: str | Path) -> Optional[str]:
+    """Export one completed run's persisted numeric channels as a tidy CSV."""
+    artifact_path = record.get("artifact_path")
+    if not artifact_path:
+        raise ValueError("该实验没有可导出的原始结果工件")
+    arrays = load_result_artifact(artifact_path)
+    one_dimensional = {
+        key: value for key, value in arrays.items()
+        if value.ndim == 1 and value.dtype.kind in "biuf"
+    }
+    if not one_dimensional:
+        raise ValueError("NPZ 中没有可导出的一维数值通道")
+    lengths = {value.size for value in one_dimensional.values()}
+    if len(lengths) != 1:
+        raise ValueError("各数据通道长度不一致，不能导出为统一 CSV")
+    import csv
+
+    directory = Path(output_dir)
+    directory.mkdir(parents=True, exist_ok=True)
+    target = directory / f"{record['run_id']}.csv"
+    temporary = target.with_suffix(".csv.tmp")
+    keys = list(one_dimensional)
+    with temporary.open("w", newline="", encoding="utf-8-sig") as stream:
+        writer = csv.writer(stream)
+        writer.writerow(keys)
+        for row in zip(*(one_dimensional[key] for key in keys)):
+            writer.writerow([json_safe(value) for value in row])
+        stream.flush()
+        os.fsync(stream.fileno())
+    os.replace(temporary, target)
+    return str(target.resolve())
