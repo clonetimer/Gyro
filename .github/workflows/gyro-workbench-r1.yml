@@ -48,6 +48,23 @@ jobs:
           name: gyro-windows-benchmark-${{ matrix.samples }}-${{ matrix.chunk_size }}
           path: "${{ runner.temp }}/gyro-benchmark-${{ matrix.samples }}-${{ matrix.chunk_size }}.json"
           if-no-files-found: error
+  web-browser-smoke:
+    name: Playwright browser workbench smoke
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install web and system-level test dependencies
+        run: >-
+          python -m pip install --upgrade pytest numpy scipy control pyyaml matplotlib
+          fastapi==0.139.2 starlette==1.3.1 uvicorn==0.48.0
+          websockets==17.4 pydantic==2.13.4 httpx==0.28.1 playwright==1.57.0
+      - name: Install Chromium
+        run: python -m playwright install --with-deps chromium
+      - name: Start server and verify browser interaction
+        run: python -m pytest tests/test_web_workbench_browser.py -q
   launcher-tests:
     runs-on: ubuntu-latest
     steps:
