@@ -332,55 +332,46 @@ def test_incremental_brownian_noise_is_explicit_opt_in():
     assert np.any(np.abs(brownian) > 0)
 
 
-def test_batch_compatible_white_and_flicker_noise_statistics():
+def test_streaming_white_and_pink_noise_statistics():
     simulator = make_simulator(sample_rate=1000, duration=10.0)
     simulator.params.noise_enabled = True
     simulator.params.noise_level = 0.7
     rotation = np.zeros(10001, dtype=float)
-    # Deterministic unit-variance realization lets this test isolate scaling
-    # and the white/flicker composition contract from SciPy FFT details.
-    simulator._generate_flicker_noise = (
-        lambda n, rng=None: np.full(n, 1e-7, dtype=float)
-    )
     chunks = list(
         simulator.iter_noisy_signal_chunks(
             rotation, chunk_size=997, seed=20261201
         )
     )
     white = np.concatenate([chunk["white_noise"] for chunk in chunks])
-    flicker = np.concatenate([chunk["flicker_noise"] for chunk in chunks])
+    pink = np.concatenate([chunk["flicker_noise"] for chunk in chunks])
     brownian = np.concatenate([chunk["brownian_noise"] for chunk in chunks])
 
-    expected_white_std = 1e-3 * 0.7
-    assert np.std(white) == pytest.approx(expected_white_std, rel=0.04)
-    assert np.allclose(flicker, 1e-7 * 0.7)
+    assert np.std(white) == pytest.approx(1e-3 * 0.7, rel=0.04)
+    assert np.std(pink) == pytest.approx(1e-7 * 0.7, rel=0.12)
     assert np.count_nonzero(brownian) == 0
 
 
-def test_seeded_batch_and_incremental_white_flicker_noise_are_paired():
+def test_seeded_streaming_noise_is_reproducible_and_chunk_invariant():
     simulator = make_simulator(sample_rate=100, duration=1.0)
     simulator.params.noise_enabled = True
     simulator.params.noise_level = 0.6
-    simulator._generate_flicker_noise = (
-        lambda n, rng=None: rng.standard_normal(n) * 1e-7
-    )
     rotation = np.linspace(-0.5, 0.5, 101)
-    frequency = simulator.sagnac.frequency_shift(rotation)
 
-    batch_rng = np.random.default_rng(8128)
-    batch_noisy = simulator.add_noise(frequency, "white", rng=batch_rng)
-    batch_noisy = simulator.add_noise(batch_noisy, "flicker", rng=batch_rng)
-
-    chunks = list(
-        simulator.iter_noisy_signal_chunks(
-            rotation, chunk_size=13, seed=8128
+    def collect(chunk_size):
+        chunks = simulator.iter_noisy_signal_chunks(
+            rotation, chunk_size=chunk_size, seed=8128
         )
-    )
-    incremental_noisy = np.concatenate([
-        chunk["noisy_frequency_shift"] for chunk in chunks
-    ])
-    assert np.array_equal(incremental_noisy, batch_noisy)
+        return {
+            key: np.concatenate([chunk[key] for chunk in chunks])
+            for key in ("white_noise", "flicker_noise", "brownian_noise",
+                        "noisy_frequency_shift")
+        }
 
+    baseline = collect(101)
+    for chunk_size in (1, 13, 37, 101):
+        candidate = collect(chunk_size)
+        for key in baseline:
+            assert np.array_equal(candidate[key], baseline[key]), key
 
 def test_batch_simulate_seed_replays_stochastic_outputs():
     simulator = make_simulator(sample_rate=20, duration=1.0)
