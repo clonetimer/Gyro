@@ -2,9 +2,6 @@ name: Gyro Windows Acceptance Build
 
 on:
   workflow_dispatch:
-  push:
-    branches:
-      - feature/gyro-workbench-r1
 
 permissions:
   contents: read
@@ -39,6 +36,10 @@ jobs:
 
       - name: Run target-Windows smoke acceptance
         shell: pwsh
+        env:
+          PYTHONIOENCODING: utf-8
+          PYTHONUTF8: "1"
+          GYRO_BUILD_COMMIT: ${{ github.sha }}
         run: |
           python scripts/windows_acceptance_smoke.py
 
@@ -83,5 +84,7 @@ jobs:
             ${{ runner.temp }}/gyro-r1-windows-acceptance.zip
             ${{ runner.temp }}/gyro-r1-windows-acceptance.sha256
             ${{ runner.temp }}/gyro-r1-windows-acceptance-manifest.json
+            acceptance-results/acceptance-result.json
+            acceptance-results/workbench-server.log
           if-no-files-found: error
           retention-days: 14
