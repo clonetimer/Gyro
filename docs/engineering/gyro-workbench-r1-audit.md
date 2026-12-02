@@ -761,3 +761,30 @@ P0 审计已完成。现有代码具备复用基础，但当前 README 中的 We
 - 已在后续提交修正：`eb8c2fbb9f5783c1859eacf36ce81e4618523621` 修复分块局部变量和时间轴；`1aadcac290ba6f479fec628271150299b0d23b11` 修正 random profile 限制断言。
 - P6.3 实现及配对测试提交：`d866aa3fd7fcced9a97f9f49615b9c54c2430ddd`、`ba82b3232eb7f5bbcce4aa728dfeffd9e4795336`、`a51b10bf358435976966b4e643fb2a90f3d6071a`、`efd5b93324a636fd3a0b77de5a4658ce95ff1188`。
 - 当前最新 head 为后续修正提交；截至本记录，GitHub 接口未返回该 head 的新 Actions run 或 combined status。因此，旧 run 的失败不能作为最新代码的最终结论，最新代码也不能登记 CI PASS。必须在有新运行结果后再验收。
+
+
+## 45. P6.4 性能基准工具与样本数契约（2026-12-02）
+
+### 样本数契约修正
+- 分步工作台以校验后的 sample_count 为记录长度契约，不再要求通过 duration * sample_rate 的浮点乘积反推每个调用的确切样本数。
+- iter_rotation_profile_chunks() 和 iter_noisy_signal_chunks() 增加可选 total_samples/sample_count 参数；StreamingGyroSession 将自身 sample_count 传入内核输入生成器。
+- 增加显式 sample_count=21、duration=1、sample_rate=20 的回归用例，防止浮点乘积/舍入导致分步输入比 UI 声明少一个样本。
+
+### 性能基准工具
+- 新增 scripts/benchmark_incremental_memory.py，通过真实 StreamingGyroSession + ChunkedResultWriter 跑完整分步链，输出 JSON 证据。
+- 使用 psutil 每 10 ms 采样进程 RSS，报告基线 RSS、峰值 RSS、峰值增量、样本吞吐率。
+- 分别计时 chunk compute loop、chunk NPZ 写入、manifest finalize 和 manifest 窗口回放；记录 artifact bytes、回放点数、OS/Python/NumPy/psutil 版本、工况、故障、seed 和 chunk_size。
+- 脚本以唯一 run_id 写入独立 chunks 目录，避免覆盖既有实验数据；通过文件路径加载历史模块，避免 Python 标准库 operator 命名冲突。
+- CI 仅 compile 脚本，不将性能数值作为跨机器硬阈值；真实性能结果必须在目标 Windows 设备上运行并保存 JSON。
+
+### 建议实测矩阵
+- 固定样本数 2,000,000，分别运行 chunk_size=10,000 / 50,000 / 100,000。
+- 固定 chunk_size=50,000，分别运行 samples=500,000 / 2,000,000 / 5,000,000。
+- 每组使用独立进程、相同 Python/依赖/电源模式；先跑一次预热，再保留正式 JSON。
+- 至少覆盖 fault=none 与 detector_noise；随机故障测试应确认固定 seed 及 chunk-size 不变性。
+- 报告中区分 RSS 峰值采样、算法吞吐、压缩写盘和窗口回放；不得将单机样本直接外推为所有 Windows 设备的性能保证。
+
+### 验收边界
+- 本轮只提供可重复的基准工具和样本数契约修正；尚未在真实 Windows 设备取得 RSS/耗时测量值。
+- 脚本运行输出是 P6.4 实测证据；CI 编译通过不代表性能验收通过。
+- R1 仍需 P6.5 Windows/Flet 实机端到端验收。
