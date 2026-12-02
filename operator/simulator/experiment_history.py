@@ -163,19 +163,54 @@ class ExperimentHistoryStore:
             if cursor.rowcount != 1:
                 raise KeyError(f"实验记录不存在: {run_id}")
 
-    def list_runs(self, limit: int = 50, status: Optional[str] = None) -> List[Dict[str, Any]]:
+    def list_runs(
+        self, limit: int = 50, status: Optional[str] = None,
+        mode: Optional[str] = None, search: Optional[str] = None,
+    ) -> List[Dict[str, Any]]:
         if not 1 <= limit <= 500:
             raise ValueError("limit 必须在 1 到 500 之间")
         query = "SELECT * FROM experiments"
+        clauses: list[str] = []
         args: list[Any] = []
         if status is not None:
-            query += " WHERE status=?"
+            clauses.append("status=?")
             args.append(status)
+        if mode is not None:
+            clauses.append("mode=?")
+            args.append(mode)
+        if search:
+            clauses.append("(run_id LIKE ? OR config_json LIKE ? OR error LIKE ?)")
+            term = f"%{search}%"
+            args.extend((term, term, term))
+        if clauses:
+            query += " WHERE " + " AND ".join(clauses)
         query += " ORDER BY created_at DESC LIMIT ?"
         args.append(limit)
         with self._connect() as connection:
             rows = connection.execute(query, args).fetchall()
         return [self._decode(row) for row in rows]
+
+    def delete_run(self, run_id: str, delete_artifact: bool = True) -> bool:
+        """Delete one history row and only its artifact inside the managed directory."""
+        record = self.get_run(run_id)
+        if record is None:
+            return False
+        artifact = record.get("artifact_path")
+        if delete_artifact and artifact:
+            artifact_path = Path(artifact).resolve()
+            managed_root = (self.database_path.parent / "experiments").resolve()
+            try:
+                artifact_path.relative_to(managed_root)
+            except ValueError:
+                raise ValueError("拒绝删除实验目录之外的文件")
+            if artifact_path.is_file():
+                artifact_path.unlink()
+            elif artifact_path.is_dir():
+                import shutil
+                shutil.rmtree(artifact_path)
+        with self._connect() as connection:
+            connection.execute("DELETE FROM experiments WHERE run_id=?", (run_id,))
+        return True
 
     def get_run(self, run_id: str) -> Optional[Dict[str, Any]]:
         with self._connect() as connection:
