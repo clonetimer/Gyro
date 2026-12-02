@@ -23,6 +23,7 @@
         <button class="nav" data-view="compare">⇄ <span>工况对比</span></button>
         <button class="nav" data-view="history">▤ <span>实验历史</span></button>
         <button class="nav" data-view="analysis">⌁ <span>数据分析</span></button>
+        <button class="nav" data-view="help">? <span>帮助</span></button>
         <div class="sidebar-note"><b>仿真内核</b><span>Laser Gyro System</span><span>物理模型与 Web 界面独立运行</span></div>
       </aside>
       <main>
@@ -139,6 +140,34 @@
           <div class="page-heading"><div><div class="eyebrow">EXPERIMENT RECORDS</div><h1>实验历史</h1><p>查看已完成实验、加载窗口数据或导出结果。</p></div><button id="refresh-history" class="button secondary">刷新记录</button></div>
           <section class="panel"><div class="history-filters"><select id="history-status"><option value="">全部状态</option><option value="completed">已完成</option><option value="failed">失败</option><option value="cancelled">已取消</option><option value="running">运行中</option></select><select id="history-mode"><option value="">全部模式</option><option value="fast">快速</option><option value="realtime">回放</option><option value="incremental">分步</option></select><input id="history-search" placeholder="搜索实验编号或配置"><button id="history-search-btn" class="button secondary">查询</button></div><div class="table-wrap"><table><thead><tr><th>创建时间</th><th>实验编号</th><th>模式</th><th>状态</th><th>样本数</th><th>操作</th></tr></thead><tbody id="history-rows"><tr><td colspan="6" class="empty-cell">正在读取实验记录…</td></tr></tbody></table></div></section>
           <section id="history-detail" class="panel hidden"><div class="panel-heading"><div><h2>实验详情</h2><p id="detail-title"></p></div><button id="close-detail" class="button secondary">关闭</button></div><div class="window-controls"><label>起始样本<input id="window-start" type="number" min="0" value="0"></label><label>结束样本<input id="window-stop" type="number" min="2" value="100000"></label><label>预览点数<input id="window-points" type="number" min="100" max="100000" value="2000"></label><button id="load-window" class="button primary">加载窗口</button><button id="export-window" class="button secondary">导出 CSV</button><button id="download-report" class="button secondary">下载实验报告</button></div><canvas id="history-chart" height="220"></canvas><pre id="detail-summary" class="summary"></pre></section>
+        </section>
+        <section id="view-help" class="view">
+          <div class="page-heading"><div><div class="eyebrow">QUICK GUIDE</div><h1>帮助</h1><p>从配置实验到检查结果的简要操作说明。</p></div></div>
+          <section class="panel help-panel">
+            <div class="panel-heading"><div><h2>开始一次仿真实验</h2><p>建议先使用默认配置完成一次小规模正常工况实验。</p></div></div>
+            <ol class="help-steps">
+              <li><b>检查实验配置</b><span>在“仿真实验”中设置仿真时长、采样率、环境温度和旋转输入。噪声与故障为可选实验条件。</span></li>
+              <li><b>选择执行模式</b><span>快速仿真适合直接计算；计算后时间同步回放适合观察结果随仿真时间变化；分步仿真适合按数据块推进。</span></li>
+              <li><b>启动并观察状态</b><span>点击“开始仿真”。运行状态、已处理样本和结果预览来自后端仿真任务，不是浏览器生成的模拟遥测。</span></li>
+              <li><b>查看实验历史</b><span>在“实验历史”中打开已完成记录，选择样本窗口，查看波形并导出 CSV 或 TXT 实验报告。</span></li>
+              <li><b>开展结果分析</b><span>在“数据分析”中输入实验编号，选择时域、频域、Allan deviation 或残差分布分析；在“工况对比”中比较两次已完成实验。</span></li>
+            </ol>
+          </section>
+          <section class="panel help-panel">
+            <div class="panel-heading"><div><h2>执行模式与数据解释</h2><p>区分计算、展示和科研分析，避免误读结果。</p></div></div>
+            <dl class="help-definitions">
+              <div><dt>快速仿真</dt><dd>调用现有系统级模型完成一次批量计算。</dd></div>
+              <div><dt>计算后时间同步回放</dt><dd>先完成模型计算，再按真实仿真时间轴播放结果；不是在线逐步积分或硬实时求解。</dd></div>
+              <div><dt>分步仿真</dt><dd>按 chunk 推进；暂停与停止在 chunk 边界协作执行，不是硬中断。当前支持 step、sine、ramp 输入，不支持 random profile 分步运行。</dd></div>
+              <div><dt>曲线预览</dt><dd>为交互展示而限点或峰值保持降采样；科研分析使用原始样本，不应把预览曲线当作重采样数据。</dd></div>
+              <div><dt>Allan deviation</dt><dd>只有输入为已标定、平稳的陀螺速率记录并完成适当去趋势时，才可解释为偏置稳定性指标。</dd></div>
+            </dl>
+          </section>
+          <section class="panel help-panel">
+            <div class="panel-heading"><div><h2>设备模型边界</h2></div></div>
+            <p>“设备结构”页面展示的是概念原理图。部分器件级和电路级动态尚未与系统级求解完整耦合；尚未标定的控制响应、噪声或误差项不能作为实物陀螺的认证性能。</p>
+            <p>遇到启动失败时，先检查终端错误信息、Python 环境和配置参数。默认服务仅监听本机 <code>127.0.0.1:8000</code>。</p>
+          </section>
         </section>
         <footer>Gyro R1 · 仿真计算由 Python 系统模型执行 · 浏览器仅负责交互与展示</footer>
       </main>
