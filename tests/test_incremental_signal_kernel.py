@@ -604,3 +604,54 @@ def test_b7_composite_signal_noise_fault_statistics_are_chunk_invariant(
             assert candidate_stats[key] == pytest.approx(
                 reference_stats[key], rel=1e-13, abs=1e-13
             )
+
+
+def test_streaming_pink_noise_is_chunk_boundary_invariant_and_bounded():
+    PinkNoiseStream = system_module.PinkNoiseStream
+    expected_stream = PinkNoiseStream(np.random.default_rng(123), rows=16)
+    expected = expected_stream.generate(10003)
+
+    candidate_stream = PinkNoiseStream(np.random.default_rng(123), rows=16)
+    pieces = [
+        candidate_stream.generate(size)
+        for size in (1, 17, 128, 997, 8860)
+    ]
+    actual = np.concatenate(pieces)
+    assert np.array_equal(actual, expected)
+    assert candidate_stream.values.shape == (16,)
+    assert candidate_stream.counter == 10003
+
+
+def test_streaming_pink_noise_has_approximately_inverse_frequency_psd():
+    pink = system_module.PinkNoiseStream(
+        np.random.default_rng(42), rows=16
+    ).generate(262144)
+    segment_size = 8192
+    periodograms = []
+    for start in range(0, pink.size - segment_size + 1, segment_size // 2):
+        segment = pink[start:start + segment_size]
+        segment = segment - np.mean(segment)
+        periodograms.append(np.abs(np.fft.rfft(segment)) ** 2)
+    power = np.mean(periodograms, axis=0)
+    frequency = np.fft.rfftfreq(segment_size, d=1.0 / 4096.0)
+    mask = (frequency >= 2.0) & (frequency <= 100.0)
+    slope = np.polyfit(
+        np.log10(frequency[mask]), np.log10(power[mask]), 1
+    )[0]
+    assert slope == pytest.approx(-1.0, abs=0.15)
+    assert np.std(pink) == pytest.approx(1e-7, rel=0.08)
+
+
+def test_noisy_signal_stream_does_not_materialize_full_flicker_record():
+    sample_count = 10003
+    rotation = np.zeros(sample_count)
+    simulator = make_simulator(sample_rate=100, duration=sample_count / 100)
+    simulator.params.noise_enabled = True
+    simulator.params.noise_level = 0.5
+    chunks = simulator.iter_noisy_signal_chunks(
+        rotation, chunk_size=127, seed=20261202
+    )
+    first = next(chunks)
+    assert first["flicker_noise"].size == 127
+    assert first["white_noise"].size == 127
+    assert first["brownian_noise"].size == 127
