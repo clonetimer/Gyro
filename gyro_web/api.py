@@ -10,6 +10,7 @@ import asyncio
 import copy
 import json
 import sys
+import types
 from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Any, Literal
@@ -24,6 +25,19 @@ ROOT = Path(__file__).resolve().parents[1]
 OPERATOR_DIR = ROOT / "operator"
 if str(OPERATOR_DIR) not in sys.path:
     sys.path.insert(0, str(OPERATOR_DIR))
+
+# The legacy src/__init__.py eagerly imports circuit, device, optimizer and
+# dashboard stacks unrelated to the system-level workbench. Expose the source
+# tree as a namespace package here so importing the real system simulator does
+# not pull optional modules into the web server process.
+src_package = sys.modules.setdefault("src", types.ModuleType("src"))
+if not hasattr(src_package, "__path__"):
+    src_package.__path__ = [str(ROOT / "src")]
+system_package = sys.modules.setdefault(
+    "src.system_level", types.ModuleType("src.system_level")
+)
+if not hasattr(system_package, "__path__"):
+    system_package.__path__ = [str(ROOT / "src" / "system_level")]
 
 from gyro_config import validate_simulation_config
 from run_workbench import load_config
