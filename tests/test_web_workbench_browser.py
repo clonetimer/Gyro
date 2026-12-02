@@ -1,0 +1,85 @@
+from __future__ import annotations
+
+import json
+import os
+import socket
+import subprocess
+import sys
+import time
+from pathlib import Path
+from urllib.request import urlopen
+
+from playwright.sync_api import sync_playwright
+
+from run_workbench import ROOT, load_config
+
+
+def _free_port() -> int:
+    with socket.socket() as sock:
+        sock.bind(("127.0.0.1", 0))
+        return int(sock.getsockname()[1])
+
+
+def test_browser_workbench_starts_and_connects_to_api(tmp_path):
+    port = _free_port()
+    config = load_config()
+    config["output"]["output_dir"] = str(tmp_path / "results")
+    config_path = tmp_path / "browser-smoke-config.json"
+    config_path.write_text(json.dumps(config), encoding="utf-8")
+    log_path = tmp_path / "workbench.log"
+
+    with log_path.open("w", encoding="utf-8") as log:
+        process = subprocess.Popen(
+            [
+                sys.executable, "run_web_workbench.py",
+                "--host", "127.0.0.1", "--port", str(port),
+                "--config", str(config_path),
+            ],
+            cwd=ROOT,
+            stdout=log,
+            stderr=subprocess.STDOUT,
+            env=os.environ.copy(),
+        )
+        try:
+            base_url = f"http://127.0.0.1:{port}"
+            deadline = time.monotonic() + 30
+            ready = False
+            while time.monotonic() < deadline:
+                if process.poll() is not None:
+                    raise AssertionError(log_path.read_text(encoding="utf-8"))
+                try:
+                    with urlopen(base_url + "/api/v1/health", timeout=1) as response:
+                        ready = response.status == 200
+                    if ready:
+                        break
+                except Exception:
+                    time.sleep(0.25)
+            assert ready, log_path.read_text(encoding="utf-8")
+
+            with sync_playwright() as playwright:
+                browser = playwright.chromium.launch()
+                page = browser.new_page(viewport={"width": 1440, "height": 1000})
+                page.goto(base_url, wait_until="networkidle")
+                assert "Gyro" in page.title()
+                page.locator("#connection").wait_for()
+                page.wait_for_function(
+                    "document.querySelector('#connection').textContent === '服务已连接'",
+                    timeout=10000,
+                )
+                assert page.locator("#config-form").is_visible()
+                assert page.locator("#start-run").is_visible()
+
+                page.locator('[data-view="history"]').click()
+                assert page.locator("#history-rows").is_visible()
+                assert page.locator("#refresh-history").is_visible()
+
+                page.locator('[data-view="simulation"]').click()
+                assert page.locator("#run-mode").is_visible()
+                browser.close()
+        finally:
+            process.terminate()
+            try:
+                process.wait(timeout=8)
+            except subprocess.TimeoutExpired:
+                process.kill()
+                process.wait(timeout=5)
