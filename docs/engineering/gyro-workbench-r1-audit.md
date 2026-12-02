@@ -526,7 +526,7 @@ P0 审计已完成。现有代码具备复用基础，但当前 README 中的 We
 - seed=None 继续使用 NumPy 全局 RNG，兼容旧调用。
 
 ### SQLite 实验历史
-- 新增 src/system_level/experiment_history.py，使用标准库 sqlite3 建立 experiments 表及 created_at 索引。
+- 新增 operator/simulator/experiment_history.py，使用标准库 sqlite3 建立 experiments 表及 created_at 索引。
 - 每次控制器运行记录 run_id、创建/开始/结束时间、模式、seed、状态、配置 JSON、紧凑结果摘要和错误信息。
 - 终态包括 completed/cancelled/failed；初始化失败也留下 failed 记录。
 - 结果摘要仅保留关键时序数组的 count/min/max/mean 和会话统计，不把完整时序数组写入 SQLite。
