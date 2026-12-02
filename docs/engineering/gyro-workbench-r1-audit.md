@@ -618,3 +618,27 @@ P0 审计已完成。现有代码具备复用基础，但当前 README 中的 We
 - 对比目前是摘要统计对比，不是原始波形重采样/时间对齐后的叠加图；不同采样率或不同记录长度不可直接做逐点差值。
 - CSV 当前导出所有等长一维数值通道，不含嵌套对象、二维通道和 Monte-Carlo 原始样本。
 - 本轮 UI 已接入代码并通过 CI，但仍未完成 Windows/Flet 实机验收。
+## 39. 历史管理收尾与分步波形分块持久化（2026-12-02）
+
+### 历史查询与删除
+- ExperimentHistoryStore.list_runs() 增加 status、mode、search 过滤；search 覆盖 run_id、config_json 和 error，保留 limit 上限。
+- 新增 delete_run()：删除 SQLite 记录前校验 artifact_path 必须位于数据库同级 experiments 管理目录，拒绝目录外任意路径删除。
+- 普通 NPZ 删除单文件；分步 manifest 删除对应 `.chunks` 目录；无 artifact 的失败/取消记录只删除数据库行。
+- ReplayPanel 增加状态、模式、关键字筛选，以及确认后删除记录和其 Gyro 管理目录工件。
+
+### 分步波形有界持久化
+- 新增 ChunkedResultWriter，每个分步数据块独立压缩为 NPZ，单次只持有当前 chunk 的数组；写入使用临时文件、flush/fsync 和原子 replace。
+- 完成后写入 manifest.json，包含格式版本、run_id、通道列表、样本数和有序 chunk 文件列表；SQLite artifact_path 指向 manifest。
+- SimulationController 在 incremental 模式每得到一个数据块即写盘；成功后 finalize manifest 并关联历史记录；取消/失败则 abort 清理未完成工件，不把部分数据标记为完整结果。
+- load_result_artifact() 支持 manifest 回放，校验文件名、目录边界、文件存在、通道集合/维度/长度和总样本数；NPZ 仍固定 allow_pickle=False。
+- 删除分步历史时移除整个 `.chunks` 目录；CSV 导出可复用 manifest loader，将分步历史数据导出为统一 CSV。
+
+### 测试
+- 新增 chunked writer 多块往返、通道集合变化拒绝、abort 清理、manifest 路径穿越拒绝测试。
+- 新增历史按 mode/status/search 过滤、删除 NPZ 工件、目录外 artifact_path 删除拒绝测试。
+- 这些功能已纳入 tests/test_experiment_history.py 与 Gyro Workbench R1 CI。
+
+### 重要限制
+- 写盘是分块有界内存；ReplayPanel 加载完整历史波形时仍会将各块拼接进内存，超大记录的可视化仍需增加窗口化/抽取加载。
+- 分步信号生成器目前仍可能在底层预生成完整记录的 1/f 随机实现；本轮只解决结果持久化不累积完整波形，不宣称整个分步计算路径已完全 O(chunk_size) 内存。
+- Windows/Flet 实机验收仍未完成；历史筛选/删除的真实交互和长记录回放性能仍需实机验证。
