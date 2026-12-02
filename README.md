@@ -1,6 +1,6 @@
 # 激光陀螺仿真平台
 
-> **简版工作台 R1（开发中）**：统一 Web 启动入口已加入。当前工作台复用既有 Flet GUI 与真实仿真内核；实时进度、暂停/停止和部分性能分析仍在核验中，不应将尚未验证的状态或指标视为正式结果。
+> **简版工作台 R1（开发中）**：规范工作台采用 **FastAPI + HTML/CSS/JavaScript** 前后端分离方案，直接复用既有仿真控制器、物理内核和实验数据层。旧 Flet GUI 暂时保留为 legacy，不再是 R1 的默认入口。
 
 ## 快速启动（推荐）
 
@@ -14,7 +14,7 @@ python -m venv .venv
 source .venv/bin/activate
 
 pip install -r requirements.txt
-python run_workbench.py
+python run_web_workbench.py
 ```
 
 默认仅监听本机 `127.0.0.1:8000`。如需局域网访问，可显式指定监听地址：
@@ -23,11 +23,11 @@ python run_workbench.py
 python run_workbench.py --host 0.0.0.0 --port 8000
 ```
 
-可通过 `--config <path>` 指定配置 JSON。工作台入口为仓库根目录的 `run_workbench.py`；旧文档中 `operator/main.py` 的启动命令已不再作为有效入口。
+可通过 `--config <path>` 指定配置 JSON。规范工作台入口为仓库根目录的 `run_web_workbench.py`；`run_workbench.py` 是旧 Flet GUI 的兼容入口。
 
 ## 项目概述
 
-激光陀螺仿真平台是一个用于模拟和分析激光陀螺仪性能的软件系统。该平台基于FLET框架构建了现代化的图形用户界面，支持实时仿真、数据可视化和性能分析，为激光陀螺的设计和研究提供了强大的工具。
+激光陀螺仿真平台用于模拟和分析激光陀螺仪性能。规范工作台采用 FastAPI 提供 Python 仿真控制 API，以原生 HTML/CSS/JavaScript 提供浏览器交互；Flet 仅保留为旧版 GUI 的可选兼容入口。
 
 ## 工作台交互能力（R1）
 
@@ -125,11 +125,10 @@ pip install -r requirements.txt
 #### 图形界面模式
 
 ```bash
-cd operator
-python main.py --web
+python run_web_workbench.py
 ```
 
-应用将启动一个FLET界面，通过浏览器访问提供的URL即可使用。
+应用将启动 FastAPI Web 服务，通过浏览器访问 `http://127.0.0.1:8000` 即可使用。
 
 #### 命令行模式
 
@@ -237,7 +236,9 @@ A: 可能是因为数据量较大。建议对大数据集进行降采样处理�
 ## 技术栈
 
 - **Python 3.10+**：主要开发语言
-- **FLET**：现代化的图形界面框架
+- **FastAPI / Starlette / Uvicorn**：Web API 与 ASGI 服务
+- **HTML / CSS / JavaScript**：浏览器工作台
+- **Flet（可选 legacy）**：旧版 GUI 兼容运行
 - **NumPy**：数值计算库
 - **Matplotlib**：数据可视化库
 - **SciPy**：科学计算库
@@ -301,7 +302,7 @@ python -m pytest tests/test_integration.py -v
 ### 仿真流程
 
 1. 安装依赖：`pip install -r requirements.txt`
-2. 运行应用：`cd operator ; python main.py --web`
+2. 运行应用：`python run_web_workbench.py`
 3. 在浏览器中打开提供的URL
 4. 在配置面板调整参数
 5. 点击"开始仿真"运行仿真
