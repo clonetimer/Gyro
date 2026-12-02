@@ -55,11 +55,6 @@ jobs:
           if (Test-Path $Stage) { Remove-Item -Recurse -Force $Stage }
           New-Item -ItemType Directory -Force -Path $Stage | Out-Null
           git archive --format=tar HEAD | tar -xf - -C $Stage
-          New-Item -ItemType Directory -Force -Path (Join-Path $Stage "scripts") | Out-Null
-          Copy-Item scripts/install_gyro_windows.ps1 (Join-Path $Stage "scripts")
-          Copy-Item scripts/start_gyro_workbench_windows.ps1 (Join-Path $Stage "scripts")
-          Copy-Item scripts/run_windows_acceptance.ps1 (Join-Path $Stage "scripts")
-          Copy-Item scripts/windows_acceptance_smoke.py (Join-Path $Stage "scripts")
           Set-Content -Path (Join-Path $Stage "BUILD_COMMIT.txt") -Value $env:GITHUB_SHA -Encoding ascii
           Set-Content -Path (Join-Path $Stage "BUILD_RUN.txt") -Value $env:GITHUB_RUN_ID -Encoding ascii
           if (Test-Path $Zip) { Remove-Item -Force $Zip }
