@@ -44,7 +44,25 @@ class MonteCarloErrorStream:
     def finalize(self):
         values = np.asarray(self.values)
         return {"count": len(values), "mean": float(values.mean()), "std": float(values.std())}
+class RunningStatistics:
+    def __init__(self):
+        self.values = []
+    def update(self, values):
+        self.values.extend(np.asarray(values).tolist())
+    def as_dict(self):
+        values = np.asarray(self.values)
+        return {"count": len(values), "mean": float(values.mean()), "std": float(values.std()), "min": float(values.min()), "max": float(values.max())}
+def iter_error_source_chunks(sources, n_samples, chunk_size, seed):
+    rng = np.random.default_rng(seed)
+    for start in range(0, n_samples, chunk_size):
+        size = min(chunk_size, n_samples - start)
+        total = np.zeros(size)
+        for source in sources:
+            total += rng.normal(source.mean, source.std, size)
+        yield total
 stats_module.MonteCarloErrorStream = MonteCarloErrorStream
+stats_module.RunningStatistics = RunningStatistics
+stats_module.iter_error_source_chunks = iter_error_source_chunks
 sys.modules[stats_module.__name__] = stats_module
 
 dual_module = types.ModuleType(f"{PACKAGE}.dual_loop_coordinator")
@@ -236,3 +254,23 @@ def test_streaming_session_rejects_dual_loop_and_individual_loops_together():
             FakeSimulator(), np.ones(3), dual_loop=object(),
             frequency_lock=object(),
         )
+
+
+def test_streaming_session_finalizes_monte_carlo_error_budget_summary():
+    simulator = FakeSimulator()
+    simulator.error_budget.error_sources = [
+        types.SimpleNamespace(distribution="gaussian", mean=0.1, std=0.2),
+        types.SimpleNamespace(distribution="gaussian", mean=-0.05, std=0.1),
+    ]
+    session = StreamingGyroSession(
+        simulator, np.linspace(0.0, 1.0, 31), chunk_size=7, seed=123,
+        fault_config={"fault_type": "none"},
+    )
+    list(session.iter_chunks())
+    result = session.finalize()
+    mc = result["monte_carlo_error_statistics"]
+    assert mc["sample_count"] == 1000
+    assert mc["count"] == 1000
+    assert mc["seed"] == 123
+    assert np.isfinite(mc["mean"])
+    assert np.isfinite(mc["std"])
