@@ -153,6 +153,42 @@ def test_browser_workbench_starts_and_connects_to_api(tmp_path):
                     "document.querySelector('#analysis-summary').textContent.includes('statistics')",
                     timeout=10000,
                 )
+                # Exercise the real chunk-boundary pause/resume/cancel controls.
+                page.locator('[data-view="simulation"]').click()
+                page.locator('[name="duration"]').fill("1")
+                page.locator('[name="sample_rate"]').fill("2000000")
+                page.locator('[name="noise_enabled"]').uncheck()
+                page.locator('[name="disturbances_enabled"]').uncheck()
+                page.locator("#run-mode").select_option("incremental")
+                page.locator("#start-run").click()
+                page.wait_for_function(
+                    "document.querySelector('#pause-run').disabled === false",
+                    timeout=30000,
+                )
+                page.locator("#pause-run").click()
+                page.wait_for_function(
+                    "document.querySelector('#run-state').textContent === '已暂停'",
+                    timeout=10000,
+                )
+                paused_samples = page.locator("#processed").inner_text()
+                page.wait_for_timeout(150)
+                assert page.locator("#processed").inner_text() == paused_samples
+                page.locator("#pause-run").click()
+                page.wait_for_function(
+                    "document.querySelector('#status-message').textContent === '仿真完成'",
+                    timeout=60000,
+                )
+
+                page.locator("#start-run").click()
+                page.wait_for_function(
+                    "document.querySelector('#stop-run').disabled === false",
+                    timeout=30000,
+                )
+                page.locator("#stop-run").click()
+                page.wait_for_function(
+                    "document.querySelector('#status-message').textContent === '仿真已取消'",
+                    timeout=30000,
+                )
                 browser.close()
         finally:
             process.terminate()
