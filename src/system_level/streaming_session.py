@@ -87,6 +87,7 @@ class StreamingGyroSession:
             self.rotation_profile,
             chunk_size=self.chunk_size,
             seed=self.random_seeds["signal_noise"],
+            sample_count=self.sample_count if self.rotation_profile is None else None,
         )
         self._fault_stream = None
 
