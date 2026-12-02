@@ -518,3 +518,29 @@ P0 审计已完成。现有代码具备复用基础，但当前 README 中的 We
 - 批量和分步路径的同名子流现有相同根 seed 派生策略；但完整故障误差模型与会话 baseline 误差通道是否逐样本同义，仍需端到端对照验证。
 - 当前 MC 在线会话只返回精确一阶/二阶矩和极值，不计算精确分位数。
 - 本轮 CI 曾暴露测试替身未支持新增 seed 参数，已修复并重新运行；最终状态以最新提交 Actions 为准。
+## 36. 统一随机流与实验历史管理首版（2026-12-02）
+
+### 命名随机流树
+- 新增 random_streams.py，从根 seed 派生 signal_noise、phase_error、fault_injection、monte_carlo 四条独立子流。
+- 批量 simulate(seed=) 和 StreamingGyroSession(seed=) 使用同名子流，噪声、相位误差、故障和 Monte-Carlo 不再共用同一 RNG 序列。
+- seed=None 继续使用 NumPy 全局 RNG，兼容旧调用。
+
+### SQLite 实验历史
+- 新增 src/system_level/experiment_history.py，使用标准库 sqlite3 建立 experiments 表及 created_at 索引。
+- 每次控制器运行记录 run_id、创建/开始/结束时间、模式、seed、状态、配置 JSON、紧凑结果摘要和错误信息。
+- 终态包括 completed/cancelled/failed；初始化失败也留下 failed 记录。
+- 结果摘要仅保留关键时序数组的 count/min/max/mean 和会话统计，不把完整时序数组写入 SQLite。
+- 控制器在批量模式向 simulate(seed=) 传入配置 seed，在分步模式向 StreamingGyroSession 传入同一根 seed。
+- 监控面板新增最近 8 条实验历史的刷新/展示，显示时间、模式、状态、样本数和 seed。
+- 更新 operator/README.md，纠正旧文档中“仅两种模式、暂停停止不可用”的过期说明。
+
+### 测试
+- 新增 tests/test_random_streams.py：命名子流独立、相同 seed 可复现、seed=None 兼容。
+- 新增 tests/test_experiment_history.py：SQLite 生命周期、completed/cancelled/failed、摘要压缩和参数校验。
+- 扩展控制器测试：批量完成记录及初始化失败记录。
+
+### 边界
+- SQLite 当前保存实验索引与摘要，不保存完整原始波形；历史记录不能单独重建完整波形回放。完整 NPZ/CSV 工件存储和关联仍待实现。
+- 历史界面目前只显示最近 8 条记录；尚无筛选、详情、删除、对比和导出。
+- 批量与分步同名 RNG 子流派生策略一致，但故障/相位误差通道的物理语义仍需更完整端到端配对。
+- 最新代码提交的 Push/PR CI 尚在运行，需以最新 SHA 对应结果登记验收。
