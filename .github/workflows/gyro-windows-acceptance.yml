@@ -20,22 +20,22 @@ jobs:
         with:
           fetch-depth: 1
 
-      - name: Set up Python 3.11 x64
-        uses: actions/setup-python@v5
+      - name: Install uv and Python 3.11
+        uses: astral-sh/setup-uv@v6
         with:
           python-version: "3.11"
-          architecture: "x64"
+          enable-cache: true
 
-      - name: Install focused workbench runtime and test runner
+      - name: Resolve and sync the locked workbench environment
         shell: pwsh
         run: |
-          python -m pip install --upgrade pip
-          python -m pip install -r requirements-workbench.txt pytest
+          uv lock --project .workbench
+          uv sync --project .workbench --locked --extra test
 
       - name: Compile workbench source
         shell: pwsh
         run: |
-          python -m compileall -q gyro_config.py run_workbench.py run_web_workbench.py gyro_web operator/simulator src/system_level scripts/windows_acceptance_smoke.py
+          uv run --project .workbench python -m compileall -q gyro_config.py run_workbench.py run_web_workbench.py gyro_web operator/simulator src/system_level scripts/windows_acceptance_smoke.py
 
       - name: Run target-Windows smoke acceptance
         shell: pwsh
@@ -44,12 +44,12 @@ jobs:
           PYTHONUTF8: "1"
           GYRO_BUILD_COMMIT: ${{ github.sha }}
         run: |
-          python scripts/windows_acceptance_smoke.py
+          uv run --project .workbench python scripts/windows_acceptance_smoke.py
 
       - name: Run Windows-relevant regression suite
         shell: pwsh
         run: |
-          python -m pytest tests/test_workbench_launcher.py tests/test_gyro_config.py tests/test_frequency_lock_loop_pid.py tests/test_web_workbench_api.py tests/test_web_workbench_simulation_e2e.py tests/test_incremental_signal_kernel.py tests/test_control_response_characterization.py tests/test_allan_analysis.py tests/test_discrete_control.py tests/test_streaming_error_budget.py tests/test_streaming_session.py tests/test_random_streams.py tests/test_experiment_history.py tests/test_frequency_lock_plant.py tests/test_dither_control_stream.py tests/test_dual_loop_coordinator.py tests/test_streaming_runtime.py -q
+          uv run --project .workbench python -m pytest tests/test_workbench_launcher.py tests/test_gyro_config.py tests/test_frequency_lock_loop_pid.py tests/test_web_workbench_api.py tests/test_web_workbench_simulation_e2e.py tests/test_incremental_signal_kernel.py tests/test_control_response_characterization.py tests/test_allan_analysis.py tests/test_discrete_control.py tests/test_streaming_error_budget.py tests/test_streaming_session.py tests/test_random_streams.py tests/test_experiment_history.py tests/test_frequency_lock_plant.py tests/test_dither_control_stream.py tests/test_dual_loop_coordinator.py tests/test_streaming_runtime.py -q
 
       - name: Assemble source acceptance ZIP
         shell: pwsh
@@ -59,6 +59,9 @@ jobs:
           if (Test-Path $Stage) { Remove-Item -Recurse -Force $Stage }
           New-Item -ItemType Directory -Force -Path $Stage | Out-Null
           git archive --format=tar HEAD | tar -xf - -C $Stage
+          New-Item -ItemType Directory -Force -Path (Join-Path $Stage ".workbench") | Out-Null
+          Copy-Item .workbench/pyproject.toml (Join-Path $Stage ".workbench")
+          Copy-Item .workbench/uv.lock (Join-Path $Stage ".workbench")
           Set-Content -Path (Join-Path $Stage "BUILD_COMMIT.txt") -Value $env:GITHUB_SHA -Encoding ascii
           Set-Content -Path (Join-Path $Stage "BUILD_RUN.txt") -Value $env:GITHUB_RUN_ID -Encoding ascii
           if (Test-Path $Zip) { Remove-Item -Force $Zip }
