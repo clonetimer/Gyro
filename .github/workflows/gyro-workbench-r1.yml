@@ -18,7 +18,7 @@ jobs:
         with:
           python-version: "3.11"
       - name: Install test dependency
-        run: python -m pip install --upgrade pytest numpy scipy control matplotlib flet psutil
+        run: python -m pip install --upgrade pytest numpy scipy control pyyaml matplotlib flet psutil
       - name: Test canonical launcher and configuration loading
         run: python -m pytest tests/test_workbench_launcher.py tests/test_gyro_config.py tests/test_workbench_realtime_device.py tests/test_incremental_signal_kernel.py tests/test_control_response_characterization.py tests/test_allan_analysis.py tests/test_discrete_control.py tests/test_streaming_error_budget.py tests/test_streaming_session.py tests/test_random_streams.py tests/test_experiment_history.py tests/test_analysis_report.py tests/test_frequency_lock_plant.py tests/test_dither_control_stream.py tests/test_dual_loop_coordinator.py tests/test_streaming_runtime.py -q
       - name: Incremental pipeline benchmark smoke
