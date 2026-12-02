@@ -227,6 +227,25 @@ def test_amplifier_offset_uses_pre_fault_running_mean_across_chunks():
     np.testing.assert_allclose(output[4:], baseline[4:] + expected_offset)
 
 
+def test_fault_stream_uses_explicit_sample_period_for_streaming_sessions():
+    sample_rate = 2000.0
+    sample_count = 100
+    duration = sample_count / sample_rate
+    stream = FaultInjectionStream(
+        None,
+        {"fault_type": "thermal_drift", "fault_severity": 0.5, "fault_injection_time": 0.01},
+        adjusted_rss_error=0.001,
+        seed=7,
+        total_samples=sample_count,
+        duration=duration,
+        sample_period=1.0 / sample_rate,
+    )
+    expected_time = np.arange(sample_count, dtype=float) / sample_rate
+    assert stream.time_step == pytest.approx(1.0 / sample_rate)
+    assert stream.injection_index == 20
+    np.testing.assert_allclose(stream._time_chunk(0, sample_count), expected_time, atol=1e-15)
+
+
 def test_fault_stream_rejects_oversized_chunks():
     time_axis = np.arange(5, dtype=float) / 4.0
     state = FaultInjectionStream(time_axis, {"fault_type": "none"}, 0.0)
