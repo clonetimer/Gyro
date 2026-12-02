@@ -78,14 +78,14 @@ class MonitorPanel:
 
         # 初始化控制按钮
         self.start_button = ft.ElevatedButton(
-            text="开始仿真",
+            content="开始仿真",
             on_click=self._on_start_simulation,
             icon=ft.Icons.PLAY_ARROW,
             bgcolor=ft.Colors.GREEN
         )
         
         self.pause_button = ft.ElevatedButton(
-            text="暂停 / 恢复",
+            content="暂停 / 恢复",
             disabled=True,
             tooltip="仅分步实验模式支持在数据块边界暂停和恢复",
             on_click=self._on_pause_simulation,
@@ -93,7 +93,7 @@ class MonitorPanel:
         )
         
         self.stop_button = ft.ElevatedButton(
-            text="停止",
+            content="停止",
             disabled=True,
             tooltip="仅分步实验模式支持协作式停止",
             on_click=self._on_stop_simulation,
@@ -104,7 +104,7 @@ class MonitorPanel:
         self.data_display = ft.Text(value="等待仿真数据...", size=14)
         self.history_display = ft.Text(value="暂无实验记录", size=11)
         self.history_refresh_button = ft.OutlinedButton(
-            text="刷新历史记录", on_click=self._on_refresh_history
+            content="刷新历史记录", on_click=self._on_refresh_history
         )
         
         # 初始化性能指标显示
