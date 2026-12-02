@@ -791,12 +791,12 @@ P0 审计已完成。现有代码具备复用基础，但当前 README 中的 We
 
 
 ### P6.4 CI 冒烟实测结果（Linux runner，2026-12-02）
-- Workflow run 46824010621 全部步骤通过：173 tests passed；incremental pipeline benchmark smoke passed；artifact 上传通过；compileall 通过。
+- Workflow run 46824192411 全部步骤通过：173 tests passed；incremental pipeline benchmark smoke passed；artifact 上传通过；compileall 通过。
 - 冒烟工况：20,000 samples、chunk_size=1,024、100 kHz、sine profile、detector_noise、seed=20261202；实际输出样本数 20,000。
 - 环境：Linux x86_64 runner、Python 3.11.18、NumPy 2.4.6、psutil 7.2.2。
-- RSS：基线 155,176,960 bytes，峰值 161,103,872 bytes，观测增量 5,926,912 bytes（约 5.65 MiB）。RSS 每 10 ms 采样，且基线在导入后采集；该数值只描述本次短记录 CI 进程。
-- 时间：compute loop 0.1201 s，chunk write 0.0753 s，manifest finalize 0.00076 s，窗口回放 0.0456 s，总耗时 0.2444 s，吞吐约 81,828 samples/s；工件 1,308,372 bytes。
-- 证据 artifact：gyro-incremental-benchmark-smoke，Actions run 46824010621；artifact SHA-256 为 7144a94c9a2083696ea5f53fb1926f0518749dc1e96b0e07a78f7e7d080a2deb。
+- RSS：基线 156,790,784 bytes，峰值 161,669,120 bytes，观测增量 4,878,336 bytes（约 4.65 MiB）。RSS 每 10 ms 采样，且基线在导入后采集；该数值只描述本次短记录 CI 进程。
+- 时间：compute loop 0.1001 s，chunk write 0.4641 s，manifest finalize 0.00050 s，窗口回放 0.0301 s，总耗时 0.5967 s，吞吐约 33,520 samples/s；工件 1,308,372 bytes。
+- 证据 artifact：gyro-incremental-benchmark-smoke，Actions run 46824192411；artifact SHA-256 为 ade9ff21dbaac80b9823c57aff6ad884c56953be7ffb382e604fe23edf3569f1。
 - 解释限制：这是 GitHub Linux runner 上 20k 样本的冒烟测试，不是 Windows 实机或长记录性能验收；不能据此推断 2M/5M 样本的内存曲线或目标电脑吞吐。P6.4 仍需执行文档中的 Windows 样本数/chunk_size 矩阵。
 
 ### P6.4 冒烟阶段 CI 依赖修正
