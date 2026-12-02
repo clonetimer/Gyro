@@ -62,7 +62,7 @@ def main() -> int:
         raise SystemExit("samples/replay-points 必须 >=2，chunk-size/sample-rate 必须为正数")
 
     args.output_dir.mkdir(parents=True, exist_ok=True)
-    run_id = f"gyro-bench-{args.samples}-{args.chunk_size}-{args.seed}"
+    run_id = f"gyro-bench-{args.samples}-{args.chunk_size}-{args.seed}-{time.time_ns()}"
     process = psutil.Process(os.getpid())
     baseline_rss = process.memory_info().rss
     peak_rss = [baseline_rss]
