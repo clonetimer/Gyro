@@ -422,7 +422,17 @@ class LaserGyroSystemSimulator:
         seed: Optional[int] = None,
     ) -> Dict:
         """执行系统仿真；seed 可选，用于配对随机工况复现。"""
-        rng = np.random.default_rng(seed) if seed is not None else np.random
+        if seed is None:
+            noise_rng = fault_rng = mc_rng = np.random
+            mc_seed = None
+        else:
+            from .random_streams import component_generators
+            streams = component_generators(seed)
+            noise_rng = streams["signal_noise"]
+            fault_rng = streams["fault_and_phase"]
+            mc_rng = None
+            from .random_streams import derive_component_seeds
+            mc_seed = derive_component_seeds(seed)["monte_carlo"]
         print("开始系统仿真...")
         
         # 生成或使用提供的旋转剖面
@@ -439,8 +449,8 @@ class LaserGyroSystemSimulator:
         
         # 添加噪声
         if self.params.noise_enabled:
-            frequency_shift = self.add_noise(frequency_shift, "white", rng=rng)
-            frequency_shift = self.add_noise(frequency_shift, "flicker", rng=rng)
+            frequency_shift = self.add_noise(frequency_shift, "white", rng=noise_rng)
+            frequency_shift = self.add_noise(frequency_shift, "flicker", rng=noise_rng)
         
         # 仿真控制环路
         disturbances = {
@@ -457,7 +467,11 @@ class LaserGyroSystemSimulator:
         accumulated_phase = np.cumsum(2 * np.pi * beat_frequency) / self.params.sample_rate
         
         # 误差预算分析
-        mc_results = self.error_budget.monte_carlo_analysis(1000, rng=rng)
+        mc_results = (
+            self.error_budget.monte_carlo_analysis(1000, rng=mc_rng)
+            if seed is None else
+            self.error_budget.monte_carlo_analysis(1000, seed=mc_seed)
+        )
         sensitivities = self.error_budget.sensitivity_analysis()
         
         # 应用误差源到相位输出
@@ -472,7 +486,7 @@ class LaserGyroSystemSimulator:
         adjusted_rss_error = rss_error * (1.0 + (1000 - self.sagnac.cavity.finesse) / 1000)
         
         # 生成误差信号
-        error_signal = rng.normal(0, adjusted_rss_error, len(accumulated_phase))
+        error_signal = fault_rng.normal(0, adjusted_rss_error, len(accumulated_phase))
         
         # 动态故障注入逻辑
         # 检查是否有外部传递的故障配置
@@ -491,11 +505,11 @@ class LaserGyroSystemSimulator:
                     # 根据故障类型调整误差信号
                     if fault_type == 'optical_imperfection':
                         # 光学缺陷：增加相位误差
-                        optical_error = rng.normal(0, adjusted_rss_error * fault_severity * 2, len(accumulated_phase))
+                        optical_error = fault_rng.normal(0, adjusted_rss_error * fault_severity * 2, len(accumulated_phase))
                         error_signal[injection_index:] += optical_error[injection_index:]
                     elif fault_type == 'detector_noise':
                         # 探测器噪声：增加高频噪声
-                        detector_noise = rng.normal(0, adjusted_rss_error * fault_severity * 3, len(accumulated_phase))
+                        detector_noise = fault_rng.normal(0, adjusted_rss_error * fault_severity * 3, len(accumulated_phase))
                         error_signal[injection_index:] += detector_noise[injection_index:]
                     elif fault_type == 'amplifier_offset':
                         # 放大器偏移：添加直流偏移
@@ -512,19 +526,19 @@ class LaserGyroSystemSimulator:
                         error_signal[injection_index:] += vibration[injection_index:]
                     elif fault_type == 'cavity_leak':
                         # 谐振腔漏气：增加相位噪声
-                        cavity_error = rng.normal(0, adjusted_rss_error * fault_severity * 2.5, len(accumulated_phase))
+                        cavity_error = fault_rng.normal(0, adjusted_rss_error * fault_severity * 2.5, len(accumulated_phase))
                         error_signal[injection_index:] += cavity_error[injection_index:]
                     elif fault_type == 'mirror_loss':
                         # 反射镜损耗：降低信号幅度（通过增加误差实现）
-                        mirror_loss = rng.normal(0, adjusted_rss_error * fault_severity * 1.5, len(accumulated_phase))
+                        mirror_loss = fault_rng.normal(0, adjusted_rss_error * fault_severity * 1.5, len(accumulated_phase))
                         error_signal[injection_index:] += mirror_loss[injection_index:]
                     elif fault_type == 'electrode_short':
                         # 电极短路：增加大的随机误差
-                        electrode_error = rng.normal(0, adjusted_rss_error * fault_severity * 4, len(accumulated_phase))
+                        electrode_error = fault_rng.normal(0, adjusted_rss_error * fault_severity * 4, len(accumulated_phase))
                         error_signal[injection_index:] += electrode_error[injection_index:]
                     elif fault_type == 'control_loop_failure':
                         # 控制环路故障：增加控制误差
-                        control_error = rng.normal(0, adjusted_rss_error * fault_severity * 3.5, len(accumulated_phase))
+                        control_error = fault_rng.normal(0, adjusted_rss_error * fault_severity * 3.5, len(accumulated_phase))
                         error_signal[injection_index:] += control_error[injection_index:]
         
         # 应用误差到输出
