@@ -788,3 +788,18 @@ P0 审计已完成。现有代码具备复用基础，但当前 README 中的 We
 - 本轮只提供可重复的基准工具和样本数契约修正；尚未在真实 Windows 设备取得 RSS/耗时测量值。
 - 脚本运行输出是 P6.4 实测证据；CI 编译通过不代表性能验收通过。
 - R1 仍需 P6.5 Windows/Flet 实机端到端验收。
+
+
+### P6.4 CI 冒烟实测结果（Linux runner，2026-12-02）
+- Workflow run 46824010621 全部步骤通过：173 tests passed；incremental pipeline benchmark smoke passed；artifact 上传通过；compileall 通过。
+- 冒烟工况：20,000 samples、chunk_size=1,024、100 kHz、sine profile、detector_noise、seed=20261202；实际输出样本数 20,000。
+- 环境：Linux x86_64 runner、Python 3.11.18、NumPy 2.4.6、psutil 7.2.2。
+- RSS：基线 155,176,960 bytes，峰值 161,103,872 bytes，观测增量 5,926,912 bytes（约 5.65 MiB）。RSS 每 10 ms 采样，且基线在导入后采集；该数值只描述本次短记录 CI 进程。
+- 时间：compute loop 0.1201 s，chunk write 0.0753 s，manifest finalize 0.00076 s，窗口回放 0.0456 s，总耗时 0.2444 s，吞吐约 81,828 samples/s；工件 1,308,372 bytes。
+- 证据 artifact：gyro-incremental-benchmark-smoke，Actions run 46824010621；artifact SHA-256 为 7144a94c9a2083696ea5f53fb1926f0518749dc1e96b0e07a78f7e7d080a2deb。
+- 解释限制：这是 GitHub Linux runner 上 20k 样本的冒烟测试，不是 Windows 实机或长记录性能验收；不能据此推断 2M/5M 样本的内存曲线或目标电脑吞吐。P6.4 仍需执行文档中的 Windows 样本数/chunk_size 矩阵。
+
+### P6.4 冒烟阶段 CI 依赖修正
+- 首轮冒烟执行依次暴露 control、PyYAML 以及顶层 src 包初始化时加载无关 circuit_level/networkx 的依赖耦合。
+- CI 补齐系统级真实模型所需 control/PyYAML；基准脚本改为建立仅指向 src/system_level 的命名空间包，避免为了测量系统级模型而加载无关电路、器件和可视化子系统。
+- 最终 run 46824010621 全绿；此修正只隔离基准脚本加载边界，不改变生产仿真模型的导入行为。
