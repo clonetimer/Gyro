@@ -104,3 +104,23 @@ def test_legacy_flet_runner_uses_legacy_browser_view():
         "port": 8123,
         "view": "legacy-browser",
     }]
+
+
+def test_flet_028_runner_uses_app_view_with_legacy_app_entrypoint():
+    from types import SimpleNamespace
+    from run_workbench import run_flet_web_app
+
+    calls = []
+    fake_flet = SimpleNamespace(
+        AppView=SimpleNamespace(WEB_BROWSER="flet-028-browser"),
+        app=lambda **kwargs: calls.append(kwargs),
+    )
+    target = lambda _page: None
+    run_flet_web_app(fake_flet, target, "127.0.0.1", 8000)
+
+    assert calls == [{
+        "target": target,
+        "host": "127.0.0.1",
+        "port": 8000,
+        "view": "flet-028-browser",
+    }]
