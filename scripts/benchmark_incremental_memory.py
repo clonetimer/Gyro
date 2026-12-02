@@ -53,6 +53,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--profile", choices=("step", "sine", "ramp"), default="sine")
     parser.add_argument("--fault", default="none")
     parser.add_argument("--replay-points", type=int, default=20_000)
+    parser.add_argument("--report-json", type=Path, default=None)
     return parser.parse_args()
 
 
@@ -165,7 +166,13 @@ def main() -> int:
                 "chunk size in a fresh process; compare only identical environments."
             ),
         }
-        print(json.dumps(report, ensure_ascii=False, indent=2))
+        rendered = json.dumps(report, ensure_ascii=False, indent=2)
+        if args.report_json is not None:
+            args.report_json.parent.mkdir(parents=True, exist_ok=True)
+            temporary = args.report_json.with_suffix(args.report_json.suffix + ".tmp")
+            temporary.write_text(rendered + "\\n", encoding="utf-8")
+            os.replace(temporary, args.report_json)
+        print(rendered)
         return 0
     except Exception:
         if writer is not None:
