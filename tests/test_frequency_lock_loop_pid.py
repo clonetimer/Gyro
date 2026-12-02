@@ -1,8 +1,25 @@
 from __future__ import annotations
 
+import importlib.util
+import sys
+import types
+from pathlib import Path
+
 import pytest
 
-from src.system_level.control_loops import FrequencyLockLoop, LoopParameters
+ROOT = Path(__file__).resolve().parents[1]
+PACKAGE = "gyro_frequency_lock_pid_test"
+package = types.ModuleType(PACKAGE)
+package.__path__ = [str(ROOT / "src" / "system_level")]
+sys.modules[PACKAGE] = package
+spec = importlib.util.spec_from_file_location(
+    f"{PACKAGE}.control_loops", ROOT / "src" / "system_level" / "control_loops.py"
+)
+control_loops = importlib.util.module_from_spec(spec)
+sys.modules[spec.name] = control_loops
+spec.loader.exec_module(control_loops)
+FrequencyLockLoop = control_loops.FrequencyLockLoop
+LoopParameters = control_loops.LoopParameters
 
 
 def _loop(*, kp=0.0, ki=0.0, kd=0.0):
