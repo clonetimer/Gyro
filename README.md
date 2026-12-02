@@ -7,22 +7,20 @@
 Windows PowerShell：
 
 ```powershell
-python -m venv .venv
-.\.venv\Scripts\Activate.ps1
-python -m pip install --upgrade pip
-pip install -r requirements.txt
-python run_web_workbench.py
+uv lock --project .workbench
+uv sync --project .workbench --locked
+uv run --project .workbench python run_web_workbench.py
 ```
 
 Linux/macOS：
 
 ```bash
-python -m venv .venv
-source .venv/bin/activate
-python -m pip install --upgrade pip
-pip install -r requirements.txt
-python run_web_workbench.py
+uv lock --project .workbench
+uv sync --project .workbench --locked
+uv run --project .workbench python run_web_workbench.py
 ```
+
+R1 Web 工作台使用独立的 `.workbench/pyproject.toml`；CI 验收包会附带该 commit 对应的 `.workbench/uv.lock`。目标 Windows 验收优先使用包内的 PowerShell 脚本。
 
 浏览器打开终端输出的地址，默认是 `http://127.0.0.1:8000`。默认只监听本机；需要局域网访问时显式指定：
 
@@ -65,8 +63,9 @@ python run_web_workbench.py --host 0.0.0.0 --port 8000
 ## 自动化测试
 
 ```bash
-python -m pytest tests/test_web_workbench_api.py tests/test_web_workbench_simulation_e2e.py -q
-python -m pytest tests/test_web_workbench_browser.py -q
+uv sync --project .workbench --locked --extra test --extra browser
+uv run --project .workbench python -m pytest tests/test_web_workbench_api.py tests/test_web_workbench_simulation_e2e.py -q
+uv run --project .workbench python -m pytest tests/test_web_workbench_browser.py -q
 ```
 
 完整 CI 还包括 launcher/API 回归、编译检查、20k 样本 benchmark smoke，以及 Windows 长记录 RSS 矩阵。
