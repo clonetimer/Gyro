@@ -147,6 +147,15 @@ class ReplayPanel:
                 ft.Row([self.history_status_filter, self.history_mode_filter,
                         self.history_search], wrap=True, spacing=8),
                 self.history_detail,
+                ft.Row(
+                    [
+                        self.compare_first,
+                        self.compare_second,
+                        ft.OutlinedButton(text="对比工况", icon=ft.Icons.COMPARE_ARROWS,
+                                          on_click=self._compare_history_runs),
+                    ],
+                    wrap=True, spacing=8,
+                ),
             ],
             spacing=8,
         )
@@ -170,10 +179,7 @@ class ReplayPanel:
                 )
                 for record in records
             ]
-            self.history_selector.options = [
-                option for option, record in zip(options, records)
-                if record.get("artifact_path") and record["status"] == "completed"
-            ]
+            self.history_selector.options = options
             self.compare_first.options = options
             self.compare_second.options = options
             self.history_selector.value = None
