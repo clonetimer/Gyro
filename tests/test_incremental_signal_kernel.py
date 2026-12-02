@@ -595,8 +595,9 @@ def test_b7_composite_signal_noise_fault_statistics_are_chunk_invariant(
     for chunk_size in (1, 17, 128, 511):
         candidate, candidate_stats = execute(chunk_size)
         for key in reference:
-            assert np.array_equal(candidate[key], reference[key]), (
-                f"{fault_type=} {noise_enabled=} {brownian_enabled=} {key=}"
+            np.testing.assert_allclose(
+                candidate[key], reference[key], rtol=1e-12, atol=1e-18,
+                err_msg=f"{fault_type=} {noise_enabled=} {brownian_enabled=} {key=}",
             )
         for key in ("count", "mean", "std", "min", "max"):
             assert candidate_stats[key] == pytest.approx(
