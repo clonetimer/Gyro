@@ -278,6 +278,149 @@ def create_app(
             "data": json_safe(window),
         }
 
+    @app.get("/api/v1/runs/{run_id}/analysis")
+    def analyze_run(
+        run_id: str,
+        kind: Literal["time", "frequency", "allan", "noise"] = "time",
+        start: int = Query(0, ge=0),
+        stop: int | None = Query(None, ge=0),
+    ) -> dict[str, Any]:
+        """Analyze original samples from an experiment window, not chart-decimated data."""
+        record = runtime.history_store.get_run(run_id)
+        if record is None:
+            raise HTTPException(status_code=404, detail="实验记录不存在")
+        if record.get("status") != "completed":
+            raise HTTPException(status_code=409, detail="只有已完成实验可以分析")
+        artifact = record.get("artifact_path")
+        if not artifact:
+            raise HTTPException(status_code=404, detail="实验没有可分析的数据工件")
+        total = int((record.get("summary") or {}).get("time", {}).get("count", 0))
+        end = total if stop is None else min(int(stop), total)
+        if end - start < (4 if kind == "allan" else 2):
+            raise HTTPException(status_code=422, detail="分析窗口样本数不足")
+        if end - start > 2_000_000:
+            raise HTTPException(status_code=413, detail="单次分析窗口最多支持 2,000,000 个原始样本")
+        try:
+            window = load_result_window(
+                artifact, start=start, stop=end,
+                max_points=max(1, end - start), downsample_mode="stride",
+            )
+        except (ValueError, FileNotFoundError) as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
+        if "time" not in window or "rotation_rate" not in window:
+            raise HTTPException(status_code=422, detail="实验工件缺少 time/rotation_rate 通道")
+        time_axis = np.asarray(window["time"], dtype=float)
+        rate = np.asarray(window["rotation_rate"], dtype=float)
+        if rate.ndim != 1 or rate.size < 2 or not np.all(np.isfinite(rate)):
+            raise HTTPException(status_code=422, detail="旋转速率数据无效")
+        if time_axis.size != rate.size or not np.all(np.isfinite(time_axis)):
+            raise HTTPException(status_code=422, detail="时间轴与旋转速率长度不一致")
+        deltas = np.diff(time_axis)
+        if np.any(deltas <= 0):
+            raise HTTPException(status_code=422, detail="时间轴必须严格递增")
+        sample_period = float(np.median(deltas))
+        if not np.allclose(deltas, sample_period, rtol=1e-5, atol=max(1e-12, sample_period * 1e-8)):
+            raise HTTPException(status_code=422, detail="当前分析要求近似均匀采样时间轴")
+
+        mean = float(np.mean(rate))
+        centered = rate - mean
+        std = float(np.std(rate))
+        common = {
+            "run_id": run_id,
+            "kind": kind,
+            "sample_count": int(rate.size),
+            "start_sample": start,
+            "stop_sample": end,
+            "time_start_s": float(time_axis[0]),
+            "time_stop_s": float(time_axis[-1]),
+            "sample_rate_hz": float(1.0 / sample_period),
+        }
+        preview_limit = 1600
+
+        if kind == "time":
+            stride = max(1, int(np.ceil(rate.size / preview_limit)))
+            return json_safe({
+                **common,
+                "statistics": {
+                    "mean_rad_s": mean,
+                    "std_rad_s": std,
+                    "min_rad_s": float(np.min(rate)),
+                    "max_rad_s": float(np.max(rate)),
+                    "rms_rad_s": float(np.sqrt(np.mean(rate * rate))),
+                    "peak_to_peak_rad_s": float(np.ptp(rate)),
+                },
+                "time_s": time_axis[::stride][:preview_limit],
+                "rotation_rate_rad_s": rate[::stride][:preview_limit],
+            })
+
+        if kind == "frequency":
+            spectrum = np.fft.rfft(centered)
+            frequencies = np.fft.rfftfreq(rate.size, d=sample_period)
+            psd = (np.abs(spectrum) ** 2) / (rate.size * (1.0 / sample_period))
+            if rate.size > 1:
+                psd[1:-1] *= 2.0
+            dominant_index = int(np.argmax(psd[1:]) + 1) if psd.size > 1 else 0
+            stride = max(1, int(np.ceil(frequencies.size / preview_limit)))
+            return json_safe({
+                **common,
+                "statistics": {
+                    "dominant_frequency_hz": float(frequencies[dominant_index]),
+                    "dominant_psd_rad2_s2_per_hz": float(psd[dominant_index]),
+                    "frequency_resolution_hz": float(1.0 / (rate.size * sample_period)),
+                    "nyquist_hz": float(0.5 / sample_period),
+                },
+                "frequency_hz": frequencies[::stride][:preview_limit],
+                "psd_rad2_s2_per_hz": psd[::stride][:preview_limit],
+                "method": "one-sided periodogram from demeaned original rate samples",
+            })
+
+        if kind == "allan":
+            from src.system_level.allan_analysis import overlapping_allan_deviation
+
+            result = overlapping_allan_deviation(rate, sample_period)
+            return json_safe({
+                **common,
+                "statistics": {
+                    "minimum_allan_deviation": float(np.min(result["allan_deviation"])),
+                    "tau_at_minimum_s": float(result["tau"][np.argmin(result["allan_deviation"])]),
+                    "cluster_count": int(result["tau"].size),
+                },
+                "tau_s": result["tau"],
+                "allan_deviation_rad_s": result["allan_deviation"],
+                "terms": result["terms"],
+                "estimator": "overlapping adjacent cluster averages",
+                "interpretation_limit": (
+                    "这是输入旋转速率序列的重叠 Allan deviation；只有在输入为已标定、"
+                    "平稳的陀螺速率记录并完成适当去趋势时，才可解释为陀螺偏置稳定性指标。"
+                ),
+            })
+
+        residual = centered
+        residual_std = float(np.std(residual))
+        if residual_std > 0:
+            standardized = residual / residual_std
+            skewness = float(np.mean(standardized ** 3))
+            excess_kurtosis = float(np.mean(standardized ** 4) - 3.0)
+        else:
+            skewness = 0.0
+            excess_kurtosis = 0.0
+        counts, edges = np.histogram(residual, bins=40)
+        centers = (edges[:-1] + edges[1:]) / 2.0
+        return json_safe({
+            **common,
+            "statistics": {
+                "centered_mean_rad_s": float(np.mean(residual)),
+                "std_rad_s": residual_std,
+                "skewness": skewness,
+                "excess_kurtosis": excess_kurtosis,
+                "min_rad_s": float(np.min(residual)),
+                "max_rad_s": float(np.max(residual)),
+            },
+            "histogram_center_rad_s": centers,
+            "histogram_count": counts,
+            "interpretation_limit": "该分布是所选旋转速率窗口去均值后的残差分布，不等同于独立噪声源的分离结果。",
+        })
+
     @app.delete("/api/v1/runs/{run_id}")
     def delete_run(run_id: str) -> dict[str, Any]:
         if runtime.is_running and runtime._history_run_id == run_id:
