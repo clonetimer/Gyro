@@ -82,7 +82,7 @@ def test_incremental_ideal_signal_chunks_match_batch_equations(chunk_size):
                     "phase_output", "accumulated_phase")
     }
 
-    time_axis = np.linspace(0, 1.0, rotation.size)
+    time_axis = np.arange(rotation.size, dtype=float) / 20.0
     frequency_shift = 12.5 * rotation
     beat = 100_000.0 + frequency_shift
     expected = {
@@ -182,7 +182,7 @@ def test_chunked_noise_disabled_leaves_frequency_shift_unchanged():
     ],
 )
 def test_fault_stream_is_independent_of_chunk_boundaries(fault_type):
-    time_axis = np.linspace(0.0, 1.0, 31)
+    time_axis = np.arange(31, dtype=float) / 30.0
     baseline = np.linspace(-0.01, 0.02, time_axis.size)
     config = {
         "fault_type": fault_type,
@@ -205,7 +205,7 @@ def test_fault_stream_is_independent_of_chunk_boundaries(fault_type):
 
 
 def test_amplifier_offset_uses_pre_fault_running_mean_across_chunks():
-    time_axis = np.linspace(0.0, 1.0, 9)
+    time_axis = np.arange(9, dtype=float) / 8.0
     baseline = np.arange(1.0, 10.0)
     state = FaultInjectionStream(
         time_axis,
@@ -228,7 +228,7 @@ def test_amplifier_offset_uses_pre_fault_running_mean_across_chunks():
 
 
 def test_fault_stream_rejects_oversized_chunks():
-    time_axis = np.linspace(0.0, 1.0, 5)
+    time_axis = np.arange(5, dtype=float) / 4.0
     state = FaultInjectionStream(time_axis, {"fault_type": "none"}, 0.0)
     state.apply_chunk(np.ones(3))
     with pytest.raises(ValueError, match="超过时间轴"):
