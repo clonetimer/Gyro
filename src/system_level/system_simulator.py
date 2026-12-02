@@ -51,16 +51,32 @@ class FaultInjectionStream:
 
     def __init__(
         self,
-        time_axis: np.ndarray,
+        time_axis: Optional[np.ndarray],
         fault_config: Dict,
         adjusted_rss_error: float,
         seed: Optional[int] = None,
+        total_samples: Optional[int] = None,
+        duration: Optional[float] = None,
     ):
-        self.time_axis = np.asarray(time_axis, dtype=float)
-        if self.time_axis.ndim != 1 or self.time_axis.size < 2:
-            raise ValueError("time_axis 必须是一维且至少包含 2 个采样点")
-        if not np.all(np.isfinite(self.time_axis)) or np.any(np.diff(self.time_axis) <= 0):
-            raise ValueError("time_axis 必须有限且严格递增")
+        if time_axis is not None:
+            self.time_axis = np.asarray(time_axis, dtype=float)
+            if self.time_axis.ndim != 1 or self.time_axis.size < 2:
+                raise ValueError("time_axis 必须是一维且至少包含 2 个采样点")
+            if not np.all(np.isfinite(self.time_axis)) or np.any(np.diff(self.time_axis) <= 0):
+                raise ValueError("time_axis 必须有限且严格递增")
+            self.total_samples = int(self.time_axis.size)
+            self.time_start = float(self.time_axis[0])
+            self.duration = float(self.time_axis[-1] - self.time_axis[0])
+        else:
+            if total_samples is None or int(total_samples) < 2 or duration is None:
+                raise ValueError("无整段 time_axis 时必须提供 total_samples 和 duration")
+            self.time_axis = None
+            self.total_samples = int(total_samples)
+            self.time_start = 0.0
+            self.duration = float(duration)
+            if not np.isfinite(self.duration) or self.duration <= 0:
+                raise ValueError("duration 必须为有限正数")
+        self.time_step = self.duration / (self.total_samples - 1)
         self.fault_type = fault_config.get("fault_type", "none")
         self.severity = float(fault_config.get("fault_severity", 0.5))
         self.injection_time = float(fault_config.get("fault_injection_time", 0.0))
@@ -70,21 +86,33 @@ class FaultInjectionStream:
             raise ValueError("fault_severity 必须是有限非负数")
         if not np.isfinite(self.injection_time):
             raise ValueError("fault_injection_time 必须是有限数值")
-        self.injection_index = int(np.searchsorted(self.time_axis, self.injection_time, side="left"))
+        if self.time_axis is not None:
+            self.injection_index = int(np.searchsorted(self.time_axis, self.injection_time, side="left"))
+        else:
+            self.injection_index = min(self.total_samples, max(0, int(np.ceil(self.injection_time / self.time_step))))
+            while self.injection_index > 0 and self._time_at(self.injection_index - 1) >= self.injection_time:
+                self.injection_index -= 1
+            while self.injection_index < self.total_samples and self._time_at(self.injection_index) < self.injection_time:
+                self.injection_index += 1
         self.adjusted_rss_error = float(adjusted_rss_error)
         self.rng = np.random.default_rng(seed)
-        if self.fault_type in self.RANDOM_FAULT_SCALE:
-            scale = self.adjusted_rss_error * self.severity * self.RANDOM_FAULT_SCALE[self.fault_type]
-            # Generate the full seeded realization so chunk boundaries do not
-            # alter NumPy's normal-sampler sequence.
-            self.random_fault_record = self.rng.normal(
-                0.0, scale, self.time_axis.size
-            )
-        else:
-            self.random_fault_record = None
+        self.random_fault_scale = (
+            self.adjusted_rss_error * self.severity * self.RANDOM_FAULT_SCALE[self.fault_type]
+            if self.fault_type in self.RANDOM_FAULT_SCALE else 0.0
+        )
         self.processed_samples = 0
         self.pre_fault_sum = 0.0
         self.pre_fault_count = 0
+
+    def _time_at(self, index: int) -> float:
+        if self.time_axis is not None:
+            return float(self.time_axis[index])
+        return self.time_start + index * self.time_step
+
+    def _time_chunk(self, start: int, end: int) -> np.ndarray:
+        if self.time_axis is not None:
+            return self.time_axis[start:end]
+        return self.time_start + np.arange(start, end, dtype=float) * self.time_step
 
     def apply_chunk(self, baseline_error_chunk: np.ndarray) -> np.ndarray:
         """Apply fault contribution to the next sequential baseline-error chunk."""
@@ -93,7 +121,7 @@ class FaultInjectionStream:
             raise ValueError("baseline_error_chunk 必须是一维非空数组")
         start = self.processed_samples
         end = start + baseline.size
-        if end > self.time_axis.size:
+        if end > self.total_samples:
             raise ValueError("故障分块超过时间轴长度")
 
         indices = np.arange(start, end)
@@ -105,13 +133,11 @@ class FaultInjectionStream:
         output = baseline.copy()
         active = ~pre_fault
         if self.fault_type in self.RANDOM_FAULT_SCALE:
-            perturbation = self.random_fault_record[start:end]
+            perturbation = self.rng.normal(0.0, self.random_fault_scale, baseline.size)
             if np.any(active):
                 output[active] += perturbation[active]
         elif np.any(active) and self.fault_type != "none":
             if self.fault_type == "amplifier_offset":
-                # At t=0 no pre-fault history exists; use zero offset rather
-                # than the legacy empty-mean NaN, keeping the stream finite.
                 mean_pre_fault = (
                     self.pre_fault_sum / self.pre_fault_count
                     if self.pre_fault_count else 0.0
@@ -119,19 +145,18 @@ class FaultInjectionStream:
                 output[active] += mean_pre_fault * self.severity * 5.0
             elif self.fault_type == "thermal_drift":
                 ramp = (
-                    indices / max(self.time_axis.size - 1, 1)
+                    indices / max(self.total_samples - 1, 1)
                 ) * self.adjusted_rss_error * self.severity * 4.0
                 output[active] += ramp[active]
             elif self.fault_type == "mechanical_vibration":
                 vibration = (
-                    np.sin(2 * np.pi * 10.0 * self.time_axis[start:end])
+                    np.sin(2 * np.pi * 10.0 * self._time_chunk(start, end))
                     * self.adjusted_rss_error * self.severity * 3.0
                 )
                 output[active] += vibration[active]
 
         self.processed_samples = end
         return output
-
 
 class PinkNoiseStream:
     """Stateful Voss-McCartney pink-noise generator with bounded memory.
