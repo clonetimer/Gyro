@@ -236,41 +236,73 @@ class LaserGyroSystemSimulator:
         for source in error_sources:
             self.error_budget.add_error_source(source)
             
+    def _rotation_profile_chunk(self, start: int, stop: int, total: int,
+                                profile_type: Optional[str] = None) -> Tuple[np.ndarray, np.ndarray]:
+        """Generate one deterministic input/time chunk without allocating a full record."""
+        profile_type = profile_type or self.params.rotation_profile
+        if total < 2 or start < 0 or stop < start or stop > total:
+            raise ValueError("旋转剖面分块索引无效")
+        # Match np.linspace(0, duration, total) semantics without materializing
+        # its full output. Keep the endpoint convention of the legacy model.
+        time = np.arange(start, stop, dtype=float) * (
+            float(self.params.duration) / (total - 1)
+        )
+        amplitude = float(self.params.rotation_amplitude)
+        if profile_type == "step":
+            rotation = np.where(time >= float(self.params.duration) / 3.0, amplitude, 0.0)
+        elif profile_type == "sine":
+            rotation = amplitude * np.sin(2 * np.pi * time)
+        elif profile_type == "ramp":
+            rotation = amplitude * time / float(self.params.duration)
+        else:
+            raise ValueError(
+                f"旋转剖面 {profile_type!r} 不支持有界分块生成；random 保留整段滤波路径"
+            )
+        return time, np.asarray(rotation, dtype=float)
+
+    def iter_rotation_profile_chunks(self, chunk_size: int = 50000,
+                                     profile_type: Optional[str] = None):
+        """Yield deterministic step/sine/ramp inputs in bounded chunks.
+
+        The random profile deliberately remains on the legacy whole-record
+        filtfilt path because independently filtering chunks changes edge
+        transients and is not scientifically equivalent.
+        """
+        if chunk_size < 1:
+            raise ValueError("chunk_size 必须大于 0")
+        selected = profile_type or self.params.rotation_profile
+        total = int(self.params.duration * self.params.sample_rate)
+        if selected == "random":
+            rotation = self.generate_rotation_profile(selected)
+            time = self.time_vector
+            for start in range(0, total, chunk_size):
+                stop = min(start + chunk_size, total)
+                yield time[start:stop], rotation[start:stop]
+            return
+        for start in range(0, total, chunk_size):
+            stop = min(start + chunk_size, total)
+            yield self._rotation_profile_chunk(start, stop, total, selected)
+
     def generate_rotation_profile(self, profile_type: str = None) -> np.ndarray:
-        """生成旋转剖面"""
+        """Generate the legacy full-record profile for batch simulation."""
         if profile_type is None:
             profile_type = self.params.rotation_profile
-            
         n_samples = int(self.params.duration * self.params.sample_rate)
-        time = np.linspace(0, self.params.duration, n_samples)
-        self.time_vector = time
-        
-        if profile_type == "step":
-            # 阶跃响应
-            step_time = self.params.duration / 3
-            rotation = np.zeros_like(time)
-            rotation[time >= step_time] = self.params.rotation_amplitude
-            
-        elif profile_type == "sine":
-            # 正弦旋转
-            frequency = 1.0  # Hz
-            rotation = self.params.rotation_amplitude * np.sin(2 * np.pi * frequency * time)
-            
-        elif profile_type == "ramp":
-            # 斜坡
-            rotation = self.params.rotation_amplitude * time / self.params.duration
-            
-        elif profile_type == "random":
-            # 随机旋转（带限）
+        if profile_type == "random":
+            time = np.linspace(0, self.params.duration, n_samples)
             from scipy import signal
             rotation = np.random.randn(len(time)) * self.params.rotation_amplitude
             b, a = signal.butter(4, 0.1, 'low')
             rotation = signal.filtfilt(b, a, rotation)
-            
-        else:
-            raise ValueError(f"未知的旋转剖面类型: {profile_type}")
-            
-        return rotation
+            self.time_vector = time
+            return rotation
+        chunks = list(self.iter_rotation_profile_chunks(
+            chunk_size=max(n_samples, 1), profile_type=profile_type
+        ))
+        if not chunks:
+            raise ValueError("仿真采样点数必须至少为 2")
+        self.time_vector = np.concatenate([item[0] for item in chunks])
+        return np.concatenate([item[1] for item in chunks])
     
     def add_noise(
         self, signal: np.ndarray, noise_type: str = "white", rng=None
@@ -361,7 +393,7 @@ class LaserGyroSystemSimulator:
                 cumulative_phase = float(accumulated_chunk[-1])
 
             yield {
-                "time": time_axis[start:end],
+                "time": time_chunk,
                 "rotation_rate": rotation_chunk,
                 "frequency_shift": frequency_chunk,
                 "beat_frequency": beat_chunk,
@@ -392,17 +424,30 @@ class LaserGyroSystemSimulator:
         if chunk_size < 1:
             raise ValueError("chunk_size 必须大于 0")
 
-        # Materialize the deterministic input once so the flicker realization
-        # has the same full-record spectral definition independent of chunk size.
+        # Deterministic step/sine/ramp inputs are generated lazily per chunk.
+        # An explicitly supplied ndarray remains supported for existing callers.
         if rotation_profile is None:
-            rotation = self.generate_rotation_profile()
+            total_samples = int(self.params.duration * self.params.sample_rate)
+            if total_samples < 2:
+                raise ValueError("仿真采样点数必须至少为 2")
+            input_chunks = self.iter_rotation_profile_chunks(chunk_size=chunk_size)
+            self.time_vector = None
         else:
             rotation = np.asarray(rotation_profile, dtype=float)
             if rotation.ndim != 1 or rotation.size < 2:
                 raise ValueError("rotation_profile 必须是一维且至少包含 2 个采样点")
             if not np.all(np.isfinite(rotation)):
                 raise ValueError("rotation_profile 必须全部为有限数值")
-            self.time_vector = np.linspace(0, self.params.duration, rotation.size)
+            total_samples = int(rotation.size)
+            self.time_vector = None
+            def supplied_chunks():
+                for offset in range(0, total_samples, chunk_size):
+                    end = min(offset + chunk_size, total_samples)
+                    times = np.arange(offset, end, dtype=float) * (
+                        float(self.params.duration) / (total_samples - 1)
+                    )
+                    yield times, rotation[offset:end]
+            input_chunks = supplied_chunks()
 
         if seed is None:
             white_rng = pink_rng = brownian_rng = np.random
@@ -420,11 +465,8 @@ class LaserGyroSystemSimulator:
             if noise_enabled else None
         )
         brownian_state = 0.0
-        time_axis = self.time_vector
 
-        for start in range(0, rotation.size, chunk_size):
-            end = min(start + chunk_size, rotation.size)
-            ideal = rotation[start:end]
+        for time_chunk, ideal in input_chunks:
             frequency = self.sagnac.frequency_shift(ideal)
             if noise_enabled:
                 white = white_rng.standard_normal(end - start) * 1e-3 * noise_scale
