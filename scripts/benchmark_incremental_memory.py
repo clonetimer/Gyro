@@ -64,13 +64,14 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--profile", choices=("step", "sine", "ramp"), default="sine")
     parser.add_argument("--fault", default="none")
     parser.add_argument("--replay-points", type=int, default=20_000)
+    parser.add_argument("--replay-window-samples", type=int, default=100_000)
     parser.add_argument("--report-json", type=Path, default=None)
     return parser.parse_args()
 
 
 def main() -> int:
     args = parse_args()
-    if args.samples < 2 or args.chunk_size < 1 or args.sample_rate <= 0 or args.replay_points < 2:
+    if args.samples < 2 or args.chunk_size < 1 or args.sample_rate <= 0 or args.replay_points < 2 or args.replay_window_samples < 2:
         raise SystemExit("samples/replay-points 必须 >=2，chunk-size/sample-rate 必须为正数")
 
     args.output_dir.mkdir(parents=True, exist_ok=True)
@@ -132,12 +133,20 @@ def main() -> int:
         finalize_write_elapsed = time.perf_counter() - finalize_started
         writer = None
 
+        # Capture post-compute/write memory before replay. Replay only a bounded
+        # sample window; loading the entire record would intentionally allocate
+        # O(total_samples) arrays and contaminate the streaming memory result.
+        rss_after_write = process.memory_info().rss
+        replay_window_start = max(0, (emitted - args.replay_window_samples) // 2)
+        replay_window_stop = min(emitted, replay_window_start + args.replay_window_samples)
         replay_started = time.perf_counter()
         replay = load_result_window(
-            artifact_path, start=0, stop=emitted,
-            max_points=min(args.replay_points, emitted), downsample_mode="minmax",
+            artifact_path, start=replay_window_start, stop=replay_window_stop,
+            max_points=min(args.replay_points, replay_window_stop - replay_window_start),
+            downsample_mode="minmax",
         )
         replay_elapsed = time.perf_counter() - replay_started
+        rss_after_replay = process.memory_info().rss
         elapsed = time.perf_counter() - started
         final_memory_info = process.memory_info()
         peak_rss[0] = max(peak_rss[0], final_memory_info.rss)
@@ -182,7 +191,12 @@ def main() -> int:
             "chunk_write_s": write_elapsed,
             "manifest_finalize_s": finalize_write_elapsed,
             "window_replay_s": replay_elapsed,
+            "window_replay_start_sample": replay_window_start,
+            "window_replay_stop_sample": replay_window_stop,
+            "window_replay_samples_requested": replay_window_stop - replay_window_start,
             "window_replay_points": len(replay.get("time", [])),
+            "rss_after_chunk_write_bytes": rss_after_write,
+            "rss_after_window_replay_bytes": rss_after_replay,
             "elapsed_total_s": elapsed,
             "samples_per_second": emitted / elapsed if elapsed else None,
             "artifact_bytes": artifact_bytes,
