@@ -318,6 +318,7 @@ class SimulationController:
         terminal_status = "failed"
         error_message = None
         try:
+            self.simulation_results = None
             simulation_config = copy.deepcopy(self.config)
             self._run_seed = simulation_config.get("simulation", {}).get("seed")
             self._history_run_id = self.history_store.create_run(
