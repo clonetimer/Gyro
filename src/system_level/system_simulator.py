@@ -416,7 +416,7 @@ class LaserGyroSystemSimulator:
                 cumulative_phase = float(accumulated_chunk[-1])
 
             yield {
-                "time": time_chunk,
+                "time": time_axis[start:end],
                 "rotation_rate": rotation_chunk,
                 "frequency_shift": frequency_chunk,
                 "beat_frequency": beat_chunk,
@@ -490,26 +490,27 @@ class LaserGyroSystemSimulator:
         brownian_state = 0.0
 
         for time_chunk, ideal in input_chunks:
+            chunk_length = len(ideal)
             frequency = self.sagnac.frequency_shift(ideal)
             if noise_enabled:
-                white = white_rng.standard_normal(end - start) * 1e-3 * noise_scale
-                flicker = pink_stream.generate(end - start) * noise_scale
+                white = white_rng.standard_normal(chunk_length) * 1e-3 * noise_scale
+                flicker = pink_stream.generate(chunk_length) * noise_scale
                 if include_brownian:
-                    brownian_increments = brownian_rng.standard_normal(end - start) * 1e-7 * noise_scale
+                    brownian_increments = brownian_rng.standard_normal(chunk_length) * 1e-7 * noise_scale
                     brownian = np.cumsum(brownian_increments) + brownian_state
                     if brownian.size:
                         brownian_state = float(brownian[-1])
                 else:
-                    brownian = np.zeros(end - start, dtype=float)
+                    brownian = np.zeros(chunk_length, dtype=float)
                 noisy_frequency = frequency + white + flicker + brownian
             else:
-                white = np.zeros(end - start, dtype=float)
-                flicker = np.zeros(end - start, dtype=float)
-                brownian = np.zeros(end - start, dtype=float)
+                white = np.zeros(chunk_length, dtype=float)
+                flicker = np.zeros(chunk_length, dtype=float)
+                brownian = np.zeros(chunk_length, dtype=float)
                 noisy_frequency = frequency.copy()
 
             yield {
-                "time": time_axis[start:end],
+                "time": time_chunk,
                 "rotation_rate": ideal,
                 "frequency_shift": frequency,
                 "beat_frequency": self.sagnac.beat_frequency(ideal),
