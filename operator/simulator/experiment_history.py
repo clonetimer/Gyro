@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import math
+import os
 import sqlite3
 import uuid
 from datetime import datetime, timezone
@@ -25,6 +26,32 @@ def json_safe(value: Any) -> Any:
     if value is None or isinstance(value, (str, int, float, bool)):
         return value
     return str(value)
+
+
+def save_result_artifact(result: Optional[Dict[str, Any]], artifact_dir: str | Path,
+                         run_id: str) -> Optional[str]:
+    """Persist numeric result arrays in a pickle-free compressed NPZ artifact."""
+    if not isinstance(result, dict):
+        return None
+    arrays = {
+        key: np.asarray(value)
+        for key, value in result.items()
+        if isinstance(value, (np.ndarray, list, tuple))
+        and np.asarray(value).ndim > 0
+        and np.asarray(value).dtype.kind in "biufc"
+    }
+    if not arrays:
+        return None
+    directory = Path(artifact_dir)
+    directory.mkdir(parents=True, exist_ok=True)
+    target = directory / f"{run_id}.npz"
+    temporary = target.with_suffix(".npz.tmp")
+    with temporary.open("wb") as stream:
+        np.savez_compressed(stream, **arrays)
+        stream.flush()
+        os.fsync(stream.fileno())
+    os.replace(temporary, target)
+    return str(target.resolve())
 
 
 def summarize_result(result: Optional[Dict[str, Any]]) -> Dict[str, Any]:
@@ -77,9 +104,13 @@ class ExperimentHistoryStore:
                     status TEXT NOT NULL,
                     config_json TEXT NOT NULL,
                     summary_json TEXT NOT NULL DEFAULT '{}',
+                    artifact_path TEXT,
                     error TEXT
                 )
             """)
+            columns = {row["name"] for row in connection.execute("PRAGMA table_info(experiments)")}
+            if "artifact_path" not in columns:
+                connection.execute("ALTER TABLE experiments ADD COLUMN artifact_path TEXT")
             connection.execute(
                 "CREATE INDEX IF NOT EXISTS idx_experiments_created_at "
                 "ON experiments(created_at DESC)"
@@ -104,7 +135,8 @@ class ExperimentHistoryStore:
 
     def finish_run(self, run_id: str, status: str,
                    summary: Optional[Dict[str, Any]] = None,
-                   error: Optional[str] = None) -> None:
+                   error: Optional[str] = None,
+                   artifact_path: Optional[str] = None) -> None:
         if status not in {"completed", "cancelled", "failed"}:
             raise ValueError("终态必须为 completed/cancelled/failed")
         with self._connect() as connection:
