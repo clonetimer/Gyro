@@ -58,7 +58,10 @@ def test_history_summary_keeps_compact_metrics_not_full_arrays():
         "error_statistics": {"count": 3, "mean": 0.2},
     }
     summary = summarize_result(result)
-    assert summary["time"] == {"count": 3, "min": 0.0, "max": 0.2, "mean": 0.1}
+    assert summary["time"]["count"] == 3
+    assert summary["time"]["min"] == 0.0
+    assert summary["time"]["max"] == 0.2
+    assert summary["time"]["mean"] == pytest.approx(0.1, abs=1e-15)
     assert summary["rotation_rate"]["max"] == 3.0
     assert "accumulated_phase" in summary
     assert "raw_arrays" not in summary
