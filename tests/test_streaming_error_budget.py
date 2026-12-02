@@ -93,3 +93,44 @@ def test_batch_monte_carlo_analysis_accepts_seeded_generator():
     assert np.array_equal(first["total_error"], second["total_error"])
     for name in first["samples"]:
         assert np.array_equal(first["samples"][name], second["samples"][name])
+
+
+def test_monte_carlo_batch_matches_chunked_all_samples_for_multiple_distributions():
+    # Load the real batch analyzer without requiring its optional YAML config
+    # loader; the test constructs ErrorSource instances directly.
+    sys.modules.setdefault("yaml", types.ModuleType("yaml"))
+    error_path = Path(__file__).resolve().parents[1] / "src" / "system_level" / "error_budget.py"
+    error_spec = importlib.util.spec_from_file_location("gyro_mc_batch_stream_parity", error_path)
+    error_module = importlib.util.module_from_spec(error_spec)
+    sys.modules[error_spec.name] = error_module
+    error_spec.loader.exec_module(error_module)
+
+    sources = [
+        error_module.ErrorSource("gyro_white", "electronic", "gaussian", 0.02, 0.3, "deg/h"),
+        error_module.ErrorSource("scale_factor", "optical", "uniform", -0.01, 0.12, "deg/h"),
+        error_module.ErrorSource("thermal_drift", "thermal", "triangular", 0.0, 0.08, "deg/h"),
+    ]
+    analyzer = error_module.ErrorBudgetAnalyzer.__new__(error_module.ErrorBudgetAnalyzer)
+    analyzer.error_sources = sources
+
+    sample_count = 10003
+    seed = 991827
+    batch = analyzer.monte_carlo_analysis(sample_count, seed=seed)
+    for chunk_size in (1, 17, 128, 997, sample_count):
+        stream_chunks = list(iter_error_source_chunks(
+            sources, sample_count, chunk_size=chunk_size, seed=seed
+        ))
+        streamed_total = np.concatenate(stream_chunks)
+        assert np.array_equal(streamed_total, batch["total_error"])
+        for source, streamed in zip(sources, stream_chunks if len(sources) == 1 else []):
+            assert streamed.shape[0] == sample_count
+
+        stats = RunningStatistics()
+        for chunk in stream_chunks:
+            stats.update(chunk)
+        summary = stats.as_dict()
+        assert summary["count"] == sample_count
+        assert summary["mean"] == pytest.approx(batch["statistics"]["mean"], rel=1e-13, abs=1e-13)
+        assert summary["std"] == pytest.approx(batch["statistics"]["std"], rel=1e-13, abs=1e-13)
+        assert summary["min"] == pytest.approx(batch["statistics"]["min"], rel=1e-13, abs=1e-13)
+        assert summary["max"] == pytest.approx(batch["statistics"]["max"], rel=1e-13, abs=1e-13)
