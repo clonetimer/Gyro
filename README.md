@@ -20,7 +20,7 @@ python run_web_workbench.py
 默认仅监听本机 `127.0.0.1:8000`。如需局域网访问，可显式指定监听地址：
 
 ```bash
-python run_workbench.py --host 0.0.0.0 --port 8000
+python run_web_workbench.py --host 0.0.0.0 --port 8000
 ```
 
 可通过 `--config <path>` 指定配置 JSON。规范工作台入口为仓库根目录的 `run_web_workbench.py`；`run_workbench.py` 是旧 Flet GUI 的兼容入口。
