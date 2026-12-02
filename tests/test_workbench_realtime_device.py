@@ -180,6 +180,7 @@ def test_controller_persists_completed_batch_run(controller, tmp_path, monkeypat
     store = ExperimentHistoryStore(tmp_path / "history.sqlite3")
     controller.history_store = store
     controller.config["simulation"]["seed"] = 2468
+    controller.config["output"] = {"output_dir": str(tmp_path / "results")}
     controller.init_simulation = lambda: True
     controller.simulator = SimpleNamespace(
         simulate=lambda seed=None: {
@@ -196,6 +197,8 @@ def test_controller_persists_completed_batch_run(controller, tmp_path, monkeypat
     assert records[0]["seed"] == 2468
     assert records[0]["summary"]["rotation_rate"]["count"] == 3
     assert records[0]["summary"]["beat_frequency"]["mean"] == 101.0
+    assert records[0]["artifact_path"] is not None
+    assert Path(records[0]["artifact_path"]).is_file()
 
 
 def test_controller_persists_failed_initialization(controller, tmp_path):
