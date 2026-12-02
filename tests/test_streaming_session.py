@@ -88,7 +88,7 @@ sys.modules[dither_module.__name__] = dither_module
 
 sim_module = types.ModuleType(f"{PACKAGE}.system_simulator")
 class FaultInjectionStream:
-    def __init__(self, time_axis, fault_config, adjusted_rss_error, seed=None):
+    def __init__(self, time_axis, fault_config, adjusted_rss_error, seed=None, total_samples=None, duration=None):
         self.position = 0
         self.config = fault_config
         self.scale = adjusted_rss_error
