@@ -917,3 +917,11 @@ P0 审计已完成。现有代码具备复用基础，但当前 README 中的 We
 - 新增 API 测试：报告内容/下载头、共有指标对比、配置差异、不同种子/样本数警告、非法比较请求。
 - Playwright 测试扩展到设备页、部件详情和工况对比页。
 - 新一轮 CI 等待验证；尚未完成真实仿真按钮端到端和 Windows 用户设备验收。
+
+
+### P6.6 第二轮综合 CI 验收（2026-12-02）
+- Actions run #817 / `46878571913`，head `509b1c5ea9a5a1463fd827fa80eb8c61e1ca9392`：7/7 jobs PASS。
+- API/launcher 测试：189 passed，54 warnings；benchmark smoke 和 Python compileall PASS。
+- Playwright + Chromium 浏览器冒烟 PASS，覆盖首页、WebSocket、仿真配置入口、历史导航、设备结构页与环形谐振腔部件详情、工况对比页。
+- Windows RSS 矩阵 5 组全部 PASS：500k/50k、2M/10k、2M/50k、2M/100k、5M/50k。
+- 该 CI 验收不等于目标 Windows 设备真人验收，也不等于真实仿真从浏览器按钮启动、运行、报告下载的完整端到端流程已经通过；这些继续列为收口项。
