@@ -59,6 +59,7 @@ def main() -> int:
                 [sys.executable, "run_web_workbench.py", "--host", "127.0.0.1",
                  "--port", str(PORT), "--config", str(config_path)],
                 cwd=ROOT, stdout=log, stderr=subprocess.STDOUT,
+                env={**os.environ, "PYTHONIOENCODING": "utf-8", "PYTHONUTF8": "1"},
             )
             deadline = time.monotonic() + 45
             health = None
