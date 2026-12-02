@@ -65,3 +65,42 @@ def test_config_loader_rejects_invalid_simulation_parameters(tmp_path: Path):
 def test_default_config_exposes_working_noise_level():
     config = load_config()
     assert config["simulation"]["noise_level"] == 0.5
+
+
+def test_current_flet_runner_uses_browser_view_without_legacy_renderer():
+    from types import SimpleNamespace
+    from run_workbench import run_flet_web_app
+
+    calls = []
+    fake_flet = SimpleNamespace(
+        AppView=SimpleNamespace(WEB_BROWSER="browser"),
+        run=lambda target, **kwargs: calls.append((target, kwargs)),
+    )
+    target = lambda _page: None
+    run_flet_web_app(fake_flet, target, "127.0.0.1", 8000)
+
+    assert calls == [(target, {
+        "host": "127.0.0.1",
+        "port": 8000,
+        "view": "browser",
+    })]
+
+
+def test_legacy_flet_runner_uses_legacy_browser_view():
+    from types import SimpleNamespace
+    from run_workbench import run_flet_web_app
+
+    calls = []
+    fake_flet = SimpleNamespace(
+        WEB_BROWSER="legacy-browser",
+        app=lambda **kwargs: calls.append(kwargs),
+    )
+    target = lambda _page: None
+    run_flet_web_app(fake_flet, target, "localhost", 8123)
+
+    assert calls == [{
+        "target": target,
+        "host": "localhost",
+        "port": 8123,
+        "view": "legacy-browser",
+    }]
