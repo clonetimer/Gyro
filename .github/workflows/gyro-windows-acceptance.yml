@@ -73,7 +73,7 @@ jobs:
             commit = $env:GITHUB_SHA
             branch = $env:GITHUB_REF_NAME
             workflow_run_id = $env:GITHUB_RUN_ID
-            python = (python --version 2>&1 | Out-String).Trim()
+            python = (uv run --project .workbench python --version 2>&1 | Out-String).Trim()
             package = "gyro-r1-windows-acceptance.zip"
             sha256 = $Hash
             generated_utc = (Get-Date).ToUniversalTime().ToString("o")
