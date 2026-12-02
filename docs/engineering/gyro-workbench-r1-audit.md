@@ -754,3 +754,10 @@ P0 审计已完成。现有代码具备复用基础，但当前 README 中的 We
 - 噪声与故障每次仅保留当前块和固定大小状态；但完整链路峰值 RSS 尚未实测，不能仅凭代码结构宣称已通过内存性能验收。
 - 随机旋转剖面仍不支持分步模式，快速批量模式保留 legacy 整段 filtfilt。
 - 仍需完成 P6.4 长记录峰值 RSS/耗时基准、P6.5 Windows/Flet 实机端到端验收。
+
+
+### P6.1–P6.3 首轮 CI 反馈与修正记录（2026-12-02）
+- 旧提交 `487e5a410d573701efb826f8bb43937bc790fc1f` 对应 Actions run `46818731378` 失败：输入分块改造时一次字符串替换误改了既有 ideal-chunk 的 time 字段，并在 noisy-chunk 循环残留旧的 end/start 变量引用；另有一条 random profile 错误消息断言不匹配。
+- 已在后续提交修正：`eb8c2fbb9f5783c1859eacf36ce81e4618523621` 修复分块局部变量和时间轴；`1aadcac290ba6f479fec628271150299b0d23b11` 修正 random profile 限制断言。
+- P6.3 实现及配对测试提交：`d866aa3fd7fcced9a97f9f49615b9c54c2430ddd`、`ba82b3232eb7f5bbcce4aa728dfeffd9e4795336`、`a51b10bf358435976966b4e643fb2a90f3d6071a`、`efd5b93324a636fd3a0b77de5a4658ce95ff1188`。
+- 当前最新 head 为后续修正提交；截至本记录，GitHub 接口未返回该 head 的新 Actions run 或 combined status。因此，旧 run 的失败不能作为最新代码的最终结论，最新代码也不能登记 CI PASS。必须在有新运行结果后再验收。
