@@ -17,7 +17,7 @@ from typing import Any, Literal
 
 import numpy as np
 from fastapi import FastAPI, HTTPException, Query, WebSocket, WebSocketDisconnect
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -42,7 +42,8 @@ if not hasattr(system_package, "__path__"):
 from gyro_config import validate_simulation_config
 from run_workbench import load_config
 from simulator.simulation_controller import SimulationController
-from simulator.experiment_history import json_safe, load_result_window, summarize_result
+from simulator.experiment_history import compare_run_summaries, json_safe, load_result_window, summarize_result
+from .reporting import build_experiment_report, compare_experiments
 
 API_VERSION = "gyro-workbench-api.v1"
 WEB_ROOT = Path(__file__).with_name("static")
@@ -239,12 +240,39 @@ def create_app(
             raise HTTPException(status_code=422, detail=str(exc)) from exc
         return {"items": json_safe(records), "count": len(records)}
 
+    @app.get("/api/v1/runs/compare")
+    def compare_runs(
+        first_run_id: str = Query(..., min_length=1),
+        second_run_id: str = Query(..., min_length=1),
+    ) -> dict[str, Any]:
+        if first_run_id == second_run_id:
+            raise HTTPException(status_code=422, detail="请选择两条不同的实验记录")
+        first = runtime.history_store.get_run(first_run_id)
+        second = runtime.history_store.get_run(second_run_id)
+        if first is None or second is None:
+            raise HTTPException(status_code=404, detail="其中一条实验记录不存在")
+        if first.get("status") != "completed" or second.get("status") != "completed":
+            raise HTTPException(status_code=409, detail="只有已完成实验可以进行对比")
+        return json_safe(compare_experiments(first, second, compare_run_summaries))
+
     @app.get("/api/v1/runs/{run_id}")
     def get_run(run_id: str) -> dict[str, Any]:
         record = runtime.history_store.get_run(run_id)
         if record is None:
             raise HTTPException(status_code=404, detail="实验记录不存在")
         return json_safe(record)
+
+    @app.get("/api/v1/runs/{run_id}/report")
+    def download_run_report(run_id: str) -> PlainTextResponse:
+        record = runtime.history_store.get_run(run_id)
+        if record is None:
+            raise HTTPException(status_code=404, detail="实验记录不存在")
+        report_text = build_experiment_report(record)
+        return PlainTextResponse(
+            report_text,
+            media_type="text/plain; charset=utf-8",
+            headers={"Content-Disposition": f'attachment; filename="gyro-{run_id}.txt"'},
+        )
 
     @app.get("/api/v1/runs/{run_id}/window")
     def get_run_window(
