@@ -18,9 +18,21 @@ jobs:
         with:
           python-version: "3.11"
       - name: Install test dependency
-        run: python -m pip install --upgrade pytest numpy matplotlib flet
+        run: python -m pip install --upgrade pytest numpy scipy matplotlib flet psutil
       - name: Test canonical launcher and configuration loading
         run: python -m pytest tests/test_workbench_launcher.py tests/test_gyro_config.py tests/test_workbench_realtime_device.py tests/test_incremental_signal_kernel.py tests/test_control_response_characterization.py tests/test_allan_analysis.py tests/test_discrete_control.py tests/test_streaming_error_budget.py tests/test_streaming_session.py tests/test_random_streams.py tests/test_experiment_history.py tests/test_analysis_report.py tests/test_frequency_lock_plant.py tests/test_dither_control_stream.py tests/test_dual_loop_coordinator.py tests/test_streaming_runtime.py -q
+      - name: Incremental pipeline benchmark smoke
+        run: >-
+          python scripts/benchmark_incremental_memory.py
+          --samples 20000 --chunk-size 1024 --fault detector_noise
+          --output-dir ${{ runner.temp }}/gyro-benchmark-data
+          --report-json ${{ runner.temp }}/gyro-benchmark.json
+      - name: Upload benchmark smoke evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: gyro-incremental-benchmark-smoke
+          path: ${{ runner.temp }}/gyro-benchmark.json
+          if-no-files-found: error
       - name: Compile changed Python modules
         run: >-
           python -m compileall -q
