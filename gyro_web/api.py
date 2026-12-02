@@ -117,6 +117,10 @@ def create_app(
 
     def status_payload() -> dict[str, Any]:
         payload = runtime.get_simulation_status()
+        if runtime._launching and not runtime.is_running:
+            payload["is_running"] = True
+            payload["progress_mode"] = "launching"
+            payload["progress_source"] = "worker_startup"
         payload["run_id"] = runtime._history_run_id
         payload["execution_mode"] = runtime.execution_mode
         payload["message"] = "running" if payload.get("is_running") else "idle"
