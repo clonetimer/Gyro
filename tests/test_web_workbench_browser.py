@@ -117,6 +117,20 @@ def test_browser_workbench_starts_and_connects_to_api(tmp_path):
                 page.locator(f'[data-open="{run_id}"]').click()
                 page.locator("#history-detail").wait_for(state="visible", timeout=10000)
 
+                page.locator("#window-start").fill("0")
+                page.locator("#window-stop").fill("100")
+                page.locator("#window-points").fill("10")
+                with page.expect_download() as csv_info:
+                    page.locator("#export-window").click()
+                csv_path = tmp_path / "raw.csv"
+                csv_info.value.save_as(csv_path)
+                import csv
+                with csv_path.open(encoding="utf-8-sig", newline="") as stream:
+                    rows = list(csv.DictReader(stream))
+                assert len(rows) == 100
+                assert "time" in rows[0] and "rotation_rate" in rows[0]
+                assert abs(float(rows[1]["time"]) - float(rows[0]["time"]) - 0.0005) < 1e-9
+
                 with page.expect_download() as download_info:
                     page.locator("#download-report").click()
                 report_download = download_info.value
