@@ -713,3 +713,23 @@ P0 审计已完成。现有代码具备复用基础，但当前 README 中的 We
 - 暂停/取消仍是块边界协作式，不是硬实时中断；checkpoint 仍仅为进程内 generator 状态。
 - CI 通过只证明自动化契约；Windows/Flet 实机验收、长记录真实峰值内存和耗时必须单独提供证据。
 - 不扩展到执行器标定、真实机械抖动建模或整机性能指标认证；这些超出 R1 当前工作台收敛范围。
+
+
+## 43. P6.1/P6.2 确定性输入分块生成（2026-12-02）
+
+### 实现
+- 新增 `_rotation_profile_chunk(start, stop, total, profile_type)`，step/sine/ramp 按样本索引计算局部时间轴和旋转输入，不分配整段时间/旋转数组。
+- 新增 `iter_rotation_profile_chunks(chunk_size, profile_type)`，按 chunk_size 逐块产出确定性输入。
+- `iter_noisy_signal_chunks(rotation_profile=None)` 改为直接消费输入块；显式 ndarray 输入继续兼容。
+- `StreamingGyroSession` 支持不持有 rotation_profile，仅记录 sample_count；工作台 incremental 入口不再调用 `generate_rotation_profile()`。
+- random profile 依赖整段 `scipy.signal.filtfilt`。分步分块接口明确拒绝该 profile，不以分块独立滤波伪造等价结果；快速批量路径保留原实现。
+
+### 回归验证新增
+- step/sine/ramp 对 chunk_size=1/7/64 分别与 legacy `np.linspace` 时间轴及对应解析表达式对照。
+- noisy incremental kernel 在 rotation_profile=None 时逐块输出，验证总样本数、每块长度及 `simulator.time_vector is None`。
+- random profile 分块入口必须明确拒绝，不允许静默回退到整段分配。
+
+### 尚未完成
+- P6.3 故障流仍保留完整 time_axis，六类随机故障仍预生成整段 random_fault_record；这是下一项内存热点。
+- P6.4 峰值 RSS/耗时基准和 P6.5 Windows/Flet 端到端实机验收未完成。
+- 因而本轮只登记“确定性输入生成分块化”，不登记全链路 O(chunk_size) 或 R1 完成。
