@@ -26,7 +26,7 @@ jobs:
           python -m compileall -q
           gyro_config.py run_workbench.py
           operator/__init__.py operator/gui/config_panel.py
-          operator/gui/monitor_panel.py operator/gui/main_window.py
+          operator/gui/monitor_panel.py operator/gui/main_window.py operator/gui/replay_panel.py
           operator/simulator/simulation_controller.py
           operator/simulator/simulation_controller.py
           src/system_level/system_simulator.py
