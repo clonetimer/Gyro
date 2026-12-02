@@ -19,6 +19,7 @@ import platform
 import sys
 import threading
 import time
+import types
 from pathlib import Path
 
 import numpy as np
@@ -27,6 +28,16 @@ import psutil
 ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
+
+# Load only the system-level namespace. The top-level src/__init__.py eagerly
+# imports unrelated circuit/device/visualization stacks that are not part of
+# this benchmark and would add unrelated optional dependencies.
+src_package = types.ModuleType("src")
+src_package.__path__ = [str(ROOT / "src")]
+sys.modules.setdefault("src", src_package)
+system_package = types.ModuleType("src.system_level")
+system_package.__path__ = [str(ROOT / "src" / "system_level")]
+sys.modules.setdefault("src.system_level", system_package)
 
 from src.system_level.streaming_session import StreamingGyroSession
 from src.system_level.system_simulator import LaserGyroSystemSimulator, SimulationParameters
