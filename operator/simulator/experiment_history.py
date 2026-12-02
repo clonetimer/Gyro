@@ -206,10 +206,23 @@ def load_result_window(
         if not isinstance(channels, list) or not isinstance(filenames, list):
             raise ValueError("分步工件清单结构无效")
         collected: Dict[str, list[np.ndarray]] = {key: [] for key in channels}
+        chunk_sizes = manifest.get("chunk_sizes")
+        if chunk_sizes is not None and (
+            not isinstance(chunk_sizes, list)
+            or len(chunk_sizes) != len(filenames)
+            or any(not isinstance(size, int) or size < 0 for size in chunk_sizes)
+        ):
+            raise ValueError("分步工件 chunk_sizes 索引无效")
         cursor = 0
-        for filename in filenames:
+        for index, filename in enumerate(filenames):
             if not isinstance(filename, str) or Path(filename).name != filename:
                 raise ValueError("分步工件清单包含非法文件名")
+            chunk_length_hint = chunk_sizes[index] if chunk_sizes is not None else None
+            chunk_start = cursor
+            chunk_end = cursor + chunk_length_hint if chunk_length_hint is not None else None
+            if chunk_end is not None and (chunk_end <= start or chunk_start >= end):
+                cursor = chunk_end
+                continue
             chunk_path = (path.parent / filename).resolve()
             try:
                 chunk_path.relative_to(path.parent.resolve())
@@ -217,8 +230,6 @@ def load_result_window(
                 raise ValueError("分步工件清单包含目录外路径")
             if not chunk_path.is_file():
                 raise FileNotFoundError(f"分步数据块缺失: {filename}")
-            # Chunk boundaries are read from each selected NPZ; unselected
-            # chunks are skipped without decompression.
             with np.load(chunk_path, allow_pickle=False) as archive:
                 if set(archive.files) != set(channels):
                     raise ValueError("分步数据块通道与清单不一致")
@@ -233,8 +244,10 @@ def load_result_window(
                 if len(lengths) != 1:
                     raise ValueError("分步数据块通道长度不一致")
                 chunk_length = next(iter(lengths))
-                chunk_start, chunk_end = cursor, cursor + chunk_length
-                overlap_start, overlap_end = max(start, chunk_start), min(end, chunk_end)
+                if chunk_length_hint is not None and chunk_length != chunk_length_hint:
+                    raise ValueError("数据块长度与 manifest 索引不一致")
+                chunk_end = cursor + chunk_length
+                overlap_start, overlap_end = max(start, cursor), min(end, chunk_end)
                 if overlap_start < overlap_end:
                     local_start, local_end = overlap_start - cursor, overlap_end - cursor
                     for key, values in values_by_key.items():
