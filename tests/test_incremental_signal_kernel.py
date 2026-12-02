@@ -735,3 +735,17 @@ def test_fault_stream_without_full_time_axis_matches_legacy_axis_path(fault_type
     reference = run(True, count)
     np.testing.assert_allclose(run(False, 1), reference, rtol=1e-12, atol=1e-15)
     np.testing.assert_allclose(run(False, 7), reference, rtol=1e-12, atol=1e-15)
+
+
+def test_streaming_kernel_honors_explicit_sample_count_over_float_product():
+    simulator = make_simulator(sample_rate=20, duration=1.0)
+    simulator.params.rotation_profile = "ramp"
+    simulator.params.noise_enabled = False
+    chunks = list(simulator.iter_noisy_signal_chunks(
+        rotation_profile=None, chunk_size=4, seed=7, sample_count=21
+    ))
+    time_axis = np.concatenate([chunk["time"] for chunk in chunks])
+    rotation = np.concatenate([chunk["rotation_rate"] for chunk in chunks])
+    assert time_axis.size == 21
+    assert rotation.size == 21
+    np.testing.assert_allclose(time_axis, np.linspace(0.0, 1.0, 21), atol=1e-15)
