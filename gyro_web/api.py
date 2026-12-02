@@ -358,7 +358,10 @@ def create_app(
             frequencies = np.fft.rfftfreq(rate.size, d=sample_period)
             psd = (np.abs(spectrum) ** 2) / (rate.size * (1.0 / sample_period))
             if rate.size > 1:
-                psd[1:-1] *= 2.0
+                if rate.size % 2 == 0:
+                    psd[1:-1] *= 2.0
+                else:
+                    psd[1:] *= 2.0
             dominant_index = int(np.argmax(psd[1:]) + 1) if psd.size > 1 else 0
             stride = max(1, int(np.ceil(frequencies.size / preview_limit)))
             return json_safe({
