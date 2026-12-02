@@ -54,6 +54,18 @@ def save_result_artifact(result: Optional[Dict[str, Any]], artifact_dir: str | P
     return str(target.resolve())
 
 
+def load_result_artifact(artifact_path: str | Path) -> Dict[str, np.ndarray]:
+    """Load numeric arrays only; pickle/object arrays are never enabled."""
+    path = Path(artifact_path).expanduser().resolve()
+    if not path.is_file() or path.suffix.lower() != ".npz":
+        raise FileNotFoundError(f"实验结果文件不存在或格式不支持: {path}")
+    with np.load(path, allow_pickle=False) as archive:
+        return {
+            key: np.array(archive[key], copy=True)
+            for key in archive.files
+        }
+
+
 def summarize_result(result: Optional[Dict[str, Any]]) -> Dict[str, Any]:
     """Build a compact result index; do not persist full time-series arrays."""
     if not isinstance(result, dict):
