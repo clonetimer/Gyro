@@ -226,3 +226,16 @@ def test_history_delete_refuses_artifact_outside_managed_directory(tmp_path):
     with pytest.raises(ValueError, match="目录之外"):
         store.delete_run(run_id)
     assert store.get_run(run_id) is not None
+
+
+def test_chunked_manifest_rejects_missing_or_escaping_chunk(tmp_path):
+    import json
+
+    writer = ChunkedResultWriter(tmp_path / "experiments", "manifest-run")
+    writer.append({"time": np.arange(4), "signal": np.arange(4) * 2})
+    manifest_path = Path(writer.finalize())
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    manifest["chunks"] = ["../outside.npz"]
+    manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+    with pytest.raises(ValueError, match="非法文件名"):
+        load_result_artifact(manifest_path)
