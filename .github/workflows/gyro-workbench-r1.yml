@@ -1,6 +1,7 @@
 name: Gyro Workbench R1
 
 on:
+  workflow_dispatch:
   push:
     branches:
       - main
@@ -109,3 +110,69 @@ jobs:
           src/system_level/dual_loop_coordinator.py
           src/system_level/streaming_runtime.py src/system_level/control_loops.py
           scripts/benchmark_incremental_memory.py gyro_web/api.py gyro_web/reporting.py
+
+
+  windows-acceptance-package:
+    name: Build tested Windows acceptance package
+    needs: [windows-memory-benchmarks, web-browser-smoke, launcher-tests]
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout exact tested source
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+      - name: Set up Python 3.11 x64
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          architecture: "x64"
+      - name: Install focused runtime dependencies
+        shell: pwsh
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements-workbench.txt
+      - name: Compile and run real Windows smoke acceptance
+        shell: pwsh
+        run: |
+          python -m compileall -q gyro_config.py run_workbench.py run_web_workbench.py gyro_web operator/simulator src/system_level scripts/windows_acceptance_smoke.py
+          python scripts/windows_acceptance_smoke.py
+      - name: Assemble tested source ZIP and SHA-256
+        shell: pwsh
+        run: |
+          $Stage = Join-Path $env:RUNNER_TEMP "gyro-r1-windows-acceptance"
+          $Zip = Join-Path $env:RUNNER_TEMP "gyro-r1-windows-acceptance.zip"
+          New-Item -ItemType Directory -Force -Path $Stage | Out-Null
+          git archive --format=tar HEAD | tar -xf - -C $Stage
+          New-Item -ItemType Directory -Force -Path (Join-Path $Stage "scripts") | Out-Null
+          Copy-Item scripts/install_gyro_windows.ps1 (Join-Path $Stage "scripts")
+          Copy-Item scripts/start_gyro_workbench_windows.ps1 (Join-Path $Stage "scripts")
+          Copy-Item scripts/run_windows_acceptance.ps1 (Join-Path $Stage "scripts")
+          Copy-Item scripts/windows_acceptance_smoke.py (Join-Path $Stage "scripts")
+          Set-Content -Path (Join-Path $Stage "BUILD_COMMIT.txt") -Value $env:GITHUB_SHA -Encoding ascii
+          Set-Content -Path (Join-Path $Stage "BUILD_RUN.txt") -Value $env:GITHUB_RUN_ID -Encoding ascii
+          Compress-Archive -Path (Join-Path $Stage "*") -DestinationPath $Zip -CompressionLevel Optimal
+          $Hash = (Get-FileHash -Algorithm SHA256 $Zip).Hash.ToLowerInvariant()
+          Set-Content -Path (Join-Path $env:RUNNER_TEMP "gyro-r1-windows-acceptance.sha256") -Value "$Hash  gyro-r1-windows-acceptance.zip" -Encoding ascii
+          $Manifest = @{
+            product = "Gyro R1 Windows Acceptance Build"
+            commit = $env:GITHUB_SHA
+            branch = $env:GITHUB_REF_NAME
+            workflow_run_id = $env:GITHUB_RUN_ID
+            python = (python --version 2>&1 | Out-String).Trim()
+            package = "gyro-r1-windows-acceptance.zip"
+            sha256 = $Hash
+            generated_utc = (Get-Date).ToUniversalTime().ToString("o")
+            note = "Source ZIP; installs runtime dependencies on target Windows PC. Not a standalone/offline executable."
+          } | ConvertTo-Json -Depth 5
+          Set-Content -Path (Join-Path $env:RUNNER_TEMP "gyro-r1-windows-acceptance-manifest.json") -Value $Manifest -Encoding utf8
+      - name: Upload Windows acceptance package
+        uses: actions/upload-artifact@v4
+        with:
+          name: gyro-r1-windows-acceptance-${{ github.run_number }}
+          path: |
+            ${{ runner.temp }}/gyro-r1-windows-acceptance.zip
+            ${{ runner.temp }}/gyro-r1-windows-acceptance.sha256
+            ${{ runner.temp }}/gyro-r1-windows-acceptance-manifest.json
+          if-no-files-found: error
+          retention-days: 14
