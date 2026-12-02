@@ -46,7 +46,7 @@ class MonitorPanel:
         self.simulation_data = None
         self._stream_history = {"time": [], "rotation_rate": [], "beat_frequency": []}
         self._stream_chunk_count = 0
-        self.signal_chart = ft.Image(width=900, height=330, fit=ft.ImageFit.CONTAIN)
+        self.signal_chart = ft.Image(width=900, height=330, fit=ft.BoxFit.CONTAIN)
         self.mode_selector = ft.Dropdown(
             label="运行模式",
             value="fast",
