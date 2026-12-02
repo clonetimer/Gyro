@@ -491,7 +491,7 @@ class ReplayPanel:
         default_base64 = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII="
         
         self.graph_image = ft.Image(
-            src_base64=default_base64,
+            src=default_base64,
             fit=ft.BoxFit.CONTAIN,
             expand=True
         )
@@ -662,7 +662,7 @@ class ReplayPanel:
             img_base64 = base64.b64encode(buf.getvalue()).decode('utf-8')
             
             # 更新图像显示
-            self.graph_image.src_base64 = img_base64
+            self.graph_image.src = img_base64
             self.graph_image.update()
             
             # 关闭图形，释放资源
