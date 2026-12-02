@@ -376,14 +376,17 @@ class LaserGyroSystemSimulator:
         seed: Optional[int] = None,
         include_brownian: bool = False,
     ):
-        """Yield Sagnac chunks using the legacy batch noise contract by default.
+        """Yield Sagnac chunks with bounded-state stochastic noise.
 
-        The existing batch simulate() path adds white and flicker noise only;
-        Brownian noise is therefore opt-in here to avoid silently changing
-        model semantics. White/Brownian random arrays and the global spectral
-        flicker realization are materialized once so chunk boundaries do not
-        change their seeded samples.
-        This method is an incremental signal/noise primitive, not the complete
+        White and Brownian increments are drawn per chunk from independent RNG
+        substreams. Flicker noise uses a stateful Voss-McCartney pink-noise
+        approximation whose state is O(rows), independent of record length.
+        Its seeded realization is invariant to chunk boundaries, but is not
+        bitwise-equivalent to the legacy whole-record FFT flicker realization
+        used by batch simulate(). Brownian remains opt-in to preserve the
+        default batch model semantics.
+
+        This remains an incremental signal/noise primitive, not the complete
         system simulator (control, fault and error-budget states are separate).
         """
         if chunk_size < 1:
