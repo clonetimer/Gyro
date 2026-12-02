@@ -100,7 +100,11 @@ class StreamingGyroSession:
                     seed=self.random_seeds["fault_injection"],
                     total_samples=self.sample_count,
                     duration=self.simulator.params.duration,
-                    sample_period=1.0 / float(self.simulator.params.sample_rate),
+                    sample_period=(
+                        1.0 / float(self.simulator.params.sample_rate)
+                        if getattr(self.simulator.params, "sample_rate", None) is not None
+                        else None
+                    ),
                 )
 
             # Treat the difference between noisy and ideal frequency shift as
