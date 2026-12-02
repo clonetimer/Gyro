@@ -390,8 +390,6 @@ class SimulationController:
                     self.status_callback("模型计算完成，开始实时结果展示")
                 self._stream_completed_results(self.simulation_results)
 
-            if self.status_callback:
-                self.status_callback("仿真完成")
             if (
                 self.data_callback
                 and self.simulation_results
@@ -405,14 +403,24 @@ class SimulationController:
         except Exception as exc:
             error_message = f"{type(exc).__name__}: {exc}"
             logging.exception("[ERROR] 仿真执行失败")
-            if self.status_callback:
-                self.status_callback(f"仿真失败: {exc}")
         finally:
             self._finish_history(terminal_status, error_message)
             self.is_running = False
             self.is_paused = False
             with self._start_lock:
                 self._launching = False
+            # Publish the terminal state only after lifecycle flags and history
+            # have been finalized. Otherwise browser clients receive a final
+            # "completed" event that still says is_running=True and leave the
+            # run controls disabled indefinitely.
+            if self.status_callback:
+                if terminal_status == "completed":
+                    terminal_message = "仿真完成"
+                elif terminal_status == "cancelled":
+                    terminal_message = "仿真已取消"
+                else:
+                    terminal_message = f"仿真失败: {error_message or '未知错误'}"
+                self.status_callback(terminal_message)
 
     def start_simulation(self):
         """Start one simulation worker; reject duplicate launch races."""
