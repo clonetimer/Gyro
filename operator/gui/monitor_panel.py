@@ -257,9 +257,10 @@ class MonitorPanel:
         self.start_button.disabled = running
         self.mode_selector.disabled = running
         self.speed_selector.disabled = running or self.mode_selector.value != "realtime"
-        can_control = running and self.mode_selector.value == "incremental"
-        self.pause_button.disabled = not can_control
-        self.stop_button.disabled = not can_control
+        # The incremental runner is not controllable until its session has
+        # actually been created and the worker reports "分步仿真开始".
+        self.pause_button.disabled = True
+        self.stop_button.disabled = True
         if not running:
             self.pause_button.text = "暂停 / 恢复"
 
