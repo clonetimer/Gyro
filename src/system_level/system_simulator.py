@@ -278,7 +278,10 @@ class LaserGyroSystemSimulator:
         spectrum = np.zeros(n, dtype=complex)
         spectrum[1:n//2 + 1] = np.sqrt(psd) * np.exp(1j * phase)
         # 只赋值到n-1，确保长度匹配
-        spectrum[n//2 + 1:n] = np.conj(spectrum[1:n//2][::-1])
+        # For odd record lengths there is no Nyquist bin; include the
+        # highest positive-frequency bin in the mirrored half.
+        mirror_stop = (n + 1) // 2
+        spectrum[n//2 + 1:n] = np.conj(spectrum[1:mirror_stop][::-1])
         
         noise = np.real(np.fft.ifft(spectrum))
         noise = noise / np.std(noise) * 1e-7  # 归一化
