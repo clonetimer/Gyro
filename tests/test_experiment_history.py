@@ -103,3 +103,29 @@ def test_npz_artifact_loader_rejects_object_arrays(tmp_path):
     np.savez(unsafe, payload=np.array([{"not": "safe"}], dtype=object))
     with pytest.raises(ValueError):
         load_result_artifact(unsafe)
+
+
+def test_existing_history_database_migrates_artifact_path_column(tmp_path):
+    import sqlite3
+
+    database = tmp_path / "legacy.sqlite3"
+    with sqlite3.connect(database) as connection:
+        connection.execute("""
+            CREATE TABLE experiments (
+                run_id TEXT PRIMARY KEY,
+                created_at TEXT NOT NULL,
+                started_at TEXT NOT NULL,
+                finished_at TEXT,
+                mode TEXT NOT NULL,
+                seed INTEGER,
+                status TEXT NOT NULL,
+                config_json TEXT NOT NULL,
+                summary_json TEXT NOT NULL DEFAULT '{}',
+                error TEXT
+            )
+        """)
+    store = ExperimentHistoryStore(database)
+    record_id = store.create_run("fast", None, {})
+    store.finish_run(record_id, "completed", {})
+    record = store.get_run(record_id)
+    assert record["artifact_path"] is None
