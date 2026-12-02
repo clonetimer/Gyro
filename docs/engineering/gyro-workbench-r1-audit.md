@@ -825,3 +825,30 @@ P0 审计已完成。现有代码具备复用基础，但当前 README 中的 We
 - Windows 5 组矩阵首次运行中，部分作业已成功；修正后的新矩阵等待新提交触发。
 - P6.4 只有在修正口径下完成 500k/2M/5M 记录、不同 chunk_size 的 Windows 结果比较后，才可登记性能基准验收。
 - GitHub windows-latest 是托管 Windows runner，不等于用户自己的 Windows 设备；P6.5 仍需目标设备/Flet 浏览器实机验收。
+
+
+## 47. P6.4 Windows 长记录基准复测结果（2026-12-02）
+
+### 修正口径后的 Windows runner 实测
+- 最新 workflow run `46825480077` / `Gyro Workbench R1` 全部 6 个 job PASS：Linux 173 tests + smoke/compile，以及 5 组 Windows 长记录矩阵。
+- Windows 环境：`Windows-10-10.0.26100-SP0`，Python 3.11；每个 case 独立 runner 进程；detector_noise、seed=20261202；固定回放窗口 100,000 samples。
+
+| 样本数 | chunk_size | 峰值 RSS 增量 | 计算耗时 | 写盘耗时 | 窗口回放耗时 | 吞吐 |
+|---:|---:|---:|---:|---:|---:|---:|
+| 500,000 | 50,000 | 32.77 MiB | 2.27 s | 1.56 s | 0.29 s | 121,338 samples/s |
+| 2,000,000 | 10,000 | 24.43 MiB | 6.84 s | 4.74 s | 0.23 s | 169,371 samples/s |
+| 2,000,000 | 50,000 | 33.03 MiB | 12.65 s | 7.35 s | 0.49 s | 97,560 samples/s |
+| 2,000,000 | 100,000 | 43.17 MiB | 12.34 s | 7.33 s | 0.52 s | 99,040 samples/s |
+| 5,000,000 | 50,000 | 32.99 MiB | 22.68 s | 15.86 s | 0.30 s | 128,694 samples/s |
+
+### 结果解释
+- 5M 样本、chunk_size=50k 的峰值 RSS 增量约 32.99 MiB，与 500k/50k 的 32.77 MiB、2M/50k 的 33.03 MiB 接近；在本测试工况中，峰值内存没有随总样本数从 0.5M 增至 5M 而同比增长，符合分块计算/分块写盘的有界内存预期。
+- 固定 2M 样本时，chunk_size 从 10k 增至 50k/100k，峰值 RSS 增量从 24.43 MiB 增至 33.03/43.17 MiB；说明块大小确实影响峰值内存，默认 50k 是内存和吞吐之间的折中候选，仍需在目标设备确认。
+- 5M 记录的 NPZ 工件约 303.9 MB；计算约 22.68 s、写盘约 15.86 s。当前瓶颈已较明显地转向数据压缩/写盘，后续若需优化应优先研究压缩级别/后台写盘，不应先改物理仿真算法。
+- 所有 case 使用中部 100k 样本窗口回放；回放 RSS 不再因请求完整波形而污染峰值。Windows peak working set 与 10 ms RSS 采样取较大值；该指标是进程 Working Set，不等于私有内存/USS。
+
+### 证据与结论
+- Run `46825480077`：Linux 测试、基准 smoke、compileall 与五组 Windows benchmark 全部 PASS。
+- 工件：`gyro-windows-benchmark-500000-50000`、`gyro-windows-benchmark-2000000-10000`、`gyro-windows-benchmark-2000000-50000`、`gyro-windows-benchmark-2000000-100000`、`gyro-windows-benchmark-5000000-50000`；均保留 JSON 原始测量。
+- 本轮可登记 **P6.4 托管 Windows runner 长记录性能基准 PASS**。这不是用户目标 PC 的硬件认证，也不覆盖长时间多次连续运行、Flet GUI 同时绘图时的额外内存。
+- P6.5 仍未完成：需要用户目标 Windows 设备真实启动 Flet 浏览器工作台，验收快速/分步仿真、暂停/恢复/取消、历史详情、窗口回放、CSV 导出及异常退出恢复。
