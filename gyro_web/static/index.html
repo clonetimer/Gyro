@@ -20,6 +20,7 @@
         <div class="section-label">工作区</div>
         <button class="nav active" data-view="simulation">◉ <span>仿真实验</span></button>
         <button class="nav" data-view="history">▤ <span>实验历史</span></button>
+        <button class="nav" data-view="analysis">⌁ <span>数据分析</span></button>
         <div class="sidebar-note"><b>仿真内核</b><span>Laser Gyro System</span><span>物理模型与 Web 界面独立运行</span></div>
       </aside>
       <main>
@@ -64,6 +65,21 @@
             <div class="panel-heading"><div><h2>信号预览</h2><p>实时展示当前仿真输出的有限点数预览；科研分析应使用原始数据。</p></div><span class="chart-key"><i></i>旋转速率</span></div>
             <canvas id="signal-chart" height="240"></canvas>
             <div id="chart-empty" class="chart-empty">启动仿真后显示信号预览</div>
+          </section>
+        </section>
+        <section id="view-analysis" class="view">
+          <div class="page-heading"><div><div class="eyebrow">SCIENTIFIC ANALYSIS</div><h1>数据分析</h1><p>对已完成实验的原始样本进行时域、频域、Allan deviation 和残差分布分析。</p></div></div>
+          <section class="panel">
+            <div class="window-controls">
+              <label>实验编号<input id="analysis-run-id" type="text" placeholder="从实验历史复制 run_id"></label>
+              <label>分析类型<select id="analysis-kind"><option value="time">时域统计</option><option value="frequency">频域 / PSD</option><option value="allan">Allan deviation</option><option value="noise">去均值残差分布</option></select></label>
+              <label>起始样本<input id="analysis-start" type="number" min="0" value="0"></label>
+              <label>结束样本<input id="analysis-stop" type="number" min="2" placeholder="留空表示记录末尾"></label>
+              <button id="run-analysis" class="button primary">执行分析</button>
+            </div>
+            <div class="panel-heading"><div><h2>分析曲线</h2><p id="analysis-caption">请选择已完成实验并执行分析。</p></div></div>
+            <canvas id="analysis-chart" height="240"></canvas>
+            <pre id="analysis-summary" class="summary">等待分析…</pre>
           </section>
         </section>
         <section id="view-history" class="view">
