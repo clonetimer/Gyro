@@ -25,7 +25,10 @@ try:
     from src.system_level.system_simulator import (
         LaserGyroSystemSimulator, SimulationParameters
     )
-    from .experiment_history import ExperimentHistoryStore, save_result_artifact, summarize_result
+    from .experiment_history import (
+        ChunkedResultWriter, ExperimentHistoryStore,
+        save_result_artifact, summarize_result,
+    )
     logging.info("[SUCCESS] 成功导入系统级仿真器")
 except ImportError as e:
     logging.error(f"[ERROR] 导入系统级仿真器失败: {e}")
@@ -70,6 +73,8 @@ class SimulationController:
         self.simulation_start_time = None
         self.simulation_duration = 0.0
         self._history_run_id = None
+        self._incremental_artifact_path = None
+        self._incremental_writer = None
         self._run_seed = self.config.get("simulation", {}).get("seed")
         output_config = self.config.get("output", {})
         history_dir = output_config.get("output_dir", "results")
@@ -260,6 +265,11 @@ class SimulationController:
             fault_config=self.simulator.fault_config,
             adjusted_rss_error=float(self.simulator.error_budget.rss_error()),
         )
+        output_dir = self.config.get("output", {}).get("output_dir", "results")
+        self._incremental_writer = ChunkedResultWriter(
+            Path(output_dir) / "experiments", self._history_run_id
+        )
+        self._incremental_artifact_path = None
         self.streaming_runner = session.create_runner()
         self._stream_pause_event.set()
         if self.status_callback:
@@ -282,6 +292,8 @@ class SimulationController:
             chunk = self.streaming_runner.step()
             if chunk is None:
                 continue
+            if self._incremental_writer is not None:
+                self._incremental_writer.append(chunk)
             if self.stream_callback:
                 self.stream_callback(chunk)
             progress = (
@@ -293,6 +305,9 @@ class SimulationController:
 
         if self.streaming_runner.state.value == "completed":
             self.simulation_results = self.streaming_runner.result
+            if self._incremental_writer is not None:
+                self._incremental_artifact_path = self._incremental_writer.finalize()
+                self._incremental_writer = None
             if self.status_callback:
                 self.status_callback("分步仿真完成")
             return True
@@ -306,7 +321,7 @@ class SimulationController:
         run_id = self._history_run_id
         try:
             summary = summarize_result(self.simulation_results)
-            artifact_path = None
+            artifact_path = self._incremental_artifact_path
             artifact_error = None
             if status == "completed" and self.execution_mode in {"fast", "realtime"}:
                 output_dir = self.config.get("output", {}).get("output_dir", "results")
@@ -319,6 +334,9 @@ class SimulationController:
                 except Exception as exc:
                     artifact_error = f"结果文件保存失败: {type(exc).__name__}: {exc}"
                     logging.exception("[ERROR] 保存实验 NPZ 失败")
+            if self._incremental_writer is not None:
+                self._incremental_writer.abort()
+                self._incremental_writer = None
             persisted_error = error or artifact_error
             self.history_store.finish_run(
                 run_id, status=status, summary=summary,
@@ -328,6 +346,7 @@ class SimulationController:
             logging.exception("[ERROR] 保存实验历史记录失败")
         finally:
             self._history_run_id = None
+            self._incremental_artifact_path = None
 
     def _simulation_thread_func(self):
         """Execute one run and persist its lifecycle metadata."""
