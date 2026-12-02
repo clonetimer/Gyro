@@ -25,7 +25,7 @@ try:
     from src.system_level.system_simulator import (
         LaserGyroSystemSimulator, SimulationParameters
     )
-    from src.system_level.experiment_history import ExperimentHistoryStore, summarize_result
+    from .experiment_history import ExperimentHistoryStore, summarize_result
     logging.info("[SUCCESS] 成功导入系统级仿真器")
 except ImportError as e:
     logging.error(f"[ERROR] 导入系统级仿真器失败: {e}")
