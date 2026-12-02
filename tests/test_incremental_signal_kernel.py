@@ -660,7 +660,7 @@ def test_deterministic_rotation_profiles_are_generated_in_bounded_chunks(profile
     times = np.concatenate([item[0] for item in chunks])
     rotation = np.concatenate([item[1] for item in chunks])
 
-    reference_time = np.linspace(0.0, 1.0, 20)
+    reference_time = np.arange(20, dtype=float) / 20.0
     amplitude = simulator.params.rotation_amplitude
     if profile_type == "step":
         expected = np.where(reference_time >= 1.0 / 3.0, amplitude, 0.0)
@@ -686,10 +686,22 @@ def test_incremental_noisy_kernel_does_not_materialize_full_time_or_rotation_arr
     assert simulator.time_vector is None
     np.testing.assert_allclose(
         np.concatenate([chunk["rotation_rate"] for chunk in chunks]),
-        2.0 * np.sin(2 * np.pi * np.linspace(0.0, 1.0, 20)),
+        2.0 * np.sin(2 * np.pi * np.arange(20, dtype=float) / 20.0),
         rtol=1e-13, atol=1e-13,
     )
 
+
+
+
+def test_nominal_duration_and_sample_rate_define_half_open_uniform_time_grid():
+    simulator = make_simulator(sample_rate=2000, duration=0.05)
+    rotation = simulator.generate_rotation_profile("sine")
+    expected_count = int(0.05 * 2000)
+    assert rotation.size == expected_count
+    assert simulator.time_vector[0] == 0.0
+    assert simulator.time_vector[-1] == pytest.approx((expected_count - 1) / 2000)
+    np.testing.assert_allclose(np.diff(simulator.time_vector), 1.0 / 2000, atol=1e-15)
+    assert simulator.time_vector[-1] < simulator.params.duration
 
 def test_random_rotation_profile_is_not_silently_chunk_filtered():
     simulator = make_simulator(sample_rate=20, duration=1.0)
@@ -748,4 +760,4 @@ def test_streaming_kernel_honors_explicit_sample_count_over_float_product():
     rotation = np.concatenate([chunk["rotation_rate"] for chunk in chunks])
     assert time_axis.size == 21
     assert rotation.size == 21
-    np.testing.assert_allclose(time_axis, np.linspace(0.0, 1.0, 21), atol=1e-15)
+    np.testing.assert_allclose(time_axis, np.arange(21, dtype=float) / 20.0, atol=1e-15)
