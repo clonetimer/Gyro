@@ -7,7 +7,7 @@
 
 import numpy as np
 from dataclasses import dataclass
-from typing import Dict, List, Tuple
+from typing import Dict, List, Tuple, Optional
 import yaml
 
 @dataclass
