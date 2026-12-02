@@ -573,3 +573,8 @@ P0 审计已完成。现有代码具备复用基础，但当前 README 中的 We
 - 历史回放加载已接入 ReplayPanel，但需要 Windows/Flet 实机确认交互与文件选择器行为。
 - 历史筛选、删除、跨实验曲线叠加对比、CSV 导出与报告仍待实现。
 - 分步模式完整波形持久化暂缓，避免未经内存预算就把高采样率完整波形全部缓存到内存。
+### NPZ 回放 CI 修复与迁移回归补充
+- NPZ 往返测试初次 CI 失败是测试断言 helper 签名问题，不是文件内容损坏；改为直接使用 `np.array_equal` 比较保存前后数组。
+- 最新修复提交 `7388283a5818877071fed5e38fda9b6b62449cd5` Push/PR CI PASS（`46783475404` / `46783467733`）。
+- 新增旧 SQLite schema 迁移测试：预置无 artifact_path 的历史表，实例化 Store 自动 ALTER TABLE，随后完成一条新记录并验证 artifact_path 为 null。
+- 迁移测试提交 `ac09e4f1457b8090c635d124735e62b4ad3a3ef8` 的 CI 正在运行，结果待登记。
