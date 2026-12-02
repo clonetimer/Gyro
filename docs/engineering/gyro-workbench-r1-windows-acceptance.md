@@ -119,7 +119,16 @@ python scripts/benchmark_incremental_memory.py --samples 5000000 --chunk-size 50
 1. 打开 GitHub Actions 中的 **Gyro Windows Acceptance Build** 工作流。
 2. 选择 **Run workflow**，分支选择 `feature/gyro-workbench-r1`，等待所有步骤成功。
 3. 下载名为 `gyro-r1-windows-acceptance-<run_number>` 的 artifact，解压到本机工作目录。
-4. 在 PowerShell 中执行：
+4. 先在下载目录校验 ZIP（将文件名替换为实际 artifact 文件名）：
+
+```powershell
+Get-FileHash .\gyro-r1-windows-acceptance.zip -Algorithm SHA256
+Get-Content .\gyro-r1-windows-acceptance.sha256
+```
+
+两处 SHA-256 必须一致，再解压 ZIP。
+
+5. 在 PowerShell 中执行：
 
 ```powershell
 Set-ExecutionPolicy -Scope Process Bypass
@@ -128,8 +137,8 @@ Set-ExecutionPolicy -Scope Process Bypass
 .\scripts\start_gyro_workbench_windows.ps1
 ```
 
-5. 浏览器访问 `http://127.0.0.1:8000`。结束服务时回到启动窗口按 Ctrl+C。
-6. 检查 `acceptance-results\acceptance-result.json`、`workbench-server.log`、TXT 报告和 `run-data\` 工件；将整个 `acceptance-results\` 目录连同人工验收表一起回传。
+6. 浏览器访问 `http://127.0.0.1:8000`。结束服务时回到启动窗口按 Ctrl+C。
+7. 检查 `acceptance-results\acceptance-result.json`、`workbench-server.log`、TXT 报告和 `run-data\` 工件；将整个 `acceptance-results\` 目录连同人工验收表一起回传。
 
 ### 包含内容与限制
 
