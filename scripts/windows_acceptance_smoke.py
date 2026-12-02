@@ -79,13 +79,14 @@ def main() -> int:
                 raise RuntimeError("Fast simulation was not accepted")
             deadline = time.monotonic() + 90
             status = {}
-            saw_running = False
             run_id = None
             while time.monotonic() < deadline:
                 status = request("/api/v1/status")
-                saw_running = saw_running or bool(status.get("is_running"))
                 run_id = status.get("run_id") or run_id
-                if saw_running and not status.get("is_running") and run_id:
+                # The smoke test uses a fresh, isolated output directory. A
+                # completed run ID is therefore sufficient even if a very
+                # short run finishes between two polling intervals.
+                if not status.get("is_running") and run_id:
                     break
                 time.sleep(0.25)
             else:
