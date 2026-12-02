@@ -1,9 +1,12 @@
 from __future__ import annotations
 
+import numpy as np
+
 from fastapi.testclient import TestClient
 
 from run_workbench import load_config
 from gyro_web.api import create_app
+from simulator.experiment_history import load_result_window
 
 
 def test_fast_simulation_runs_through_api_and_persists_reportable_evidence(tmp_path):
@@ -53,6 +56,19 @@ def test_fast_simulation_runs_through_api_and_persists_reportable_evidence(tmp_p
         assert final_status["run_id"] == run_id
         assert terminal_callbacks[-1] == ("仿真完成", False)
         assert record["summary"]["time"]["count"] >= 2
+        original = load_result_window(
+            record["artifact_path"],
+            start=0,
+            stop=record["summary"]["time"]["count"],
+            max_points=record["summary"]["time"]["count"],
+        )
+        assert original["time"].size == record["summary"]["time"]["count"]
+        np.testing.assert_allclose(
+            np.diff(original["time"]),
+            1.0 / config["simulation"]["sample_rate"],
+            rtol=1e-10,
+            atol=1e-15,
+        )
 
         listed = client.get("/api/v1/runs", params={"status": "completed"})
         assert listed.status_code == 200
