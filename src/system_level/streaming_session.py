@@ -27,7 +27,7 @@ class StreamingGyroSession:
     def __init__(
         self,
         simulator: LaserGyroSystemSimulator,
-        rotation_profile: np.ndarray,
+        rotation_profile: Optional[np.ndarray] = None,
         chunk_size: int = 50000,
         seed: Optional[int] = None,
         fault_config: Optional[Dict] = None,
@@ -36,15 +36,26 @@ class StreamingGyroSession:
         frequency_lock: Optional[FrequencyLockClosedLoop] = None,
         dither_control: Optional[DitherControlStream] = None,
         dual_loop: Optional[DualLoopCoordinator] = None,
+        sample_count: Optional[int] = None,
     ):
         if chunk_size < 1:
             raise ValueError("chunk_size 必须大于 0")
         self.simulator = simulator
-        self.rotation_profile = np.asarray(rotation_profile, dtype=float)
-        if self.rotation_profile.ndim != 1 or self.rotation_profile.size < 2:
-            raise ValueError("rotation_profile 必须是一维且至少包含 2 个采样点")
-        if not np.all(np.isfinite(self.rotation_profile)):
-            raise ValueError("rotation_profile 必须全部为有限数值")
+        if rotation_profile is None:
+            inferred = int(simulator.params.duration * simulator.params.sample_rate)
+            self.sample_count = int(sample_count if sample_count is not None else inferred)
+            self.rotation_profile = None
+        else:
+            self.rotation_profile = np.asarray(rotation_profile, dtype=float)
+            if self.rotation_profile.ndim != 1 or self.rotation_profile.size < 2:
+                raise ValueError("rotation_profile 必须是一维且至少包含 2 个采样点")
+            if not np.all(np.isfinite(self.rotation_profile)):
+                raise ValueError("rotation_profile 必须全部为有限数值")
+            self.sample_count = int(self.rotation_profile.size)
+        if self.sample_count < 2:
+            raise ValueError("sample_count 必须至少为 2")
+        if rotation_profile is None and self.simulator.params.rotation_profile == "random":
+            raise ValueError("random 旋转剖面暂不支持分块输入生成，请使用显式整段输入")
         self.chunk_size = int(chunk_size)
         self.seed = seed
         self.random_seeds = derive_component_seeds(seed)
@@ -85,7 +96,7 @@ class StreamingGyroSession:
                     time_axis=np.linspace(
                         0.0,
                         self.simulator.params.duration,
-                        self.rotation_profile.size,
+                        self.sample_count,
                     ),
                     fault_config=self.fault_config,
                     adjusted_rss_error=self.adjusted_rss_error,
