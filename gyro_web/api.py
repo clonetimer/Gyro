@@ -130,13 +130,20 @@ def create_app(
     app.state.controller = runtime
     app.state.event_hub = events
 
+    last_run_id: str | None = None
+
     def status_payload() -> dict[str, Any]:
+        nonlocal last_run_id
         payload = runtime.get_simulation_status()
+        if runtime._history_run_id:
+            last_run_id = runtime._history_run_id
         if runtime._launching and not runtime.is_running:
             payload["is_running"] = True
             payload["progress_mode"] = "launching"
             payload["progress_source"] = "worker_startup"
-        payload["run_id"] = runtime._history_run_id
+        # Keep the most recent run identifier visible after the worker clears
+        # its transient _history_run_id during cleanup.
+        payload["run_id"] = runtime._history_run_id or last_run_id
         payload["execution_mode"] = runtime.execution_mode
         payload["message"] = "running" if payload.get("is_running") else "idle"
         return json_safe(payload)
