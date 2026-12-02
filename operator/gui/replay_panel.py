@@ -61,6 +61,9 @@ class ReplayPanel:
         self.compare_first = None
         self.compare_second = None
         self.history_detail = None
+        self.history_status_filter = None
+        self.history_mode_filter = None
+        self.history_search = None
         
         # 日志记录
         self.logger = logging.getLogger(__name__)
@@ -108,6 +111,23 @@ class ReplayPanel:
         self.compare_first = ft.Dropdown(label="对比实验 A", width=260, options=[])
         self.compare_second = ft.Dropdown(label="对比实验 B", width=260, options=[])
         self.history_detail = ft.Text("选择历史实验后查看详情", size=12)
+        self.history_status_filter = ft.Dropdown(
+            label="状态", width=140,
+            options=[ft.dropdown.Option("all", "全部"),
+                     ft.dropdown.Option("completed", "完成"),
+                     ft.dropdown.Option("failed", "失败"),
+                     ft.dropdown.Option("cancelled", "已取消")],
+            value="all",
+        )
+        self.history_mode_filter = ft.Dropdown(
+            label="模式", width=150,
+            options=[ft.dropdown.Option("all", "全部"),
+                     ft.dropdown.Option("fast", "快速"),
+                     ft.dropdown.Option("realtime", "回放"),
+                     ft.dropdown.Option("incremental", "分步")],
+            value="all",
+        )
+        self.history_search = ft.TextField(label="搜索 run_id / 配置 / 错误", width=260)
         return ft.Column(
             [
                 ft.Row(
@@ -119,26 +139,26 @@ class ReplayPanel:
                                           on_click=self._load_history_artifact),
                         ft.OutlinedButton(text="导出 CSV", icon=ft.Icons.DOWNLOAD,
                                           on_click=self._export_history_csv),
+                        ft.OutlinedButton(text="删除记录", icon=ft.Icons.DELETE_OUTLINE,
+                                          on_click=self._confirm_delete_history),
                     ],
                     wrap=True, spacing=8,
                 ),
+                ft.Row([self.history_status_filter, self.history_mode_filter,
+                        self.history_search], wrap=True, spacing=8),
                 self.history_detail,
-                ft.Row(
-                    [
-                        self.compare_first,
-                        self.compare_second,
-                        ft.OutlinedButton(text="对比工况", icon=ft.Icons.COMPARE_ARROWS,
-                                          on_click=self._compare_history_runs),
-                    ],
-                    wrap=True, spacing=8,
-                ),
             ],
             spacing=8,
         )
 
     def _refresh_history_options(self, e=None):
         try:
-            records = self.simulation_controller.history_store.list_runs(limit=100)
+            records = self.simulation_controller.history_store.list_runs(
+                limit=100,
+                status=None if self.history_status_filter.value == "all" else self.history_status_filter.value,
+                mode=None if self.history_mode_filter.value == "all" else self.history_mode_filter.value,
+                search=(self.history_search.value or "").strip() or None,
+            )
             self._history_records = {record["run_id"]: record for record in records}
             options = [
                 ft.dropdown.Option(
@@ -226,6 +246,48 @@ class ReplayPanel:
             self._show_message(f"CSV 已导出：{path}")
         except Exception as exc:
             self._show_message(f"CSV 导出失败：{exc}", error=True)
+
+    def _confirm_delete_history(self, e=None):
+        run_id = self.history_selector.value
+        if not run_id:
+            self._show_message("请先选择一条历史实验", error=True)
+            return
+        record = self.simulation_controller.history_store.get_run(run_id)
+        if not record:
+            self._show_message("实验记录不存在", error=True)
+            return
+
+        def delete_confirmed(event=None):
+            try:
+                self.simulation_controller.history_store.delete_run(run_id, delete_artifact=True)
+                dialog.open = False
+                self.page.update()
+                self.history_selector.value = None
+                self._refresh_history_options()
+                self._show_message(f"已删除实验记录 {run_id[:8]}")
+            except Exception as exc:
+                dialog.open = False
+                self.page.update()
+                self._show_message(f"删除失败：{exc}", error=True)
+
+        dialog = ft.AlertDialog(
+            modal=True,
+            title=ft.Text("删除实验记录？"),
+            content=ft.Text(
+                "将删除该条 SQLite 历史记录及其 Gyro 管理目录内的结果工件。此操作不可撤销。"
+            ),
+            actions=[
+                ft.TextButton("取消", on_click=lambda event: self._close_dialog(dialog)),
+                ft.TextButton("确认删除", on_click=delete_confirmed),
+            ],
+        )
+        self.page.dialog = dialog
+        dialog.open = True
+        self.page.update()
+
+    def _close_dialog(self, dialog):
+        dialog.open = False
+        self.page.update()
 
     def _load_history_artifact(self, e=None):
         try:
