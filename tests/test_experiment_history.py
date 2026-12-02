@@ -91,7 +91,7 @@ def test_npz_artifact_round_trip_and_history_link(tmp_path):
     restored = load_result_artifact(artifact)
     assert set(restored) == set(original)
     for key in original:
-        np.testing.assert_array_equal(restored[key], original[key])
+        assert np.array_equal(restored[key], original[key])
     store.finish_run(run_id, "completed", summarize_result(original), artifact_path=artifact)
     record = store.get_run(run_id)
     assert record["artifact_path"] == artifact
