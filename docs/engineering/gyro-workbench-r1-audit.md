@@ -933,3 +933,10 @@ P0 审计已完成。现有代码具备复用基础，但当前 README 中的 We
 - 修复为显式离散 PID 状态：梯形积分累积误差、按 dt 计算导数、首个样本也执行比例项；每次独立瞬态仿真重置 PID 状态。该修改修复算法实现与 NumPy API 双重问题，不是仅将旧函数名替换。
 - 新增 PID 单元测试覆盖首样本比例项、梯形积分、导数时间尺度与跨实验状态重置；CI 已纳入真实仿真 E2E 和 PID 回归测试。
 - 最新 Actions run 尚待完成，必须确认真实仿真 E2E PASS 后，才能将“浏览器可执行仿真”列为已验证能力。
+
+
+### P6.7 E2E 结果与运行终态事件收敛（2026-12-02）
+- NumPy 2.4 下的真实 fast 仿真 API E2E 已通过：Actions run #834 / `46880199826` launcher-tests 为 194 passed，57 warnings；覆盖实际系统模型执行、SQLite 完成记录、NPZ 工件、报告下载和时域分析。
+- 测试中首次发现历史记录 run_id 会在 worker cleanup 后清空；E2E 改为从持久化历史读取 run_id，避免依赖控制器临时状态。
+- 进一步审计发现原 worker 在 `is_running=False` 前推送“仿真完成”，导致浏览器终态事件可能仍携带 `is_running=True`。现已将终态事件移至 `_finish_history` 和运行标志清理之后，并在 E2E 中断言最终 callback 为 `("仿真完成", False)`。
+- 终态事件修复后的最新提交 `6af8b2ce0f16c2ba574911c32564810640674f9b` 对应 Actions run `46880429024`，等待 CI 验证；尚不登记本轮最新 head 全绿。
