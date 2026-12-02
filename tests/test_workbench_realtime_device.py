@@ -175,7 +175,7 @@ def test_controller_status_reports_runner_samples_and_pause(controller):
 
 def test_controller_persists_completed_batch_run(controller, tmp_path, monkeypatch):
     from types import SimpleNamespace
-    from src.system_level.experiment_history import ExperimentHistoryStore
+    from simulator.experiment_history import ExperimentHistoryStore
 
     store = ExperimentHistoryStore(tmp_path / "history.sqlite3")
     controller.history_store = store
@@ -199,7 +199,7 @@ def test_controller_persists_completed_batch_run(controller, tmp_path, monkeypat
 
 
 def test_controller_persists_failed_initialization(controller, tmp_path):
-    from src.system_level.experiment_history import ExperimentHistoryStore
+    from simulator.experiment_history import ExperimentHistoryStore
 
     store = ExperimentHistoryStore(tmp_path / "history.sqlite3")
     controller.history_store = store
