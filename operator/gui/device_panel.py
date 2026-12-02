@@ -136,7 +136,7 @@ class DevicePanel:
             spacing=8,
         )
         self.schematic = ft.Image(
-            src_base64=_make_schematic(),
+            src=_make_schematic(),
             fit=ft.BoxFit.CONTAIN,
             width=1000,
             height=520,
