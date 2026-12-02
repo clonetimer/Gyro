@@ -190,8 +190,12 @@ class MonitorPanel:
                 self.mode_selector.value,
                 float(self.speed_selector.value),
             )
-            self.simulation_controller.start_simulation()
+            started = self.simulation_controller.start_simulation()
+            if not started:
+                raise RuntimeError("已有仿真正在启动或运行，请等待当前实验结束")
+            self._set_worker_controls(running=True)
         except Exception as ex:
+            self._set_worker_controls(running=False)
             self.page.snack_bar = ft.SnackBar(content=ft.Text(f"无法启动仿真：{ex}"))
             self.page.snack_bar.open = True
             self.page.update()
@@ -211,8 +215,14 @@ class MonitorPanel:
         else:
             self.mode_note.value = "快速仿真：模型计算完成后直接查看完整结果。"
             self.speed_selector.disabled = True
-        self.pause_button.disabled = self.mode_selector.value != "incremental"
-        self.stop_button.disabled = self.mode_selector.value != "incremental"
+        # Pause/stop are available only while an incremental worker is active.
+        running = bool(
+            getattr(self.simulation_controller, "is_running", False)
+            or getattr(self.simulation_controller, "_launching", False)
+        )
+        can_control = self.mode_selector.value == "incremental" and running
+        self.pause_button.disabled = not can_control
+        self.stop_button.disabled = not can_control
         self.page.update()
 
     def _on_refresh_history(self, e=None):
@@ -242,22 +252,33 @@ class MonitorPanel:
             self.history_display.value = f"历史记录读取失败：{exc}"
         self.page.update()
 
+    def _set_worker_controls(self, running: bool):
+        """Keep all mode selectors and run actions aligned with worker lifecycle."""
+        self.start_button.disabled = running
+        self.mode_selector.disabled = running
+        self.speed_selector.disabled = running or self.mode_selector.value != "realtime"
+        can_control = running and self.mode_selector.value == "incremental"
+        self.pause_button.disabled = not can_control
+        self.stop_button.disabled = not can_control
+        if not running:
+            self.pause_button.text = "暂停 / 恢复"
+
     def update_run_status(self, status: str):
         """Update run controls from controller lifecycle callbacks."""
-        if "分步仿真开始" in status:
-            self.start_button.disabled = True
-            self.pause_button.disabled = False
-            self.stop_button.disabled = False
-            self.pause_button.text = "暂停"
+        if any(token in status for token in ("仿真开始", "分步仿真开始", "模型计算完成", "开始实时结果展示")):
+            self._set_worker_controls(running=True)
+            if "分步仿真开始" in status:
+                self.pause_button.disabled = False
+                self.stop_button.disabled = False
+                self.pause_button.text = "暂停"
         elif "已暂停" in status:
             self.pause_button.text = "恢复"
         elif "已恢复" in status:
             self.pause_button.text = "暂停"
-        elif any(token in status for token in ("仿真完成", "分步仿真已取消", "仿真失败")):
-            self.start_button.disabled = False
-            self.pause_button.disabled = True
-            self.stop_button.disabled = True
-            self.pause_button.text = "暂停 / 恢复"
+        elif any(token in status for token in (
+            "仿真完成", "分步仿真已取消", "仿真失败", "初始化失败"
+        )):
+            self._set_worker_controls(running=False)
             self.refresh_history()
         self.page.update()
 
