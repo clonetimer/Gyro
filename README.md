@@ -80,7 +80,7 @@ R1 沿用既有仿真内核，不以 UI 改造为由重写物理模型。所有�
 
 ## Windows 实机验收包
 
-使用 GitHub Actions 工作流 **Gyro Windows Acceptance Build** 构建固定 commit 的 Windows 源码测试包（ZIP + SHA-256 + manifest）。在 Actions 页面手动运行该工作流并下载 `gyro-r1-windows-acceptance-<run_number>` artifact。
+每次向 `feature/gyro-workbench-r1` 推送代码，GitHub Actions 工作流 **Gyro Windows Acceptance Build** 会在 Windows Runner 上安装依赖、运行真实仿真 smoke 和回归测试，并在全部通过后构建固定 commit 的源码测试包（ZIP + SHA-256 + manifest）。打开 [Gyro Windows Acceptance Build 工作流](https://github.com/clonetimer/Gyro/actions/workflows/gyro-windows-acceptance.yml)，选择最新成功的运行记录，在 Artifacts 中下载 `gyro-r1-windows-acceptance-<run_number>`。
 
 解压后在 PowerShell 执行：
 
