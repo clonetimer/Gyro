@@ -134,6 +134,9 @@ jobs:
           python -m pip install -r requirements-workbench.txt
       - name: Compile and run real Windows smoke acceptance
         shell: pwsh
+        env:
+          PYTHONIOENCODING: utf-8
+          PYTHONUTF8: "1"
         run: |
           python -m compileall -q gyro_config.py run_workbench.py run_web_workbench.py gyro_web operator/simulator src/system_level scripts/windows_acceptance_smoke.py
           python scripts/windows_acceptance_smoke.py
