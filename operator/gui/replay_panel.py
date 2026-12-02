@@ -56,6 +56,7 @@ class ReplayPanel:
         self.replay_button = None
         self.data_list = None
         self.graph_image = None
+        self.history_selector = None
         
         # 日志记录
         self.logger = logging.getLogger(__name__)
@@ -81,6 +82,7 @@ class ReplayPanel:
         main_layout = ft.Column(
             [
                 control_panel,
+                self._create_history_controls(),
                 ft.Divider(height=1),
                 ft.Row(
                     [
@@ -97,6 +99,76 @@ class ReplayPanel:
         
         return main_layout
     
+    def _create_history_controls(self):
+        self.history_selector = ft.Dropdown(
+            label="历史实验",
+            width=360,
+            options=[],
+        )
+        return ft.Row(
+            [
+                self.history_selector,
+                ft.OutlinedButton(
+                    text="刷新历史",
+                    icon=ft.Icons.REFRESH,
+                    on_click=self._refresh_history_options,
+                ),
+                ft.ElevatedButton(
+                    text="加载历史结果",
+                    icon=ft.Icons.HISTORY,
+                    on_click=self._load_history_artifact,
+                ),
+            ],
+            wrap=True,
+            spacing=8,
+        )
+
+    def _refresh_history_options(self, e=None):
+        try:
+            records = self.simulation_controller.history_store.list_runs(limit=100)
+            self._history_records = {record["run_id"]: record for record in records}
+            self.history_selector.options = [
+                ft.dropdown.Option(
+                    record["run_id"],
+                    text=(
+                        f"{record['created_at'][:19]} | {record['mode']} | "
+                        f"{record['status']} | {record['run_id'][:8]}"
+                    ),
+                )
+                for record in records
+                if record.get("artifact_path") and record["status"] == "completed"
+            ]
+            self.history_selector.value = None
+            self.page.update()
+        except Exception as exc:
+            self._show_message(f"读取历史记录失败：{exc}", error=True)
+
+    def _load_history_artifact(self, e=None):
+        try:
+            run_id = self.history_selector.value
+            if not run_id:
+                raise ValueError("请先选择一条具有原始结果文件的历史实验")
+            record = self.simulation_controller.history_store.get_run(run_id)
+            if not record or not record.get("artifact_path"):
+                raise FileNotFoundError("该历史实验没有关联的原始 NPZ 结果文件")
+            from simulator.experiment_history import load_result_artifact
+            self.loaded_data = load_result_artifact(record["artifact_path"])
+            self.selected_file = record["artifact_path"]
+            self._update_data_list()
+            self.replay_button.disabled = False
+            self.replay_button.update()
+            self._show_message(f"已加载历史实验 {run_id[:8]}")
+        except Exception as exc:
+            self._show_message(f"加载历史结果失败：{exc}", error=True)
+
+    def _show_message(self, message: str, error: bool = False):
+        self.page.snack_bar = ft.SnackBar(
+            content=ft.Text(message),
+            bgcolor=ft.Colors.RED if error else ft.Colors.GREEN,
+        )
+        self.page.snack_bar.open = True
+        self.page.update()
+
     def _create_file_picker(self):
         """
         创建文件选择器
@@ -357,9 +429,14 @@ class ReplayPanel:
             # 绘制数据
             if isinstance(data, np.ndarray):
                 if data.ndim == 1:
-                    ax.plot(data)
+                    x_axis = self.loaded_data.get("time")
+                    if isinstance(x_axis, np.ndarray) and x_axis.ndim == 1 and x_axis.size == data.size:
+                        ax.plot(x_axis, data)
+                        ax.set_xlabel("时间 (s)")
+                    else:
+                        ax.plot(data)
+                        ax.set_xlabel("样本")
                     ax.set_title(f"数据: {key}")
-                    ax.set_xlabel("样本")
                     ax.set_ylabel("值")
                 elif data.ndim == 2:
                     for i in range(min(data.shape[1], 5)):  # 最多显示5个通道
