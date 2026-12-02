@@ -16,17 +16,15 @@
 
 ## 2. 启动与页面
 
-在仓库根目录执行：
+使用 CI 验收包中的固定 `.workbench/uv.lock`，在仓库根目录执行：
 
 ```powershell
-python -m venv .venv
-.\.venv\Scripts\Activate.ps1
-python -m pip install --upgrade pip
-pip install -r requirements.txt
-python run_web_workbench.py
+Set-ExecutionPolicy -Scope Process Bypass
+.\scripts\install_gyro_windows.ps1
+.\scripts\start_gyro_workbench_windows.ps1
 ```
 
-默认访问 `http://127.0.0.1:8000`。
+安装脚本会检查/安装 `uv`，并通过 `uv sync --locked --python 3.11` 创建可复现环境。默认访问 `http://127.0.0.1:8000`。不要再用 `pip install -r requirements.txt` 为 R1 Web 工作台安装依赖。
 
 | ID | 检查项 | 预期结果 | 结果 |
 |---|---|---|---|
@@ -143,7 +141,7 @@ Set-ExecutionPolicy -Scope Process Bypass
 ### 包含内容与限制
 
 - `gyro-r1-windows-acceptance.zip` 是完整源码测试包，不是单文件 EXE，也不是离线依赖包。
-- `requirements-workbench.txt` 只安装 R1 Web 工作台所需运行依赖，不安装 legacy Flet。
+- `.workbench/pyproject.toml` 与 CI 生成并随 ZIP 交付的 `.workbench/uv.lock` 固定 R1 Web 工作台依赖；目标机使用 `uv sync --locked`，不安装 legacy Flet。
 - `SHA256` 与 manifest 用于核验包完整性和追溯 commit。
 - 自动 smoke 会实际启动本机 FastAPI 服务，执行短时真实仿真，检查 SQLite/NPZ 历史、原始时间轴、TXT 报告和时域分析。
 - 安装步骤需要网络访问 Python 包索引；如目标机无法联网，应先单独准备受控 wheelhouse，不得声称该包离线可安装。
