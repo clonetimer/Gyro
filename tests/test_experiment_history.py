@@ -9,7 +9,7 @@ import pytest
 
 
 ROOT = Path(__file__).resolve().parents[1]
-MODULE_PATH = ROOT / "src" / "system_level" / "experiment_history.py"
+MODULE_PATH = ROOT / "operator" / "simulator" / "experiment_history.py"
 SPEC = importlib.util.spec_from_file_location("gyro_experiment_history_test", MODULE_PATH)
 MODULE = importlib.util.module_from_spec(SPEC)
 sys.modules[SPEC.name] = MODULE
