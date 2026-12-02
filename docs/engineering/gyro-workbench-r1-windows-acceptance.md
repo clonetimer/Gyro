@@ -111,3 +111,32 @@ python scripts/benchmark_incremental_memory.py --samples 5000000 --chunk-size 50
 | 证据目录（截图、日志、JSON） | 待填写 |
 
 **总体验收状态：NOT RUN。** 只有完成目标设备操作并附上截图、日志和 benchmark JSON，才能登记 P6.5 PASS。
+
+## 8. CI 测试版本获取与执行（推荐路径）
+
+不要从开发机临时打包，也不要让验收人员自行挑选 commit。由 GitHub Actions 为固定 commit 构建 Windows 验收包。
+
+1. 打开 GitHub Actions 中的 **Gyro Windows Acceptance Build** 工作流。
+2. 选择 **Run workflow**，分支选择 `feature/gyro-workbench-r1`，等待所有步骤成功。
+3. 下载名为 `gyro-r1-windows-acceptance-<run_number>` 的 artifact，解压到本机工作目录。
+4. 在 PowerShell 中执行：
+
+```powershell
+Set-ExecutionPolicy -Scope Process Bypass
+.\scripts\install_gyro_windows.ps1
+.\scripts\run_windows_acceptance.ps1
+.\scripts\start_gyro_workbench_windows.ps1
+```
+
+5. 浏览器访问 `http://127.0.0.1:8000`。结束服务时回到启动窗口按 Ctrl+C。
+6. 检查 `acceptance-results\acceptance-result.json`、`workbench-server.log`、TXT 报告和 `run-data\` 工件；将整个 `acceptance-results\` 目录连同人工验收表一起回传。
+
+### 包含内容与限制
+
+- `gyro-r1-windows-acceptance.zip` 是完整源码测试包，不是单文件 EXE，也不是离线依赖包。
+- `requirements-workbench.txt` 只安装 R1 Web 工作台所需运行依赖，不安装 legacy Flet。
+- `SHA256` 与 manifest 用于核验包完整性和追溯 commit。
+- 自动 smoke 会实际启动本机 FastAPI 服务，执行短时真实仿真，检查 SQLite/NPZ 历史、原始时间轴、TXT 报告和时域分析。
+- 安装步骤需要网络访问 Python 包索引；如目标机无法联网，应先单独准备受控 wheelhouse，不得声称该包离线可安装。
+- CI 上 Windows runner 的 smoke 和回归通过是发包门槛；只有目标 PC 上的人工操作、硬件性能与异常恢复证据齐全，才可将 P6.10 标记 PASS。
+
