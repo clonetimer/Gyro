@@ -5,7 +5,7 @@ from typing import Dict, Optional
 import numpy as np
 
 
-STREAM_NAMES = ("signal_noise", "fault_and_phase", "monte_carlo")
+STREAM_NAMES = ("signal_noise", "phase_error", "fault_injection", "monte_carlo")
 
 
 def derive_component_seeds(seed: Optional[int]) -> Dict[str, Optional[int]]:
