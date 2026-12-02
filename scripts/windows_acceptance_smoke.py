@@ -48,8 +48,10 @@ def main() -> int:
         "started_at": datetime.now(timezone.utc).isoformat(),
         "platform": platform.platform(),
         "python": sys.version,
-        "commit": (ROOT / "BUILD_COMMIT.txt").read_text(encoding="utf-8").strip()
-                  if (ROOT / "BUILD_COMMIT.txt").exists() else "working-tree",
+        "commit": os.environ.get("GYRO_BUILD_COMMIT") or (
+            (ROOT / "BUILD_COMMIT.txt").read_text(encoding="utf-8").strip()
+            if (ROOT / "BUILD_COMMIT.txt").exists() else "working-tree"
+        ),
         "checks": {},
     }
     process = None
