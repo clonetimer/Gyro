@@ -134,18 +134,37 @@ def load_result_artifact(artifact_path: str | Path) -> Dict[str, np.ndarray]:
         manifest = json.loads(path.read_text(encoding="utf-8"))
         if manifest.get("format") != "gyro-chunked-npz-v1":
             raise ValueError("不支持的分步结果工件格式")
-        collected: Dict[str, list[np.ndarray]] = {
-            key: [] for key in manifest.get("channels", [])
-        }
-        for filename in manifest.get("chunks", []):
+        channels = manifest.get("channels", [])
+        filenames = manifest.get("chunks", [])
+        if not isinstance(channels, list) or not isinstance(filenames, list):
+            raise ValueError("分步工件清单结构无效")
+        collected: Dict[str, list[np.ndarray]] = {key: [] for key in channels}
+        total_samples = 0
+        for filename in filenames:
+            if not isinstance(filename, str) or Path(filename).name != filename:
+                raise ValueError("分步工件清单包含非法文件名")
             chunk_path = (path.parent / filename).resolve()
             try:
                 chunk_path.relative_to(path.parent.resolve())
             except ValueError:
                 raise ValueError("分步工件清单包含目录外路径")
+            if not chunk_path.is_file():
+                raise FileNotFoundError(f"分步数据块缺失: {filename}")
             with np.load(chunk_path, allow_pickle=False) as archive:
-                for key in collected:
-                    collected[key].append(np.array(archive[key], copy=True))
+                if set(archive.files) != set(channels):
+                    raise ValueError("分步数据块通道与清单不一致")
+                lengths = set()
+                for key in channels:
+                    values = np.array(archive[key], copy=True)
+                    if values.ndim != 1 or values.dtype.kind not in "biufc":
+                        raise ValueError("分步数据块包含非一维数值通道")
+                    collected[key].append(values)
+                    lengths.add(values.size)
+                if len(lengths) != 1:
+                    raise ValueError("分步数据块通道长度不一致")
+                total_samples += next(iter(lengths))
+        if total_samples != int(manifest.get("sample_count", -1)):
+            raise ValueError("分步工件样本数与清单不一致")
         return {
             key: np.concatenate(parts) if parts else np.asarray([], dtype=float)
             for key, parts in collected.items()
