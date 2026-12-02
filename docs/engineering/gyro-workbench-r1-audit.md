@@ -500,3 +500,21 @@ P0 审计已完成。现有代码具备复用基础，但当前 README 中的 We
 - 流式会话目前使用同一 session seed 作为 MC 子流根 seed；批量 simulate(seed=) 内部还会消耗随机流用于噪声和故障，因此跨整个 simulate 与 session 的所有随机变量尚未建立一个统一 SeedSequence 树。
 - 分块统计提供精确一阶/二阶矩和极值；未保留全部样本，不提供精确分位数。若要提供精确分位数，需要显式保留样本或排序外存；reservoir 近似应单独标识。
 - 代码 Push/PR 检查以本轮最新提交对应 Actions 完成状态为准。
+## 35. 命名随机流树统一（2026-12-02）
+
+### 实现
+- 新增 random_streams.py，以固定命名顺序从根 seed 派生 signal_noise、phase_error、fault_injection、monte_carlo 四条独立子流。
+- 批量 simulate(seed=) 使用相同命名子流：白噪声/1f 使用 signal_noise；相位误差使用 phase_error；随机故障使用 fault_injection；Monte-Carlo 使用 monte_carlo 子 seed。
+- StreamingGyroSession 从同一个根 seed 派生相同四条子流，噪声、故障和 MC 分别使用对应子流，避免不同子系统复用同一随机序列。
+- seed=None 时继续使用 NumPy 全局 RNG，保留旧调用兼容。
+
+### 测试
+- 新增 test_random_streams.py，验证同根 seed 可复现、各命名子流独立、seed=None 保持全局 RNG 兼容。
+- 会话测试更新为校验派生后的 monte_carlo seed。
+- 批量 simulate 的 MC 测试替身更新为支持 seed 参数。
+
+### 边界
+- 命名子流为新增可复现契约；后续新增随机子系统应追加 stream 名称，不得重排既有名称。
+- 批量和分步路径的同名子流现有相同根 seed 派生策略；但完整故障误差模型与会话 baseline 误差通道是否逐样本同义，仍需端到端对照验证。
+- 当前 MC 在线会话只返回精确一阶/二阶矩和极值，不计算精确分位数。
+- 本轮 CI 曾暴露测试替身未支持新增 seed 参数，已修复并重新运行；最终状态以最新提交 Actions 为准。
