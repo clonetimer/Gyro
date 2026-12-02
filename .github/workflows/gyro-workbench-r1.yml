@@ -109,4 +109,4 @@ jobs:
           src/system_level/dither_control_stream.py
           src/system_level/dual_loop_coordinator.py
           src/system_level/streaming_runtime.py
-          scripts/benchmark_incremental_memory.py gyro_web/api.py
+          scripts/benchmark_incremental_memory.py gyro_web/api.py gyro_web/reporting.py
