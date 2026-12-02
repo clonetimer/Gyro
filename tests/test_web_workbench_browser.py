@@ -76,6 +76,10 @@ def test_browser_workbench_starts_and_connects_to_api(tmp_path):
                 )
                 assert page.locator("#config-form").is_visible()
                 assert page.locator("#start-run").is_visible()
+                config_text = page.locator("#config-form").inner_text()
+                assert "默认 1 MHz" in config_text
+                assert "不得超过 200 万点" in config_text
+                assert "当前频移公式未直接使用" in config_text
 
                 page.locator('[data-view="history"]').click()
                 assert page.locator("#history-rows").is_visible()
