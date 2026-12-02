@@ -68,6 +68,7 @@ class ReplayPanel:
         self.window_stop = None
         self.window_max_points = None
         self.window_status = None
+        self.window_downsample_mode = None
         
         # 日志记录
         self.logger = logging.getLogger(__name__)
@@ -135,7 +136,13 @@ class ReplayPanel:
         self.window_start = ft.TextField(label="起始样本", value="0", width=120)
         self.window_stop = ft.TextField(label="结束样本（留空=末尾）", value="", width=180)
         self.window_max_points = ft.TextField(label="最多绘图点", value="20000", width=130)
-        self.window_status = ft.Text("长记录按窗口加载并降采样", size=11, color=ft.Colors.GREY_600)
+        self.window_downsample_mode = ft.Dropdown(
+            label="降采样", width=150,
+            options=[ft.dropdown.Option("minmax", "峰值保持"),
+                     ft.dropdown.Option("stride", "固定步长")],
+            value="minmax",
+        )
+        self.window_status = ft.Text("峰值保持适用于交互预览；科研分析请使用原始数据", size=11, color=ft.Colors.GREY_600)
         return ft.Column(
             [
                 ft.Row(
@@ -158,6 +165,7 @@ class ReplayPanel:
                 ft.Row(
                     [
                         self.window_start, self.window_stop, self.window_max_points,
+                        self.window_downsample_mode,
                         ft.OutlinedButton(text="加载数据窗口", icon=ft.Icons.ZOOM_IN,
                                           on_click=self._load_history_window),
                     ], wrap=True, spacing=8,
@@ -330,6 +338,7 @@ class ReplayPanel:
             self.loaded_data = load_result_window(
                 record["artifact_path"], start=start, stop=stop,
                 max_points=max_points,
+                downsample_mode=self.window_downsample_mode.value or "minmax",
             )
             self.selected_file = record["artifact_path"]
             self._update_data_list()
@@ -343,7 +352,7 @@ class ReplayPanel:
             )
             self.window_status.value = (
                 f"实验 {run_id[:8]} | 总样本 {total or '未知'} | "
-                f"当前窗口显示 {loaded} 点（已按上限降采样）"
+                f"当前窗口显示 {loaded} 点（{self.window_downsample_mode.value} 降采样）"
             )
             self.page.update()
             self._show_message(f"已加载历史实验窗口 {run_id[:8]}")
