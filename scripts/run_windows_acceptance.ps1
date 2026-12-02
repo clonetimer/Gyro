@@ -8,6 +8,8 @@ if (-not (Test-Path $Python)) { throw "Run .\scripts\install_gyro_windows.ps1 fi
 $Evidence = Join-Path $Root $EvidenceDir
 New-Item -ItemType Directory -Force -Path $Evidence | Out-Null
 $env:GYRO_ACCEPTANCE_EVIDENCE_DIR = $Evidence
+$env:PYTHONIOENCODING = "utf-8"
+$env:PYTHONUTF8 = "1"
 & $Python (Join-Path $PSScriptRoot "windows_acceptance_smoke.py")
 $Code = $LASTEXITCODE
 Remove-Item Env:\GYRO_ACCEPTANCE_EVIDENCE_DIR -ErrorAction SilentlyContinue
