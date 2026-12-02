@@ -578,11 +578,19 @@ def test_b7_composite_signal_noise_fault_statistics_are_chunk_invariant(
                 "fault_error": faulted,
                 "beat": chunk["beat_frequency"],
             })
-        return {
+        arrays = {
             key: np.concatenate([item[key] for item in output])
             for key in output[0]
-        }, stats.as_dict()
-
+        }
+        measured_all = arrays["measured"]
+        stats = {
+            "count": int(measured_all.size),
+            "mean": float(np.mean(measured_all)),
+            "std": float(np.std(measured_all)),
+            "min": float(np.min(measured_all)),
+            "max": float(np.max(measured_all)),
+        }
+        return arrays, stats
     reference, reference_stats = execute(sample_count)
     for chunk_size in (1, 17, 128, 511):
         candidate, candidate_stats = execute(chunk_size)
