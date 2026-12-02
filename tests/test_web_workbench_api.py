@@ -86,3 +86,24 @@ def test_websocket_sends_initial_authoritative_status(tmp_path):
             event = websocket.receive_json()
             assert event["type"] == "snapshot"
             assert event["status"]["is_running"] is False
+
+
+def test_start_endpoint_reports_launching_before_worker_initializes(tmp_path, monkeypatch):
+    app = _app(tmp_path)
+    controller = app.state.controller
+
+    def accepted_start():
+        controller._launching = True
+        return True
+
+    monkeypatch.setattr(controller, "start_simulation", accepted_start)
+    with TestClient(app) as client:
+        response = client.post(
+            "/api/v1/runs",
+            json={"mode": "incremental", "speed": 1.0},
+        )
+        assert response.status_code == 202
+        status = client.get("/api/v1/status").json()
+        assert status["is_running"] is True
+        assert status["progress_mode"] == "launching"
+        assert status["progress_source"] == "worker_startup"
