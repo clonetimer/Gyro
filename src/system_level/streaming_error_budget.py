@@ -90,16 +90,23 @@ def iter_error_source_chunks(
     chunk_size: int = 1000,
     seed: Optional[int] = None,
 ):
-    """Yield summed Monte-Carlo error samples with persistent RNG state."""
+    """Yield batch-paired error-source samples with independent source streams.
+
+    Each source gets a child RNG derived from one SeedSequence. The batch and
+    chunked paths therefore consume each distribution's random stream in the
+    same order, independent of chunk boundaries, without materializing all
+    source records at once.
+    """
     if n_samples < 1 or chunk_size < 1:
         raise ValueError("n_samples 和 chunk_size 必须大于 0")
     sources = list(error_sources)
-    rng = np.random.default_rng(seed)
+    child_sequences = np.random.SeedSequence(seed).spawn(len(sources))
+    source_rngs = [np.random.default_rng(child) for child in child_sequences]
 
     for start in range(0, n_samples, chunk_size):
         size = min(chunk_size, n_samples - start)
         total = np.zeros(size, dtype=float)
-        for source in sources:
+        for source, rng in zip(sources, source_rngs):
             if source.distribution == "gaussian":
                 contribution = rng.normal(source.mean, source.std, size)
             elif source.distribution == "uniform":
