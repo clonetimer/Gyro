@@ -873,3 +873,29 @@ P0 审计已完成。现有代码具备复用基础，但当前 README 中的 We
 - 首轮控件生命周期新增测试发现：通用“仿真开始”回调到达时，分步模式的 pause/stop 按钮可能早于 StreamingGyroSession 创建而提前启用。
 - 已修正为：worker 启动期间只禁用重复启动和模式切换；pause/stop 保持禁用，直到控制器发出“分步仿真开始”（runner 已创建）才启用。
 - 测试覆盖 generic start → incremental session ready → pause → resume → cancel 全状态序列；当前修正提交 `ccd011c55e8c4a6a7ad17bba82a0f8a8d93de52d`，等待最新 SHA 的 CI 结果。
+
+
+## 49. R1 前端架构由 Flet 转为 FastAPI Web（2026-12-02）
+
+### 技术决策
+- 规范入口采用 FastAPI + 原生 HTML/CSS/JavaScript，借鉴 SatAgentSimulation 的同源 ASGI API + 静态 Web 资源模式；首阶段不引入 React/Vue 构建链，降低 Windows 安装和离线部署复杂度。
+- 原 `operator/gui/` 与 `interface/` 都依赖 Flet；`interface/` 是自建封装层，并非独立 Web 前端框架。Flet GUI 保留为 legacy，不再作为 R1 默认入口。
+- 物理仿真内核、SimulationController、SQLite 历史、NPZ/Chunked Manifest 均继续复用，不重写模型。
+
+### 已落地
+- `gyro_web/api.py`：FastAPI API v1，覆盖 health/config/status/run/control/history/detail/window/delete/WebSocket events。
+- `gyro_web/static/index.html`、`styles.css`、`app.js`：浏览器端配置、运行控制、进度、有限点数波形预览、实验历史、窗口回放和 CSV 导出。
+- `run_web_workbench.py`：规范启动入口；`requirements.txt` 改为 FastAPI/Starlette/Uvicorn/WebSocket/Pydantic 固定版本；旧 Flet 依赖隔离到 `requirements-legacy-flet.txt`。
+- README 与架构文档已切换到新入口；API 测试覆盖静态资源同源、配置校验、历史窗口、受管工件删除、WebSocket 初始状态和 worker launch race。
+- API 采用受限 WebSocket 预览，不将全量科学数据推送给浏览器；原始数据仍由 NPZ/Manifest 提供。
+- API 加载系统级仿真时使用只包含 `src/system_level` 的命名空间，避免旧 `src/__init__.py` 导入与工作台无关的电路/器件/仪表板依赖。
+
+### 首轮 CI 反馈
+- Actions run `46846900023` 暴露了旧 `src/__init__.py` 会 eager import `circuit_level` 并依赖 networkx；Web API 只需要 system_level。已通过隔离 system-level namespace 处理，不向 R1 API 引入无关依赖。
+- 随后的 Windows benchmark run `46847402484` 中，launcher-tests 通过（185 passed）；五组 Windows benchmark 因 workflow 文本替换误把 `gyro_web/api.py` 追加到 benchmark 脚本命令而失败。已修复 workflow 命令与 compile target 的边界，最新提交触发新 run `46847669042`，等待结果。
+
+### 尚未完成
+- 新 Web 前端当前是第一条可运行纵向切片：配置、运行、历史、窗口回放、CSV；原 Flet 的完整分析面板、设备示意、报告生成功能尚未全部迁移。
+- 浏览器端 Playwright/Chromium 真实交互验收、Windows 本机启动和长记录 GUI 同时运行仍待完成。
+- 目前 API 是单进程单控制器模型；不宣称多进程、多用户并发调度。远程监听默认不开放，当前规范启动默认仅绑定 localhost。
+- PR #2 继续 Draft，不合并 main；本次迁移不能登记 R1 完成。
