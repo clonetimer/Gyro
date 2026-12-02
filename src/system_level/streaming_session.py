@@ -4,6 +4,7 @@ from typing import Dict, Iterator, Optional
 
 import numpy as np
 
+from .random_streams import derive_component_seeds
 from .discrete_control import DiscreteControlLoop
 from .streaming_error_budget import MonteCarloErrorStream, RunningStatistics, iter_error_source_chunks
 from .system_simulator import FaultInjectionStream, LaserGyroSystemSimulator
@@ -46,6 +47,7 @@ class StreamingGyroSession:
             raise ValueError("rotation_profile 必须全部为有限数值")
         self.chunk_size = int(chunk_size)
         self.seed = seed
+        self.random_seeds = derive_component_seeds(seed)
         self.fault_config = fault_config or {"fault_type": "none"}
         self.controller = controller
         self.frequency_lock = frequency_lock
@@ -73,7 +75,7 @@ class StreamingGyroSession:
         noise_chunks = self.simulator.iter_noisy_signal_chunks(
             self.rotation_profile,
             chunk_size=self.chunk_size,
-            seed=self.seed,
+            seed=self.random_seeds["signal_noise"],
         )
         self._fault_stream = None
 
@@ -87,7 +89,7 @@ class StreamingGyroSession:
                     ),
                     fault_config=self.fault_config,
                     adjusted_rss_error=self.adjusted_rss_error,
-                    seed=self.seed,
+                    seed=self.random_seeds["fault_and_phase"],
                 )
 
             # Treat the difference between noisy and ideal frequency shift as
@@ -158,12 +160,12 @@ class StreamingGyroSession:
             sources,
             n_samples=self.monte_carlo_sample_count,
             chunk_size=min(self.chunk_size, self.monte_carlo_sample_count),
-            seed=self.seed,
+            seed=self.random_seeds["monte_carlo"],
         ):
             stats.update(chunk)
         summary = stats.as_dict()
         summary["sample_count"] = self.monte_carlo_sample_count
-        summary["seed"] = self.seed
+        summary["seed"] = self.random_seeds["monte_carlo"]
         summary["quantiles"] = "not_computed_in_streaming_summary"
         self.monte_carlo_statistics = summary
         return summary
