@@ -46,7 +46,7 @@ class MonitorPanel:
         self.simulation_data = None
         self._stream_history = {"time": [], "rotation_rate": [], "beat_frequency": []}
         self._stream_chunk_count = 0
-        self.signal_chart = ft.Image(width=900, height=330, fit=ft.BoxFit.CONTAIN)
+        self.signal_chart = ft.Image(src="", width=900, height=330, fit=ft.BoxFit.CONTAIN)
         self.mode_selector = ft.Dropdown(
             label="运行模式",
             value="fast",
@@ -183,7 +183,7 @@ class MonitorPanel:
         self._stream_history = {"time": [], "rotation_rate": [], "beat_frequency": []}
         self.simulation_data = None
         self.data_display.value = "仿真运行中，等待模型数据..."
-        self.signal_chart.src_base64 = None
+        self.signal_chart.src = ""
         self.page.update()
         try:
             self.simulation_controller.set_execution_mode(
@@ -329,7 +329,7 @@ class MonitorPanel:
         buffer = io.BytesIO()
         fig.savefig(buffer, format="png", facecolor=fig.get_facecolor(), bbox_inches="tight")
         plt.close(fig)
-        self.signal_chart.src_base64 = base64.b64encode(buffer.getvalue()).decode("ascii")
+        self.signal_chart.src = base64.b64encode(buffer.getvalue()).decode("ascii")
         self.signal_chart.update()
 
     def _on_pause_simulation(self, e):
