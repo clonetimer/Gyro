@@ -141,10 +141,12 @@ class ExperimentHistoryStore:
             raise ValueError("终态必须为 completed/cancelled/failed")
         with self._connect() as connection:
             cursor = connection.execute(
-                """UPDATE experiments SET finished_at=?, status=?, summary_json=?, error=?
+                """UPDATE experiments
+                   SET finished_at=?, status=?, summary_json=?, artifact_path=?, error=?
                    WHERE run_id=?""",
                 (datetime.now(timezone.utc).isoformat(), status,
-                 json.dumps(json_safe(summary or {}), ensure_ascii=False), error, run_id),
+                 json.dumps(json_safe(summary or {}), ensure_ascii=False),
+                 artifact_path, error, run_id),
             )
             if cursor.rowcount != 1:
                 raise KeyError(f"实验记录不存在: {run_id}")
