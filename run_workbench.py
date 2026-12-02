@@ -61,6 +61,26 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
+def run_flet_web_app(ft: Any, target: Any, host: str, port: int) -> None:
+    """Start the browser workbench using the supported Flet web API."""
+    runner = getattr(ft, "run", None)
+    if callable(runner):
+        runner(
+            target,
+            host=host,
+            port=port,
+            view=ft.AppView.WEB_BROWSER,
+        )
+        return
+
+    legacy_view = getattr(ft, "WEB_BROWSER", None)
+    if legacy_view is None:
+        raise RuntimeError(
+            "当前 Flet 版本不提供 ft.run / WEB_BROWSER；请升级 Flet"
+        )
+    ft.app(target=target, host=host, port=port, view=legacy_view)
+
+
 def main() -> int:
     args = build_parser().parse_args()
     if not 1 <= args.port <= 65535:
@@ -87,28 +107,7 @@ def main() -> int:
             MainWindow(page, config, controller).build()
 
         logging.info("Starting Gyro workbench at http://%s:%s", args.host, args.port)
-        # Current Flet uses ft.run() and AppView.WEB_BROWSER. Keep a
-        # compatibility fallback for older installations that expose ft.app().
-        runner = getattr(ft, "run", None)
-        if callable(runner):
-            runner(
-                build_ui,
-                host=args.host,
-                port=args.port,
-                view=ft.AppView.WEB_BROWSER,
-            )
-        else:
-            legacy_view = getattr(ft, "WEB_BROWSER", None)
-            if legacy_view is None:
-                raise RuntimeError(
-                    "当前 Flet 版本不提供 ft.run / WEB_BROWSER；请升级 Flet"
-                )
-            ft.app(
-                target=build_ui,
-                host=args.host,
-                port=args.port,
-                view=legacy_view,
-            )
+        run_flet_web_app(ft, build_ui, args.host, args.port)
     except Exception:
         logging.exception("Gyro workbench failed to start")
         return 1
