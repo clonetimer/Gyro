@@ -18,6 +18,8 @@ ExperimentHistoryStore = MODULE.ExperimentHistoryStore
 summarize_result = MODULE.summarize_result
 save_result_artifact = MODULE.save_result_artifact
 load_result_artifact = MODULE.load_result_artifact
+compare_run_summaries = MODULE.compare_run_summaries
+export_run_csv = MODULE.export_run_csv
 
 
 def test_history_store_persists_lifecycle_config_and_summary(tmp_path):
@@ -129,3 +131,39 @@ def test_existing_history_database_migrates_artifact_path_column(tmp_path):
     store.finish_run(record_id, "completed", {})
     record = store.get_run(record_id)
     assert record["artifact_path"] is None
+
+
+def test_compare_run_summaries_reports_only_shared_metrics():
+    first = {
+        "run_id": "a", "status": "completed", "mode": "fast",
+        "summary": {
+            "beat_frequency": {"count": 100, "min": 90.0, "max": 110.0, "mean": 100.0},
+            "rotation_rate": {"count": 100, "min": -1.0, "max": 1.0, "mean": 0.0},
+        },
+    }
+    second = {
+        "run_id": "b", "status": "completed", "mode": "realtime",
+        "summary": {
+            "beat_frequency": {"count": 100, "min": 92.0, "max": 112.0, "mean": 102.0},
+            "frequency_shift": {"count": 100, "min": -2.0, "max": 2.0, "mean": 0.1},
+        },
+    }
+    comparison = compare_run_summaries(first, second)
+    assert comparison["run_ids"] == ["a", "b"]
+    assert set(comparison["metrics"]) == {"beat_frequency"}
+    assert comparison["metrics"]["beat_frequency"]["mean"]["delta"] == 2.0
+
+
+def test_csv_export_contains_numeric_channels_and_time_axis(tmp_path):
+    record = {"run_id": "csv-run", "artifact_path": None}
+    arrays = {
+        "time": np.array([0.0, 0.1, 0.2]),
+        "rotation_rate": np.array([1.0, 2.0, 3.0]),
+        "beat_frequency": np.array([100.0, 101.0, 102.0]),
+    }
+    record["artifact_path"] = save_result_artifact(arrays, tmp_path / "npz", record["run_id"])
+    output = export_run_csv(record, tmp_path / "csv")
+    assert Path(output).is_file()
+    lines = Path(output).read_text(encoding="utf-8-sig").splitlines()
+    assert lines[0] == "time,rotation_rate,beat_frequency"
+    assert len(lines) == 4
