@@ -694,7 +694,7 @@ def test_incremental_noisy_kernel_does_not_materialize_full_time_or_rotation_arr
 def test_random_rotation_profile_is_not_silently_chunk_filtered():
     simulator = make_simulator(sample_rate=20, duration=1.0)
     simulator.params.rotation_profile = "random"
-    with pytest.raises(ValueError, match="不支持有界分块生成"):
+    with pytest.raises(ValueError, match="依赖整段 filtfilt"):
         list(simulator.iter_rotation_profile_chunks(chunk_size=4))
 
 
