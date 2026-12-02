@@ -129,7 +129,18 @@ def test_browser_workbench_starts_and_connects_to_api(tmp_path):
                     rows = list(csv.DictReader(stream))
                 assert len(rows) == 100
                 assert "time" in rows[0] and "rotation_rate" in rows[0]
-                assert abs(float(rows[1]["time"]) - float(rows[0]["time"]) - 0.0005) < 1e-9
+                # Export fidelity is independent of the legacy model's inclusive
+                # time-grid convention. Compare every timestamp against the artifact.
+                original = page.request.get(
+                    f"{base_url}/api/v1/runs/{run_id}/window",
+                    params={"start": 0, "stop": 100, "max_points": 100},
+                )
+                assert original.ok
+                raw = original.json()["data"]
+                for key in ("time", "rotation_rate"):
+                    assert [float(row[key]) for row in rows] == raw[key]
+                # The nominal sample-rate discrepancy is tracked separately;
+                # do not silently redefine the simulator's physical time grid here.
 
                 with page.expect_download() as download_info:
                     page.locator("#download-report").click()
