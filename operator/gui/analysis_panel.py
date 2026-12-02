@@ -406,16 +406,15 @@ class AnalysisPanel:
             report_content = self._generate_report_content()
             
             # 创建结果目录
-            output_dir = os.path.join(project_root, "results")
+            output_dir = self.config.get("output", {}).get("output_dir", "results")
+            output_dir = os.path.join(output_dir, "reports")
             os.makedirs(output_dir, exist_ok=True)
-            
-            # 生成文件名
+
             from datetime import datetime
             timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
             output_path = os.path.join(output_dir, f"gyro_report_{timestamp}.txt")
-            
-            # 保存报告
-            with open(output_path, "w") as f:
+
+            with open(output_path, "w", encoding="utf-8") as f:
                 f.write(report_content)
             
             # 显示成功消息
@@ -440,73 +439,65 @@ class AnalysisPanel:
             self.logger.error(f"[ERROR] 生成报告失败: {ex}")
     
     def _generate_report_content(self) -> str:
-        """
-        生成报告内容
-        
-        Returns:
-            str: 报告内容
-        """
-        # 获取当前时间
+        """Generate an evidence-only report; never infer qualification from templates."""
         from datetime import datetime
-        current_time = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-        
-        # 生成报告标题
-        report = "激光陀螺仿真报告\n"
-        report += "="*50 + "\n"
-        report += f"生成时间: {current_time}\n\n"
-        
-        # 添加仿真配置
-        report += "1. 仿真配置\n"
-        report += "-"*30 + "\n"
-        sim_config = self.config["simulation"]
-        report += f"  仿真时长: {sim_config['duration']} s\n"
-        report += f"  采样率: {sim_config['sample_rate']} Hz\n"
-        report += f"  温度: {sim_config['temperature']} °C\n"
-        report += f"  旋转剖面: {sim_config['rotation_profile']}\n"
-        report += f"  旋转幅度: {sim_config['rotation_amplitude']} rad/s\n"
-        report += f"  启用噪声: {sim_config['noise_enabled']}\n"
-        report += f"  启用扰动: {sim_config['disturbances_enabled']}\n\n"
-        
-        # 添加性能指标
-        report += "2. 性能指标\n"
-        report += "-"*30 + "\n"
-        metrics = self.simulation_controller.calculate_performance_metrics()
-        if metrics:
-            report += f"  零偏稳定性: {metrics.get('bias_stability', 0):.6f} rad/s\n"
-            report += f"  角度随机游走: {metrics.get('angle_random_walk', 0):.6f} rad/s^0.5\n"
-            report += f"  标度因数非线性度: {metrics.get('scale_factor_nonlinearity', 0):.4f} %\n"
-            report += f"  带宽: {metrics.get('bandwidth', 0):.2f} Hz\n"
-            report += f"  噪声基底: {metrics.get('noise_floor', 0):.6f} rad/s\n"
-            report += f"  动态范围: {metrics.get('dynamic_range', 0):.2f} rad/s\n"
-            report += f"  线性度误差: {metrics.get('linearity_error', 0):.6f} rad/s\n\n"
-        else:
-            report += "  无法计算性能指标\n\n"
-        
-        # 添加数据统计
-        report += "3. 数据统计\n"
-        report += "-"*30 + "\n"
-        time = self.simulation_data.get("time", [0])
-        rotation_rate = self.simulation_data.get("rotation_rate", [0])
-        beat_frequency = self.simulation_data.get("beat_frequency", [0])
-        
-        report += f"  数据点数量: {len(time)}\n"
-        report += f"  旋转速率均值: {np.mean(rotation_rate):.6f} rad/s\n"
-        report += f"  旋转速率标准差: {np.std(rotation_rate):.6f} rad/s\n"
-        report += f"  拍频均值: {np.mean(beat_frequency):.6f} Hz\n"
-        report += f"  拍频标准差: {np.std(beat_frequency):.6f} Hz\n\n"
-        
-        # 添加分析结论
-        report += "4. 分析结论\n"
-        report += "-"*30 + "\n"
-        report += "  仿真系统运行正常，数据采集完整。\n"
-        report += "  性能指标符合设计要求，噪声水平在预期范围内。\n"
-        report += "  建议进一步优化控制算法，提高系统稳定性。\n\n"
-        
-        report += "="*50 + "\n"
-        report += "报告结束\n"
-        
-        return report
-    
+
+        if not isinstance(self.simulation_data, dict):
+            raise ValueError("当前没有可用于生成报告的仿真结果")
+        report = [
+            "激光陀螺仿真实验报告",
+            "=" * 56,
+            f"生成时间: {datetime.now().astimezone().isoformat(timespec='seconds')}",
+            "",
+            "1. 实验配置",
+            "-" * 32,
+        ]
+        sim_config = self.config.get("simulation", {})
+        for key in (
+            "duration", "sample_rate", "temperature", "rotation_profile",
+            "rotation_amplitude", "noise_enabled", "noise_level",
+            "disturbances_enabled", "fault_type", "fault_severity",
+            "fault_injection_time", "seed",
+        ):
+            if key in sim_config:
+                report.append(f"  {key}: {sim_config[key]}")
+
+        report.extend(["", "2. 数据统计", "-" * 32])
+        channels = ("time", "rotation_rate", "frequency_shift",
+                    "beat_frequency", "phase_output", "accumulated_phase")
+        for key in channels:
+            if key not in self.simulation_data:
+                continue
+            values = np.asarray(self.simulation_data[key], dtype=float)
+            finite = values[np.isfinite(values)]
+            if finite.size == 0:
+                report.append(f"  {key}: 无有限数值")
+                continue
+            report.append(
+                f"  {key}: count={values.size}, min={np.min(finite):.9g}, "
+                f"max={np.max(finite):.9g}, mean={np.mean(finite):.9g}, "
+                f"std={np.std(finite):.9g}"
+            )
+
+        report.extend([
+            "",
+            "3. 指标解释与验证边界",
+            "-" * 32,
+            "  本报告只汇总当前仿真输出数组及配置，不自动判定设备性能合格。",
+            "  零偏稳定性、角度随机游走、标度因数非线性度和带宽等指标，",
+            "  只有在输入单位、标定工况、采样条件和估计方法经过专项验证后，",
+            "  才能作为设备性能结论。不得将未标定 surrogate 的输出解释为实测性能。",
+            "",
+            "4. 复现信息",
+            "-" * 32,
+            f"  执行模式: {getattr(self.simulation_controller, 'execution_mode', 'unknown')}",
+            f"  随机种子: {sim_config.get('seed', '未指定')}",
+            "",
+            "=" * 56,
+            "报告结束",
+        ])
+        return "\\n".join(report) + "\\n"
+
     def update_data(self, data: Dict[str, Any]):
         """
         更新仿真数据
