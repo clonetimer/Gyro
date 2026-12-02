@@ -19,9 +19,9 @@ class StreamingGyroSession:
     The session joins noisy Sagnac signal chunks, stateful fault injection,
     a causal discrete controller, and online output statistics. It is an
     integration prototype: it does not replace simulate(), does not model a
-    calibrated physical actuator/plant, and the current noise generators may
-    materialize full-record random realizations for chunk-size-independent
-    reproducibility.
+    calibrated physical actuator/plant. Deterministic step/sine/ramp inputs,
+    white/pink/Brownian noise state, and random fault terms are generated per
+    chunk; an explicitly supplied ndarray input remains caller-owned.
     """
 
     def __init__(
