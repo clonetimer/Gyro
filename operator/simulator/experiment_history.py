@@ -293,7 +293,10 @@ class ExperimentHistoryStore:
                 artifact_path.relative_to(managed_root)
             except ValueError:
                 raise ValueError("拒绝删除实验目录之外的文件")
-            if artifact_path.is_file():
+            if artifact_path.is_file() and artifact_path.name == "manifest.json" and artifact_path.parent.name.endswith(".chunks"):
+                import shutil
+                shutil.rmtree(artifact_path.parent)
+            elif artifact_path.is_file():
                 artifact_path.unlink()
             elif artifact_path.is_dir():
                 import shutil
