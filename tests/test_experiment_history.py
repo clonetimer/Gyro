@@ -261,7 +261,9 @@ def test_chunked_window_loader_reads_only_intersecting_chunks_and_decimates(tmp_
         return original_load(file, *args, **kwargs)
 
     monkeypatch.setattr(MODULE.np, "load", tracking_load)
-    window = load_result_window(manifest, start=25, stop=45, max_points=5)
+    window = load_result_window(
+        manifest, start=25, stop=45, max_points=5, downsample_mode="stride"
+    )
 
     assert len(loaded_paths) == 3
     assert set(loaded_paths) == {
@@ -279,3 +281,23 @@ def test_chunked_window_loader_validates_window_bounds(tmp_path):
         load_result_window(manifest, start=4, stop=2)
     with pytest.raises(ValueError, match="start"):
         load_result_window(manifest, start=-1)
+
+
+def test_minmax_window_decimation_preserves_narrow_spike(tmp_path):
+    writer = ChunkedResultWriter(tmp_path / "experiments", "spike-run")
+    time = np.arange(1000, dtype=float)
+    signal = np.zeros(1000, dtype=float)
+    signal[503] = 100.0
+    writer.append({"time": time[:250], "signal": signal[:250]})
+    writer.append({"time": time[250:500], "signal": signal[250:500]})
+    writer.append({"time": time[500:750], "signal": signal[500:750]})
+    writer.append({"time": time[750:], "signal": signal[750:]})
+    manifest = Path(writer.finalize())
+
+    preview = load_result_window(
+        manifest, start=0, stop=1000, max_points=40,
+        downsample_mode="minmax",
+    )
+    assert preview["signal"].size <= 40
+    assert np.max(preview["signal"]) == 100.0
+    assert time[503] in preview["time"]
