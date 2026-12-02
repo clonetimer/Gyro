@@ -15,6 +15,15 @@ package = types.ModuleType(PACKAGE)
 package.__path__ = []
 sys.modules[PACKAGE] = package
 
+random_module = types.ModuleType(f"{PACKAGE}.random_streams")
+def derive_component_seeds(seed):
+    if seed is None:
+        return {name: None for name in ("signal_noise", "phase_error", "fault_injection", "monte_carlo")}
+    children = np.random.SeedSequence(seed).spawn(4)
+    return {name: int(child.generate_state(1, dtype=np.uint64)[0]) for name, child in zip(("signal_noise", "phase_error", "fault_injection", "monte_carlo"), children)}
+random_module.derive_component_seeds = derive_component_seeds
+sys.modules[random_module.__name__] = random_module
+
 discrete_module = types.ModuleType(f"{PACKAGE}.discrete_control")
 class DiscreteControlLoop:
     def __init__(self):
@@ -271,6 +280,6 @@ def test_streaming_session_finalizes_monte_carlo_error_budget_summary():
     mc = result["monte_carlo_error_statistics"]
     assert mc["sample_count"] == 1000
     assert mc["count"] == 1000
-    assert mc["seed"] == 123
+    assert mc["seed"] == derive_component_seeds(123)["monte_carlo"]
     assert np.isfinite(mc["mean"])
     assert np.isfinite(mc["std"])
