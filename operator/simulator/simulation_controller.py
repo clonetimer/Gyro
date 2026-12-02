@@ -303,19 +303,26 @@ class SimulationController:
     def _finish_history(self, status: str, error: Optional[str] = None) -> None:
         if not self._history_run_id:
             return
+        run_id = self._history_run_id
         try:
             summary = summarize_result(self.simulation_results)
             artifact_path = None
+            artifact_error = None
             if status == "completed" and self.execution_mode in {"fast", "realtime"}:
                 output_dir = self.config.get("output", {}).get("output_dir", "results")
-                artifact_path = save_result_artifact(
-                    self.simulation_results,
-                    Path(output_dir) / "experiments",
-                    self._history_run_id,
-                )
+                try:
+                    artifact_path = save_result_artifact(
+                        self.simulation_results,
+                        Path(output_dir) / "experiments",
+                        run_id,
+                    )
+                except Exception as exc:
+                    artifact_error = f"结果文件保存失败: {type(exc).__name__}: {exc}"
+                    logging.exception("[ERROR] 保存实验 NPZ 失败")
+            persisted_error = error or artifact_error
             self.history_store.finish_run(
-                self._history_run_id, status=status, summary=summary,
-                error=error, artifact_path=artifact_path,
+                run_id, status=status, summary=summary,
+                error=persisted_error, artifact_path=artifact_path,
             )
         except Exception:
             logging.exception("[ERROR] 保存实验历史记录失败")
