@@ -10,6 +10,44 @@ on:
       - main
 
 jobs:
+  windows-memory-benchmarks:
+    name: Windows RSS benchmark (${{ matrix.samples }} / ${{ matrix.chunk_size }})
+    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - samples: 500000
+            chunk_size: 50000
+          - samples: 2000000
+            chunk_size: 10000
+          - samples: 2000000
+            chunk_size: 50000
+          - samples: 2000000
+            chunk_size: 100000
+          - samples: 5000000
+            chunk_size: 50000
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install benchmark dependencies
+        run: python -m pip install --upgrade numpy scipy control pyyaml psutil
+      - name: Run Windows incremental pipeline benchmark
+        run: >-
+          python scripts/benchmark_incremental_memory.py
+          --samples ${{ matrix.samples }}
+          --chunk-size ${{ matrix.chunk_size }}
+          --fault detector_noise
+          --output-dir "${{ runner.temp }}\gyro-benchmark-data"
+          --report-json "${{ runner.temp }}\gyro-benchmark-${{ matrix.samples }}-${{ matrix.chunk_size }}.json"
+      - name: Upload Windows benchmark evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: gyro-windows-benchmark-${{ matrix.samples }}-${{ matrix.chunk_size }}
+          path: "${{ runner.temp }}\gyro-benchmark-${{ matrix.samples }}-${{ matrix.chunk_size }}.json"
+          if-no-files-found: error
   launcher-tests:
     runs-on: ubuntu-latest
     steps:
