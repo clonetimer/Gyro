@@ -57,6 +57,7 @@ class FaultInjectionStream:
         seed: Optional[int] = None,
         total_samples: Optional[int] = None,
         duration: Optional[float] = None,
+        sample_period: Optional[float] = None,
     ):
         if time_axis is not None:
             self.time_axis = np.asarray(time_axis, dtype=float)
@@ -76,7 +77,13 @@ class FaultInjectionStream:
             self.duration = float(duration)
             if not np.isfinite(self.duration) or self.duration <= 0:
                 raise ValueError("duration 必须为有限正数")
-        self.time_step = self.duration / (self.total_samples - 1)
+        if sample_period is not None:
+            self.time_step = float(sample_period)
+            if not np.isfinite(self.time_step) or self.time_step <= 0:
+                raise ValueError("sample_period 必须为有限正数")
+        else:
+            # Backward-compatible endpoint grid for callers that supply only duration.
+            self.time_step = self.duration / (self.total_samples - 1)
         self.fault_type = fault_config.get("fault_type", "none")
         self.severity = float(fault_config.get("fault_severity", 0.5))
         self.injection_time = float(fault_config.get("fault_injection_time", 0.0))
@@ -267,11 +274,9 @@ class LaserGyroSystemSimulator:
         profile_type = profile_type or self.params.rotation_profile
         if total < 2 or start < 0 or stop < start or stop > total:
             raise ValueError("旋转剖面分块索引无效")
-        # Match np.linspace(0, duration, total) semantics without materializing
-        # its full output. Keep the endpoint convention of the legacy model.
-        time = np.arange(start, stop, dtype=float) * (
-            float(self.params.duration) / (total - 1)
-        )
+        # duration is the nominal record length; N=floor(duration*Fs)
+        # samples occupy [0, duration) with uniform spacing 1/Fs.
+        time = np.arange(start, stop, dtype=float) / float(self.params.sample_rate)
         amplitude = float(self.params.rotation_amplitude)
         if profile_type == "step":
             rotation = np.where(time >= float(self.params.duration) / 3.0, amplitude, 0.0)
@@ -318,7 +323,7 @@ class LaserGyroSystemSimulator:
             profile_type = self.params.rotation_profile
         n_samples = int(self.params.duration * self.params.sample_rate)
         if profile_type == "random":
-            time = np.linspace(0, self.params.duration, n_samples)
+            time = np.arange(n_samples, dtype=float) / float(self.params.sample_rate)
             from scipy import signal
             rotation = np.random.randn(len(time)) * self.params.rotation_amplitude
             b, a = signal.butter(4, 0.1, 'low')
@@ -404,7 +409,7 @@ class LaserGyroSystemSimulator:
                 raise ValueError("rotation_profile 必须是一维且至少包含 2 个采样点")
             if not np.all(np.isfinite(rotation)):
                 raise ValueError("rotation_profile 必须全部为有限数值")
-            self.time_vector = np.linspace(0, self.params.duration, rotation.size)
+            self.time_vector = np.arange(rotation.size, dtype=float) / float(self.params.sample_rate)
 
         time_axis = self.time_vector
         cumulative_phase = 0.0
@@ -478,9 +483,7 @@ class LaserGyroSystemSimulator:
             def supplied_chunks():
                 for offset in range(0, total_samples, chunk_size):
                     end = min(offset + chunk_size, total_samples)
-                    times = np.arange(offset, end, dtype=float) * (
-                        float(self.params.duration) / (total_samples - 1)
-                    )
+                    times = np.arange(offset, end, dtype=float) / float(self.params.sample_rate)
                     yield times, rotation[offset:end]
             input_chunks = supplied_chunks()
 
@@ -559,7 +562,7 @@ class LaserGyroSystemSimulator:
             rotation = rotation_profile
             if self.time_vector is None:
                 n_samples = len(rotation_profile)
-                self.time_vector = np.linspace(0, self.params.duration, n_samples)
+                self.time_vector = np.arange(n_samples, dtype=float) / float(self.params.sample_rate)
         
         # 计算萨格纳克频移
         frequency_shift = self.sagnac.frequency_shift(rotation)
