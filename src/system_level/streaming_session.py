@@ -89,7 +89,7 @@ class StreamingGyroSession:
                     ),
                     fault_config=self.fault_config,
                     adjusted_rss_error=self.adjusted_rss_error,
-                    seed=self.random_seeds["fault_and_phase"],
+                    seed=self.random_seeds["fault_injection"],
                 )
 
             # Treat the difference between noisy and ideal frequency shift as
