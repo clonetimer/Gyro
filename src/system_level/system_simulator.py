@@ -401,13 +401,19 @@ class LaserGyroSystemSimulator:
                 raise ValueError("rotation_profile 必须全部为有限数值")
             self.time_vector = np.linspace(0, self.params.duration, rotation.size)
 
-        rng = np.random.default_rng(seed)
+        if seed is None:
+            white_rng = pink_rng = brownian_rng = np.random
+        else:
+            white_seed, pink_seed, brownian_seed = np.random.SeedSequence(seed).spawn(3)
+            white_rng = np.random.default_rng(white_seed)
+            pink_rng = np.random.default_rng(pink_seed)
+            brownian_rng = np.random.default_rng(brownian_seed)
         noise_enabled = bool(self.params.noise_enabled)
         noise_scale = float(getattr(self.params, "noise_level", 0.5))
-        # White noise is generated chunk-by-chunk. PinkNoiseStream keeps only
-        # its octave rows and RNG state, never a full-record flicker array.
+        # Independent named substreams make each process invariant to chunk
+        # boundaries. PinkNoiseStream retains only octave rows and RNG state.
         pink_stream = (
-            PinkNoiseStream(rng=rng, amplitude=1e-7)
+            PinkNoiseStream(rng=pink_rng, amplitude=1e-7)
             if noise_enabled else None
         )
         brownian_state = 0.0
@@ -418,10 +424,10 @@ class LaserGyroSystemSimulator:
             ideal = rotation[start:end]
             frequency = self.sagnac.frequency_shift(ideal)
             if noise_enabled:
-                white = rng.standard_normal(end - start) * 1e-3 * noise_scale
+                white = white_rng.standard_normal(end - start) * 1e-3 * noise_scale
                 flicker = pink_stream.generate(end - start) * noise_scale
                 if include_brownian:
-                    brownian_increments = rng.standard_normal(end - start) * 1e-7 * noise_scale
+                    brownian_increments = brownian_rng.standard_normal(end - start) * 1e-7 * noise_scale
                     brownian = np.cumsum(brownian_increments) + brownian_state
                     if brownian.size:
                         brownian_state = float(brownian[-1])
