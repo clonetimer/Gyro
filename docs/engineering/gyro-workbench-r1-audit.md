@@ -940,3 +940,27 @@ P0 审计已完成。现有代码具备复用基础，但当前 README 中的 We
 - 测试中首次发现历史记录 run_id 会在 worker cleanup 后清空；E2E 改为从持久化历史读取 run_id，避免依赖控制器临时状态。
 - 进一步审计发现原 worker 在 `is_running=False` 前推送“仿真完成”，导致浏览器终态事件可能仍携带 `is_running=True`。现已将终态事件移至 `_finish_history` 和运行标志清理之后，并在 E2E 中断言最终 callback 为 `("仿真完成", False)`。
 - 终态事件修复后的最新提交 `6af8b2ce0f16c2ba574911c32564810640674f9b` 对应 Actions run `46880429024`，等待 CI 验证；尚不登记本轮最新 head 全绿。
+
+## 19. R1 采样时间轴契约修正（2026-12-02）
+
+### 发现
+浏览器原始 CSV 已能逐样本复现持久化工件，但配置 sample_rate=2000 Hz、duration=0.05 s 时，旧批量时间轴使用 linspace(0, duration, N)，实际步长为 duration/(N-1)=0.00050505... s，与相位积分和采样率参数采用的 1/sample_rate=0.0005 s 不一致。
+
+### 统一约定
+- duration 表示名义记录时长，sample_rate 表示采样频率。
+- 常规样本数仍按既有契约 N=int(duration*sample_rate) 计算。
+- 时间戳统一为半开区间 [0, duration)：t[k]=k/sample_rate，最后一个样本时刻为 (N-1)/sample_rate。
+- phase_shift、累积相位、控制离散步长、噪声采样及时间轴使用同一 dt=1/sample_rate。
+- 显式传入的旋转数组按配置采样率生成时间戳；调用方若传入与 duration*sample_rate 不同长度的数组，应明确其样本数契约。
+
+### 实施
+- 批量、分步 step/sine/ramp、随机输入和显式数组路径统一按 1/sample_rate 生成时间戳。
+- FaultInjectionStream 增加可选 sample_period；旧调用方不传该值时保留 duration-endpoint 兼容行为，StreamingGyroSession 显式传入 1/sample_rate。
+- 增加批量时间轴、分步时间轴、流式故障注入采样周期回归测试。
+- 不修改 Sagnac 频移公式；时间步长变化属于纠正原来“时间戳与积分步长不一致”的定义错误，需完整回归验证。
+
+### 验收边界
+- 以 np.diff(time) 与 1/sample_rate 一致作为数值验收条件。
+- 对齐后重新执行 PID、Allan、频谱、故障注入、批量/分步一致性和真实仿真 E2E。
+- 旧版结果工件保留原时间戳，不进行静默重写；跨版本 A/B 比较应检查 sample period 和配置差异。
+- 最新修复在 feature 分支，CI 未全绿前不合并 main。
