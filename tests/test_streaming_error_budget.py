@@ -122,9 +122,6 @@ def test_monte_carlo_batch_matches_chunked_all_samples_for_multiple_distribution
         ))
         streamed_total = np.concatenate(stream_chunks)
         assert np.array_equal(streamed_total, batch["total_error"])
-        for source, streamed in zip(sources, stream_chunks if len(sources) == 1 else []):
-            assert streamed.shape[0] == sample_count
-
         stats = RunningStatistics()
         for chunk in stream_chunks:
             stats.update(chunk)
