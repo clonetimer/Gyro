@@ -395,8 +395,9 @@ def test_batch_simulate_seed_replays_stochastic_outputs():
     )
 
     class ErrorBudget:
-        def monte_carlo_analysis(self, n_samples, rng=None):
-            return {"samples": rng.normal(size=n_samples)}
+        def monte_carlo_analysis(self, n_samples, rng=None, seed=None):
+            random_source = rng if rng is not None else np.random.default_rng(seed)
+            return {"samples": random_source.normal(size=n_samples)}
         def sensitivity_analysis(self):
             return {}
         def rss_error(self):
