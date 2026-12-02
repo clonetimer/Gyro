@@ -62,6 +62,7 @@ class ChunkedResultWriter:
         self.root.mkdir(parents=True, exist_ok=False)
         self.run_id = run_id
         self.chunk_files: list[str] = []
+        self.chunk_sizes: list[int] = []
         self.channels: Optional[list[str]] = None
         self.sample_count = 0
         self.closed = False
@@ -96,7 +97,9 @@ class ChunkedResultWriter:
             os.fsync(stream.fileno())
         os.replace(temporary, target)
         self.chunk_files.append(name)
-        self.sample_count += next(iter(lengths))
+        chunk_length = next(iter(lengths))
+        self.chunk_sizes.append(int(chunk_length))
+        self.sample_count += chunk_length
 
     def finalize(self) -> str:
         if self.closed:
@@ -108,6 +111,7 @@ class ChunkedResultWriter:
             "sample_count": self.sample_count,
             "chunk_count": len(self.chunk_files),
             "chunks": self.chunk_files,
+            "chunk_sizes": self.chunk_sizes,
         }
         target = self.root / "manifest.json"
         temporary = self.root / "manifest.json.tmp"
