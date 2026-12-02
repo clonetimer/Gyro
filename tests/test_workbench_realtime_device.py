@@ -39,6 +39,7 @@ sys.modules.setdefault("src.system_level.system_simulator", fake_model)
 
 from simulator.simulation_controller import SimulationController
 from gui.device_panel import _make_schematic
+from gui.monitor_panel import MonitorPanel
 
 
 @pytest.fixture
@@ -212,3 +213,70 @@ def test_controller_persists_failed_initialization(controller, tmp_path):
     assert len(records) == 1
     assert records[0]["status"] == "failed"
     assert records[0]["error"] == "仿真初始化失败"
+
+
+def _make_monitor_panel_for_lifecycle_test(mode="fast"):
+    from types import SimpleNamespace
+
+    panel = MonitorPanel.__new__(MonitorPanel)
+    panel.mode_selector = SimpleNamespace(value=mode, disabled=False)
+    panel.speed_selector = SimpleNamespace(disabled=(mode != "realtime"))
+    panel.start_button = SimpleNamespace(disabled=False)
+    panel.pause_button = SimpleNamespace(disabled=True, text="暂停 / 恢复")
+    panel.stop_button = SimpleNamespace(disabled=True)
+    panel.page = SimpleNamespace(update=lambda: None)
+    panel.refresh_history_calls = 0
+    panel.refresh_history = lambda: setattr(
+        panel, "refresh_history_calls", panel.refresh_history_calls + 1
+    )
+    return panel
+
+
+def test_fast_and_realtime_modes_lock_controls_until_terminal_status():
+    for mode in ("fast", "realtime"):
+        panel = _make_monitor_panel_for_lifecycle_test(mode)
+        panel.update_run_status("仿真开始")
+        assert panel.start_button.disabled is True
+        assert panel.mode_selector.disabled is True
+        assert panel.speed_selector.disabled is True
+        assert panel.pause_button.disabled is True
+        assert panel.stop_button.disabled is True
+
+        panel.update_run_status("仿真完成")
+        assert panel.start_button.disabled is False
+        assert panel.mode_selector.disabled is False
+        assert panel.speed_selector.disabled is (mode != "realtime")
+        assert panel.refresh_history_calls == 1
+
+
+def test_incremental_controls_follow_pause_resume_cancel_lifecycle():
+    panel = _make_monitor_panel_for_lifecycle_test("incremental")
+    panel.update_run_status("仿真开始")
+    assert panel.start_button.disabled is True
+    assert panel.pause_button.disabled is True
+
+    panel.update_run_status("分步仿真开始")
+    assert panel.pause_button.disabled is False
+    assert panel.stop_button.disabled is False
+    assert panel.pause_button.text == "暂停"
+
+    panel.update_run_status("分步仿真已暂停（当前数据块已完成）")
+    assert panel.pause_button.text == "恢复"
+
+    panel.update_run_status("分步仿真已恢复")
+    assert panel.pause_button.text == "暂停"
+
+    panel.update_run_status("分步仿真已取消")
+    assert panel.start_button.disabled is False
+    assert panel.pause_button.disabled is True
+    assert panel.stop_button.disabled is True
+    assert panel.refresh_history_calls == 1
+
+
+def test_initialization_failure_restores_run_controls():
+    panel = _make_monitor_panel_for_lifecycle_test("fast")
+    panel.update_run_status("仿真开始")
+    panel.update_run_status("初始化失败: test error")
+    assert panel.start_button.disabled is False
+    assert panel.mode_selector.disabled is False
+    assert panel.refresh_history_calls == 1
