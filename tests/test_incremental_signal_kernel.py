@@ -696,3 +696,42 @@ def test_random_rotation_profile_is_not_silently_chunk_filtered():
     simulator.params.rotation_profile = "random"
     with pytest.raises(ValueError, match="不支持有界分块生成"):
         list(simulator.iter_rotation_profile_chunks(chunk_size=4))
+
+
+@pytest.mark.parametrize("fault_type", [
+    "optical_imperfection", "detector_noise", "cavity_leak",
+    "mirror_loss", "electrode_short", "control_loop_failure",
+    "thermal_drift", "mechanical_vibration", "amplifier_offset",
+])
+def test_fault_stream_without_full_time_axis_matches_legacy_axis_path(fault_type):
+    count = 37
+    duration = 1.0
+    time_axis = np.linspace(0.0, duration, count)
+    baseline = np.linspace(-0.01, 0.02, count)
+    config = {
+        "fault_type": fault_type,
+        "fault_severity": 0.6,
+        "fault_injection_time": 0.37,
+    }
+
+    def run(use_axis, chunk_size):
+        stream = FaultInjectionStream(
+            time_axis if use_axis else None,
+            config,
+            adjusted_rss_error=0.002,
+            seed=1234,
+            total_samples=None if use_axis else count,
+            duration=None if use_axis else duration,
+        )
+        chunks = [
+            stream.apply_chunk(baseline[start:start + chunk_size])
+            for start in range(0, count, chunk_size)
+        ]
+        if not use_axis:
+            assert stream.time_axis is None
+            assert not hasattr(stream, "random_fault_record")
+        return np.concatenate(chunks)
+
+    reference = run(True, count)
+    np.testing.assert_allclose(run(False, 1), reference, rtol=1e-12, atol=1e-15)
+    np.testing.assert_allclose(run(False, 7), reference, rtol=1e-12, atol=1e-15)
