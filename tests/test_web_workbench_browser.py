@@ -90,6 +90,11 @@ def test_browser_workbench_starts_and_connects_to_api(tmp_path):
                 assert page.locator("#compare-first").is_visible()
                 assert page.locator("#run-compare").is_visible()
 
+                page.locator('[data-view="help"]').click()
+                assert page.locator("#view-help").is_visible()
+                assert "开始一次仿真实验" in page.locator("#view-help").inner_text()
+                assert "不是在线逐步积分" in page.locator("#view-help").inner_text()
+
                 page.locator('[data-view="simulation"]').click()
                 assert page.locator("#run-mode").is_visible()
                 page.locator("#start-run").click()
