@@ -148,13 +148,13 @@ class ReplayPanel:
                 ft.Row(
                     [
                         self.history_selector,
-                        ft.OutlinedButton(text="刷新历史", icon=ft.Icons.REFRESH,
+                        ft.OutlinedButton(content="刷新历史", icon=ft.Icons.REFRESH,
                                           on_click=self._refresh_history_options),
-                        ft.ElevatedButton(text="加载历史结果", icon=ft.Icons.HISTORY,
+                        ft.ElevatedButton(content="加载历史结果", icon=ft.Icons.HISTORY,
                                           on_click=self._load_history_artifact),
-                        ft.OutlinedButton(text="导出 CSV", icon=ft.Icons.DOWNLOAD,
+                        ft.OutlinedButton(content="导出 CSV", icon=ft.Icons.DOWNLOAD,
                                           on_click=self._export_history_csv),
-                        ft.OutlinedButton(text="删除记录", icon=ft.Icons.DELETE_OUTLINE,
+                        ft.OutlinedButton(content="删除记录", icon=ft.Icons.DELETE_OUTLINE,
                                           on_click=self._confirm_delete_history),
                     ],
                     wrap=True, spacing=8,
@@ -166,7 +166,7 @@ class ReplayPanel:
                     [
                         self.window_start, self.window_stop, self.window_max_points,
                         self.window_downsample_mode,
-                        ft.OutlinedButton(text="加载数据窗口", icon=ft.Icons.ZOOM_IN,
+                        ft.OutlinedButton(content="加载数据窗口", icon=ft.Icons.ZOOM_IN,
                                           on_click=self._load_history_window),
                     ], wrap=True, spacing=8,
                 ),
@@ -175,7 +175,7 @@ class ReplayPanel:
                     [
                         self.compare_first,
                         self.compare_second,
-                        ft.OutlinedButton(text="对比工况", icon=ft.Icons.COMPARE_ARROWS,
+                        ft.OutlinedButton(content="对比工况", icon=ft.Icons.COMPARE_ARROWS,
                                           on_click=self._compare_history_runs),
                     ],
                     wrap=True, spacing=8,
@@ -394,7 +394,7 @@ class ReplayPanel:
         
         # 选择文件按钮
         select_button = ft.ElevatedButton(
-            text="选择NPZ文件",
+            content="选择NPZ文件",
             icon=ft.Icons.FILE_OPEN,
             on_click=lambda _: self.file_picker.pick_files(
                 allow_multiple=False,
@@ -405,7 +405,7 @@ class ReplayPanel:
         
         # 加载文件按钮
         self.load_button = ft.ElevatedButton(
-            text="加载数据",
+            content="加载数据",
             icon=ft.Icons.UPLOAD_FILE,
             on_click=self._on_load_data,
             disabled=True
@@ -413,7 +413,7 @@ class ReplayPanel:
         
         # 回放按钮
         self.replay_button = ft.ElevatedButton(
-            text="开始回放",
+            content="开始回放",
             icon=ft.Icons.PLAY_ARROW,
             on_click=self._on_replay,
             disabled=True
