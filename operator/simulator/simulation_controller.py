@@ -10,6 +10,8 @@ import sys
 import time
 import threading
 import logging
+import copy
+from pathlib import Path
 from typing import Dict, Any, Optional, Callable
 import numpy as np
 
@@ -22,6 +24,10 @@ sys.path.append(project_root)
 try:
     from src.system_level.system_simulator import (
         LaserGyroSystemSimulator, SimulationParameters
+    )
+    from .experiment_history import (
+        ChunkedResultWriter, ExperimentHistoryStore,
+        save_result_artifact, summarize_result,
     )
     logging.info("[SUCCESS] 成功导入系统级仿真器")
 except ImportError as e:
@@ -52,8 +58,28 @@ class SimulationController:
         self.progress_callback = None
         self.status_callback = None
         self.data_callback = None
+        self.stream_callback = None
+        self.execution_mode = "fast"
+        self.realtime_speed = 1.0
+        self.playback_progress = None
+        self.is_streaming = False
+        self.streaming_runner = None
+        self._stream_pause_event = threading.Event()
+        self._stream_pause_event.set()
+        self._stream_cancel_requested = False
+        self._stream_total_samples = 0
+        self._launching = False
+        self._start_lock = threading.Lock()
         self.simulation_start_time = None
         self.simulation_duration = 0.0
+        self._history_run_id = None
+        self._incremental_artifact_path = None
+        self._incremental_writer = None
+        self._run_seed = self.config.get("simulation", {}).get("seed")
+        output_config = self.config.get("output", {})
+        history_dir = output_config.get("output_dir", "results")
+        history_path = Path(history_dir) / "gyro_experiments.sqlite3"
+        self.history_store = ExperimentHistoryStore(history_path)
         
         # 初始化仿真参数
         self.sim_params = self._create_simulation_parameters()
@@ -76,7 +102,13 @@ class SimulationController:
             rotation_profile=sim_config.get("rotation_profile", "sine"),
             rotation_amplitude=sim_config.get("rotation_amplitude", 5.0),
             noise_enabled=sim_config.get("noise_enabled", True),
-            disturbances_enabled=sim_config.get("disturbances_enabled", True)
+            disturbances_enabled=sim_config.get("disturbances_enabled", True),
+            noise_level=sim_config.get("noise_level", 0.5),
+            laser_wavelength=self.config.get("laser_gyro", {}).get("laser_wavelength", 632.8e-9),
+            cavity_length=self.config.get("laser_gyro", {}).get("cavity_length", 0.15),
+            cavity_area=self.config.get("laser_gyro", {}).get("cavity_area", 0.028),
+            cavity_perimeter=self.config.get("laser_gyro", {}).get("cavity_perimeter", 0.6),
+            cavity_finesse=self.config.get("laser_gyro", {}).get("cavity_finesse", 1000.0)
         )
     
     def set_progress_callback(self, callback: Callable[[float], None]):
@@ -106,6 +138,67 @@ class SimulationController:
         """
         self.data_callback = callback
     
+    @staticmethod
+    def _deep_merge(target: Dict[str, Any], incoming: Dict[str, Any]) -> None:
+        """Merge nested configuration groups without discarding sibling values."""
+        for key, value in incoming.items():
+            if isinstance(value, dict) and isinstance(target.get(key), dict):
+                SimulationController._deep_merge(target[key], value)
+            else:
+                target[key] = copy.deepcopy(value)
+
+    def set_stream_callback(self, callback: Callable[[Dict[str, Any]], None]):
+        """Set callback for time-synchronized slices of completed model output."""
+        self.stream_callback = callback
+
+    def set_execution_mode(self, mode: str, speed: float = 1.0):
+        """Select fast batch mode or real-time playback of actual computed samples."""
+        if self.is_running:
+            raise RuntimeError("仿真运行期间不能切换执行模式")
+        if mode not in {"fast", "realtime", "incremental"}:
+            raise ValueError("执行模式必须为 fast、realtime 或 incremental")
+        if speed not in {0.5, 1.0, 2.0, 5.0}:
+            raise ValueError("实时展示速度仅支持 0.5x、1x、2x、5x")
+        self.execution_mode = mode
+        self.realtime_speed = float(speed)
+
+    def _stream_completed_results(self, results: Dict[str, Any]) -> None:
+        """Play back actual computed arrays along their simulation-time axis.
+
+        This is real-time result playback, not an online/closed-loop solver.
+        The full vectorized solve has completed before this method is entered.
+        """
+        time_axis = np.asarray(results.get("time", []))
+        if time_axis.size < 2 or self.stream_callback is None:
+            return
+        sample_rate = float(self.sim_params.sample_rate)
+        chunk_size = max(1, int(sample_rate * 0.05))
+        sim_start = float(time_axis[0])
+        wall_start = time.monotonic()
+        self.is_streaming = True
+        self.playback_progress = 0.0
+        try:
+            for start in range(0, len(time_axis), chunk_size):
+                end = min(start + chunk_size, len(time_axis))
+                chunk = {}
+                for key, value in results.items():
+                    if isinstance(value, np.ndarray) and value.ndim > 0 and len(value) == len(time_axis):
+                        chunk[key] = value[start:end]
+                if not chunk:
+                    continue
+                self.stream_callback(chunk)
+                sim_elapsed = float(time_axis[end - 1] - sim_start)
+                target_wall_elapsed = sim_elapsed / self.realtime_speed
+                remaining = target_wall_elapsed - (time.monotonic() - wall_start)
+                if remaining > 0:
+                    time.sleep(remaining)
+                self.playback_progress = min(100.0, sim_elapsed / max(float(time_axis[-1] - sim_start), 1e-12) * 100.0)
+                if self.progress_callback:
+                    self.progress_callback(self.playback_progress)
+        finally:
+            self.is_streaming = False
+            self.playback_progress = 100.0
+
     def update_config(self, config: Dict[str, Any]):
         """
         更新仿真配置
@@ -113,7 +206,12 @@ class SimulationController:
         Args:
             config: 新的仿真配置
         """
-        self.config.update(config)
+        if self.is_running:
+            raise RuntimeError("仿真运行期间不能修改配置")
+        merged = copy.deepcopy(self.config)
+        self._deep_merge(merged, config)
+        self.config.clear()
+        self.config.update(merged)
         self.sim_params = self._create_simulation_parameters()
         logging.info("[SUCCESS] 仿真配置已更新")
     
@@ -153,144 +251,256 @@ class SimulationController:
                 self.status_callback(f"初始化失败: {e}")
             return False
     
-    def _simulation_thread_func(self):
-        """
-        仿真线程函数
-        """
-        try:
-            # 初始化仿真，此时is_running应该为False
-            if not self.init_simulation():
-                logging.error("[ERROR] 仿真初始化失败")
+    def _run_incremental_session(self) -> bool:
+        """Run the experimental chunk session through its lifecycle runner."""
+        from src.system_level.streaming_session import StreamingGyroSession
+
+        # Deterministic profiles are generated by the simulator per chunk;
+        # avoid allocating a full-record rotation array in the workbench path.
+        self._stream_total_samples = int(
+            self.sim_params.duration * self.sim_params.sample_rate
+        )
+        session = StreamingGyroSession(
+            simulator=self.simulator,
+            rotation_profile=None,
+            sample_count=self._stream_total_samples,
+            seed=self._run_seed,
+            chunk_size=max(1, int(self.sim_params.sample_rate * 0.05)),
+            fault_config=self.simulator.fault_config,
+            adjusted_rss_error=float(self.simulator.error_budget.rss_error()),
+        )
+        output_dir = self.config.get("output", {}).get("output_dir", "results")
+        self._incremental_writer = ChunkedResultWriter(
+            Path(output_dir) / "experiments", self._history_run_id
+        )
+        self._incremental_artifact_path = None
+        self.streaming_runner = session.create_runner()
+        self._stream_pause_event.set()
+        if self.status_callback:
+            self.status_callback("分步仿真开始")
+
+        while self.streaming_runner.state.value in {"ready", "running", "paused"}:
+            if self._stream_cancel_requested:
+                self.streaming_runner.cancel()
                 if self.status_callback:
-                    self.status_callback("仿真初始化失败")
+                    self.status_callback("分步仿真已取消")
+                return False
+
+            self._stream_pause_event.wait()
+            if self._stream_cancel_requested:
+                self.streaming_runner.cancel()
+                if self.status_callback:
+                    self.status_callback("分步仿真已取消")
+                return False
+
+            chunk = self.streaming_runner.step()
+            if chunk is None:
+                continue
+            if self._incremental_writer is not None:
+                self._incremental_writer.append(chunk)
+            if self.stream_callback:
+                self.stream_callback(chunk)
+            progress = (
+                self.streaming_runner.session.processed_samples
+                / max(self._stream_total_samples, 1) * 100.0
+            )
+            if self.progress_callback:
+                self.progress_callback(min(progress, 100.0))
+
+        if self.streaming_runner.state.value == "completed":
+            self.simulation_results = self.streaming_runner.result
+            if self._incremental_writer is not None:
+                self._incremental_artifact_path = self._incremental_writer.finalize()
+                self._incremental_writer = None
+            if self.status_callback:
+                self.status_callback("分步仿真完成")
+            return True
+        if self.streaming_runner.state.value == "failed":
+            raise RuntimeError(self.streaming_runner.error or "分步仿真失败")
+        return False
+
+    def _finish_history(self, status: str, error: Optional[str] = None) -> None:
+        if not self._history_run_id:
+            return
+        run_id = self._history_run_id
+        try:
+            summary = summarize_result(self.simulation_results)
+            artifact_path = self._incremental_artifact_path
+            artifact_error = None
+            if status == "completed" and self.execution_mode in {"fast", "realtime"}:
+                output_dir = self.config.get("output", {}).get("output_dir", "results")
+                try:
+                    artifact_path = save_result_artifact(
+                        self.simulation_results,
+                        Path(output_dir) / "experiments",
+                        run_id,
+                    )
+                except Exception as exc:
+                    artifact_error = f"结果文件保存失败: {type(exc).__name__}: {exc}"
+                    logging.exception("[ERROR] 保存实验 NPZ 失败")
+            if self._incremental_writer is not None:
+                self._incremental_writer.abort()
+                self._incremental_writer = None
+            persisted_error = error or artifact_error
+            self.history_store.finish_run(
+                run_id, status=status, summary=summary,
+                error=persisted_error, artifact_path=artifact_path,
+            )
+        except Exception:
+            logging.exception("[ERROR] 保存实验历史记录失败")
+        finally:
+            self._history_run_id = None
+            self._incremental_artifact_path = None
+
+    def _simulation_thread_func(self):
+        """Execute one run and persist its lifecycle metadata."""
+        terminal_status = "failed"
+        error_message = None
+        try:
+            self.simulation_results = None
+            simulation_config = copy.deepcopy(self.config)
+            self._run_seed = simulation_config.get("simulation", {}).get("seed")
+            self._history_run_id = self.history_store.create_run(
+                mode=self.execution_mode,
+                seed=self._run_seed,
+                config=simulation_config,
+            )
+            if not self.init_simulation():
+                error_message = "仿真初始化失败"
+                logging.error("[ERROR] %s", error_message)
+                if self.status_callback:
+                    self.status_callback(error_message)
                 return
-            
-            # 初始化成功后，设置is_running为True
+
             self.is_running = True
-            
-            # 更新状态
             if self.status_callback:
                 self.status_callback("仿真开始")
-            
-            # 记录开始时间
             self.simulation_start_time = time.time()
-            
-            # 执行仿真
-            self.simulation_results = self.simulator.simulate()
-            
-            # 更新状态
-            if self.status_callback:
-                self.status_callback("仿真完成")
-            
-            # 调用数据回调
-            if self.data_callback and self.simulation_results:
+
+            if self.execution_mode == "incremental":
+                completed = self._run_incremental_session()
+                if not completed:
+                    terminal_status = "cancelled"
+                    return
+            else:
+                self.simulation_results = self.simulator.simulate(seed=self._run_seed)
+
+            if self.execution_mode == "realtime":
+                if self.status_callback:
+                    self.status_callback("模型计算完成，开始实时结果展示")
+                self._stream_completed_results(self.simulation_results)
+
+            if (
+                self.data_callback
+                and self.simulation_results
+                and self.execution_mode != "incremental"
+            ):
                 self.data_callback(self.simulation_results)
-            
-            # 更新进度
             if self.progress_callback:
                 self.progress_callback(100.0)
-            
+            terminal_status = "completed"
             logging.info("[SUCCESS] 仿真执行完成")
-        except Exception as e:
-            logging.error(f"[ERROR] 仿真执行失败: {e}")
-            if self.status_callback:
-                self.status_callback(f"仿真失败: {e}")
+        except Exception as exc:
+            error_message = f"{type(exc).__name__}: {exc}"
+            logging.exception("[ERROR] 仿真执行失败")
         finally:
+            self._finish_history(terminal_status, error_message)
             self.is_running = False
             self.is_paused = False
-    
-    def start_simulation(self):
-        """
-        开始仿真
-        
-        Returns:
-            bool: 仿真是否成功启动
-        """
-        if self.is_running:
-            logging.warning("[WARNING] 仿真已经在运行中")
-            return False
-        
-        if self.is_paused:
-            # 恢复仿真
-            self.is_paused = False
+            with self._start_lock:
+                self._launching = False
+            # Publish the terminal state only after lifecycle flags and history
+            # have been finalized. Otherwise browser clients receive a final
+            # "completed" event that still says is_running=True and leave the
+            # run controls disabled indefinitely.
             if self.status_callback:
-                self.status_callback("仿真恢复")
-            logging.info("[SUCCESS] 仿真已恢复")
-            return True
-        
-        # 启动新的仿真线程
-        self.is_paused = False
-        self.simulation_thread = threading.Thread(target=self._simulation_thread_func)
-        self.simulation_thread.daemon = True
-        self.simulation_thread.start()
-        
+                if terminal_status == "completed":
+                    terminal_message = "仿真完成"
+                elif terminal_status == "cancelled":
+                    terminal_message = "仿真已取消"
+                else:
+                    terminal_message = f"仿真失败: {error_message or '未知错误'}"
+                self.status_callback(terminal_message)
+
+    def start_simulation(self):
+        """Start one simulation worker; reject duplicate launch races."""
+        with self._start_lock:
+            if self.is_running or self._launching:
+                logging.warning("[WARNING] 仿真已经在启动或运行中")
+                return False
+            self._launching = True
+            self._stream_cancel_requested = False
+            self._stream_pause_event.set()
+            self.is_paused = False
+            self.simulation_thread = threading.Thread(
+                target=self._simulation_thread_func,
+                name="GyroSimulationWorker",
+                daemon=True,
+            )
+            self.simulation_thread.start()
         logging.info("[SUCCESS] 仿真已启动")
         return True
-    
+
     def pause_simulation(self):
-        """
-        暂停仿真
-        
-        Returns:
-            bool: 仿真是否成功暂停
-        """
-        if not self.is_running:
-            logging.warning("[WARNING] 仿真未在运行中")
-            return False
-        
-        self.is_paused = True
+        if self.execution_mode == "incremental" and self.streaming_runner is not None:
+            paused = self.streaming_runner.pause()
+            if paused:
+                self._stream_pause_event.clear()
+                if self.status_callback:
+                    self.status_callback("分步仿真已暂停（当前数据块已完成）")
+            return paused
         if self.status_callback:
-            self.status_callback("仿真暂停")
-        
-        logging.info("[SUCCESS] 仿真已暂停")
-        return True
-    
+            self.status_callback("当前模式不支持暂停")
+        return False
+
+    def resume_simulation(self):
+        if self.execution_mode == "incremental" and self.streaming_runner is not None:
+            resumed = self.streaming_runner.resume()
+            if resumed:
+                self._stream_pause_event.set()
+                if self.status_callback:
+                    self.status_callback("分步仿真已恢复")
+            return resumed
+        return False
+
     def stop_simulation(self):
-        """
-        停止仿真
-        
-        Returns:
-            bool: 仿真是否成功停止
-        """
-        if not self.is_running:
-            logging.warning("[WARNING] 仿真未在运行中")
-            return False
-        
-        self.is_running = False
-        self.is_paused = False
-        
-        # 等待线程结束
-        if self.simulation_thread and self.simulation_thread.is_alive():
-            self.simulation_thread.join(timeout=2.0)
-        
+        if self.execution_mode == "incremental":
+            # Never close a running Python generator from the UI thread.
+            # The worker observes this request at the next chunk boundary.
+            self._stream_cancel_requested = True
+            self._stream_pause_event.set()
+            return True
         if self.status_callback:
-            self.status_callback("仿真停止")
-        
-        logging.info("[SUCCESS] 仿真已停止")
-        return True
-    
+            self.status_callback("当前模式不支持中途停止")
+        return False
+
     def get_simulation_status(self) -> Dict[str, Any]:
-        """
-        获取仿真状态
-        
-        Returns:
-            Dict[str, Any]: 仿真状态信息
-        """
-        status = {
-            "is_running": self.is_running,
-            "is_paused": self.is_paused,
+        """Return controller and incremental-runner lifecycle truthfully."""
+        runner_state = (
+            self.streaming_runner.state.value if self.streaming_runner else None
+        )
+        is_paused = runner_state == "paused"
+        is_running = bool(self.is_running and runner_state not in {"completed", "cancelled", "failed"})
+        processed = (
+            int(self.streaming_runner.session.processed_samples)
+            if self.streaming_runner else 0
+        )
+        progress = (
+            min(100.0, processed / max(self._stream_total_samples, 1) * 100.0)
+            if self.streaming_runner else None
+        )
+        return {
+            "is_running": is_running,
+            "is_paused": is_paused,
+            "is_cancel_requested": bool(self._stream_cancel_requested),
             "simulator_ready": self.simulator is not None,
-            "progress": 0.0
+            "processed_samples": processed,
+            "total_samples": self._stream_total_samples,
+            "progress": progress,
+            "progress_mode": runner_state or ("indeterminate" if self.is_running else "idle"),
+            "progress_source": "streaming_session_runner" if self.streaming_runner else "kernel_completion_callback_only",
         }
-        
-        # 计算仿真进度
-        if self.is_running and not self.is_paused and self.simulation_start_time:
-            elapsed = time.time() - self.simulation_start_time
-            progress = min((elapsed / self.sim_params.duration) * 100, 100)
-            status["progress"] = progress
-        
-        return status
-    
+
     def get_simulation_results(self) -> Optional[Dict[str, Any]]:
         """
         获取仿真结果

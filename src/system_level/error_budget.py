@@ -7,7 +7,7 @@
 
 import numpy as np
 from dataclasses import dataclass
-from typing import Dict, List, Tuple
+from typing import Dict, List, Tuple, Optional
 import yaml
 
 @dataclass
@@ -79,19 +79,31 @@ class ErrorBudgetAnalyzer:
         abs_errors = [abs(source.mean) + 3*source.std for source in self.error_sources]
         return np.sum(abs_errors)
     
-    def monte_carlo_analysis(self, n_samples: int = 10000) -> Dict:
-        """蒙特卡洛误差分析"""
+    def monte_carlo_analysis(
+        self, n_samples: int = 10000, rng=None, seed: Optional[int] = None
+    ) -> Dict:
+        """Monte-Carlo analysis with stable independent RNG streams per source."""
+        if rng is not None and seed is not None:
+            raise ValueError("rng 和 seed 不能同时指定")
+        if seed is not None:
+            child_sequences = np.random.SeedSequence(seed).spawn(len(self.error_sources))
+            source_rngs = [np.random.default_rng(child) for child in child_sequences]
+        elif rng is not None:
+            # Preserve the caller-supplied Generator contract for legacy users.
+            source_rngs = [rng] * len(self.error_sources)
+        else:
+            source_rngs = [np.random] * len(self.error_sources)
         samples = {}
-        
-        for source in self.error_sources:
+
+        for source, random_source in zip(self.error_sources, source_rngs):
             if source.distribution == 'gaussian':
-                samples[source.name] = np.random.normal(source.mean, source.std, n_samples)
+                samples[source.name] = random_source.normal(source.mean, source.std, n_samples)
             elif source.distribution == 'uniform':
                 a = source.mean - np.sqrt(3)*source.std
                 b = source.mean + np.sqrt(3)*source.std
-                samples[source.name] = np.random.uniform(a, b, n_samples)
+                samples[source.name] = random_source.uniform(a, b, n_samples)
             elif source.distribution == 'triangular':
-                samples[source.name] = np.random.triangular(
+                samples[source.name] = random_source.triangular(
                     source.mean - np.sqrt(6)*source.std,
                     source.mean,
                     source.mean + np.sqrt(6)*source.std,

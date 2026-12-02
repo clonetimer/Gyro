@@ -240,47 +240,33 @@ class TestSimulationController:
         assert controller.is_paused is False
     
     def test_get_simulation_status(self):
-        """测试获取仿真状态"""
-        # 创建测试配置
-        config = {
-            "simulation": {
-                "duration": 1.0,
-                "sample_rate": 1000000,
-                "temperature": 25.0
-            }
-        }
-        
-        # 初始化仿真控制器
-        controller = SimulationController(config)
-        
-        # 测试初始状态
+        """Status must not present elapsed wall-clock time as simulation progress."""
+        controller = SimulationController(
+            {"simulation": {"duration": 1.0, "sample_rate": 1000000, "temperature": 25.0}}
+        )
+
         status = controller.get_simulation_status()
         assert status == {
             "is_running": False,
             "is_paused": False,
             "simulator_ready": False,
-            "progress": 0.0
+            "progress": None,
+            "progress_mode": "idle",
+            "progress_source": "kernel_completion_callback_only",
         }
-        
-        # 测试仿真运行中状态
+
         controller.is_running = True
         controller.simulation_start_time = time.time()
-        controller.sim_params.duration = 1.0
-        
         status = controller.get_simulation_status()
         assert status["is_running"] is True
-        assert status["is_paused"] is False
-        assert status["progress"] >= 0.0
-        assert status["progress"] <= 100.0
-        
-        # 测试仿真暂停状态
-        controller.is_paused = True
-        
-        status = controller.get_simulation_status()
-        assert status["is_running"] is True
-        assert status["is_paused"] is True
-        assert status["progress"] == 0.0
-    
+        assert status["progress"] is None
+        assert status["progress_mode"] == "indeterminate"
+
+        assert controller.pause_simulation() is False
+        assert controller.stop_simulation() is False
+        assert controller.is_running is True
+        assert controller.is_paused is False
+
     def test_get_simulation_results(self):
         """测试获取仿真结果"""
         # 创建测试配置

@@ -9,8 +9,11 @@ import os
 import sys
 import logging
 import json
+import copy
 import flet as ft
 from typing import Dict, Any, List
+
+from gyro_config import validate_simulation_config
 
 # 添加项目根目录到Python路径
 script_dir = os.path.dirname(os.path.abspath(__file__))
@@ -54,6 +57,11 @@ class ConfigPanel:
                 width=200
             ),
             "rotation_amplitude": ft.TextField(label="旋转幅度 (rad/s)", value=str(config["simulation"]["rotation_amplitude"]), width=200),
+            "cavity_length": ft.TextField(label="腔长 (m)", value=str(config["laser_gyro"]["cavity_length"]), width=200),
+            "laser_wavelength": ft.TextField(label="激光波长 (nm)", value=str(config["laser_gyro"]["laser_wavelength"] * 1e9), width=200),
+            "cavity_area": ft.TextField(label="腔面积 (m²)", value=str(config["laser_gyro"].get("cavity_area", 0.028)), width=200),
+            "cavity_perimeter": ft.TextField(label="腔周长 (m)", value=str(config["laser_gyro"].get("cavity_perimeter", 0.6)), width=200),
+            "cavity_finesse": ft.TextField(label="腔精细度", value=str(config["laser_gyro"].get("cavity_finesse", 1000)), width=200),
             # 噪声设置
             "noise_enabled": ft.Checkbox(label="启用噪声", value=config["simulation"]["noise_enabled"], on_change=self._on_noise_toggled),
             "noise_level": ft.Slider(
@@ -232,9 +240,14 @@ class ConfigPanel:
                         [
                             ft.Column(
                                 [
-                                    ft.TextField(label="腔长 (m)", value=str(self.config["laser_gyro"]["cavity_length"]), width=200),
-                                    ft.TextField(label="激光波长 (nm)", value=str(self.config["laser_gyro"]["laser_wavelength"]*1e9), width=200),
-                                    ft.TextField(label="反射镜反射率", value=str(self.config["laser_gyro"]["mirror_reflectivity"]), width=200)
+                                    self.fields["cavity_length"],
+                                    self.fields["laser_wavelength"],
+                                    self.fields["cavity_area"],
+                                    self.fields["cavity_perimeter"],
+                                    self.fields["cavity_finesse"],
+                                    ft.TextField(label="反射镜反射率（暂未接入系统级求解）", value=str(self.config["laser_gyro"]["mirror_reflectivity"]), width=200, disabled=True),
+                                    ft.TextField(label="探测器响应度（暂未接入系统级求解）", value=str(self.config["laser_gyro"]["detector_responsivity"]), width=200, disabled=True),
+                                    ft.TextField(label="前置放大器增益（暂未接入系统级求解）", value=str(self.config["laser_gyro"]["preamp_gain"]), width=200, disabled=True)
                                 ],
                                 spacing=10
                             ),
@@ -300,21 +313,21 @@ class ConfigPanel:
         """
         # 保存按钮
         self.save_button = ft.ElevatedButton(
-            text="保存配置",
+            content="保存配置",
             on_click=self._on_save_config,
             icon=ft.Icons.SAVE
         )
         
         # 加载按钮
         self.load_button = ft.ElevatedButton(
-            text="加载配置",
+            content="加载配置",
             on_click=self._on_load_config,
             icon=ft.Icons.UPLOAD_FILE
         )
         
         # 应用按钮
         self.apply_button = ft.ElevatedButton(
-            text="应用配置",
+            content="应用配置",
             on_click=self._on_apply_config,
             icon=ft.Icons.CHECK,
             bgcolor=ft.Colors.GREEN
@@ -322,7 +335,7 @@ class ConfigPanel:
         
         # 重置按钮
         self.reset_button = ft.OutlinedButton(
-            text="重置",
+            content="重置",
             on_click=self._on_reset_config,
             icon=ft.Icons.REFRESH
         )
@@ -373,7 +386,10 @@ class ConfigPanel:
                     loaded_config = json.load(f)
                 
                 # 更新配置字典
-                self.config.update(loaded_config)
+                validated_config = validate_simulation_config(loaded_config)
+                self.config.clear()
+                self.config.update(validated_config)
+                self.simulation_controller.update_config(self.config)
                 
                 # 更新界面字段
                 self._update_fields_from_config()
@@ -482,33 +498,6 @@ class ConfigPanel:
             
             self.logger.error(f"[ERROR] 重置配置失败: {ex}")
     
-    def _update_config_from_fields(self):
-        """
-        从界面字段更新配置字典
-        """
-        self.config["simulation"]["duration"] = float(self.fields["duration"].value)
-        self.config["simulation"]["sample_rate"] = float(self.fields["sample_rate"].value)
-        self.config["simulation"]["temperature"] = float(self.fields["temperature"].value)
-        self.config["simulation"]["rotation_profile"] = self.fields["rotation_profile"].value
-        self.config["simulation"]["rotation_amplitude"] = float(self.fields["rotation_amplitude"].value)
-        self.config["simulation"]["noise_enabled"] = self.fields["noise_enabled"].value
-        self.config["simulation"]["disturbances_enabled"] = self.fields["disturbances_enabled"].value
-    
-    def _update_fields_from_config(self):
-        """
-        从配置字典更新界面字段
-        """
-        self.fields["duration"].value = str(self.config["simulation"]["duration"])
-        self.fields["sample_rate"].value = str(self.config["simulation"]["sample_rate"])
-        self.fields["temperature"].value = str(self.config["simulation"]["temperature"])
-        self.fields["rotation_profile"].value = self.config["simulation"]["rotation_profile"]
-        self.fields["rotation_amplitude"].value = str(self.config["simulation"]["rotation_amplitude"])
-        self.fields["noise_enabled"].value = self.config["simulation"]["noise_enabled"]
-        self.fields["disturbances_enabled"].value = self.config["simulation"]["disturbances_enabled"]
-        
-        # 更新页面
-        self.page.update()
-    
     def _on_noise_toggled(self, e):
         """
         处理噪声启用/禁用切换
@@ -535,28 +524,43 @@ class ConfigPanel:
         self.page.update()
     
     def _update_config_from_fields(self):
-        """
-        从界面字段更新配置字典
-        """
-        # 更新仿真时长
-        duration = float(self.fields["duration"].value)
-        self.config["simulation"]["duration"] = duration
-        
-        # 更新其他仿真参数
-        self.config["simulation"]["sample_rate"] = float(self.fields["sample_rate"].value)
-        self.config["simulation"]["temperature"] = float(self.fields["temperature"].value)
-        self.config["simulation"]["rotation_profile"] = self.fields["rotation_profile"].value
-        self.config["simulation"]["rotation_amplitude"] = float(self.fields["rotation_amplitude"].value)
-        self.config["simulation"]["noise_enabled"] = self.fields["noise_enabled"].value
-        self.config["simulation"]["noise_level"] = self.fields["noise_level"].value
-        self.config["simulation"]["fault_type"] = self.fields["fault_type"].value
-        self.config["simulation"]["fault_severity"] = self.fields["fault_severity"].value
-        self.config["simulation"]["fault_injection_time"] = self.fields["fault_injection_time"].value
-        
-        # 当仿真时长变化时，更新故障注入时间滑块的最大值
+        """Validate the complete candidate config before applying any mutation."""
+        candidate = copy.deepcopy(self.config)
+        simulation = candidate.setdefault("simulation", {})
+        simulation.update(
+            {
+                "duration": self.fields["duration"].value,
+                "sample_rate": self.fields["sample_rate"].value,
+                "temperature": self.fields["temperature"].value,
+                "rotation_profile": self.fields["rotation_profile"].value,
+                "rotation_amplitude": self.fields["rotation_amplitude"].value,
+                "noise_enabled": self.fields["noise_enabled"].value,
+                "disturbances_enabled": self.fields["disturbances_enabled"].value,
+                "noise_level": self.fields["noise_level"].value,
+                "fault_type": self.fields["fault_type"].value,
+                "fault_severity": self.fields["fault_severity"].value,
+                "fault_injection_time": self.fields["fault_injection_time"].value,
+            }
+        )
+        laser = candidate.setdefault("laser_gyro", {})
+        laser.update({
+            "cavity_length": self.fields["cavity_length"].value,
+            "laser_wavelength": float(self.fields["laser_wavelength"].value) * 1e-9,
+            "cavity_area": self.fields["cavity_area"].value,
+            "cavity_perimeter": self.fields["cavity_perimeter"].value,
+            "cavity_finesse": self.fields["cavity_finesse"].value,
+        })
+        validated = validate_simulation_config(candidate)
+        self.config.clear()
+        self.config.update(validated)
+
+        duration = self.config["simulation"]["duration"]
+        injection_time = min(self.config["simulation"]["fault_injection_time"], duration)
         self.fields["fault_injection_time"].max = duration
+        self.fields["fault_injection_time"].value = injection_time
+        self.fields["fault_injection_time_value"].value = f"{injection_time:.1f}"
         self.fields["fault_injection_time"].update()
-    
+
     def _update_fields_from_config(self):
         """
         从配置字典更新界面字段
@@ -566,6 +570,11 @@ class ConfigPanel:
         self.fields["temperature"].value = str(self.config["simulation"]["temperature"])
         self.fields["rotation_profile"].value = self.config["simulation"]["rotation_profile"]
         self.fields["rotation_amplitude"].value = str(self.config["simulation"]["rotation_amplitude"])
+        self.fields["cavity_length"].value = str(self.config["laser_gyro"]["cavity_length"])
+        self.fields["laser_wavelength"].value = str(self.config["laser_gyro"]["laser_wavelength"] * 1e9)
+        self.fields["cavity_area"].value = str(self.config["laser_gyro"].get("cavity_area", 0.028))
+        self.fields["cavity_perimeter"].value = str(self.config["laser_gyro"].get("cavity_perimeter", 0.6))
+        self.fields["cavity_finesse"].value = str(self.config["laser_gyro"].get("cavity_finesse", 1000))
         self.fields["noise_enabled"].value = self.config["simulation"]["noise_enabled"]
         self.fields["noise_level"].value = self.config["simulation"].get("noise_level", 0.5)
         self.fields["noise_level_value"].value = f"{self.config['simulation'].get('noise_level', 0.5):.1f}"
@@ -590,12 +599,20 @@ class ConfigPanel:
         """
         # 参数说明内容
         descriptions = {
-            "噪声水平": "调节噪声强度，值越大，噪声影响越明显。范围：0.1-1.0",
-            "故障类型": "选择要注入的故障类型，共有11种故障可选",
-            "故障严重程度": "调节故障影响程度，值越大，故障影响越严重。范围：0.1-1.0",
-            "故障注入时间": "设置故障开始注入的时间点，范围从0到仿真时长。单位：秒",
-            "腔长": "激光谐振腔的长度，单位：米。影响萨格纳克效应的大小",
-            "激光波长": "激光的波长，单位：纳米。影响拍频信号的大小",
+            "仿真时长": "仿真总时长，单位秒。必须大于 0；与采样率的乘积决定总采样点数。",
+            "采样率": "每秒采样次数，单位 Hz。仿真总采样点数不得超过 2,000,000，以限制内存占用。",
+            "环境温度": "仿真环境温度，单位 °C；不能低于绝对零度。",
+            "旋转剖面": "选择正弦、阶跃、斜坡或随机旋转输入。",
+            "旋转幅度": "输入旋转速率幅值，单位 rad/s；当前配置要求非负。",
+            "噪声水平": "按比例调节白噪声、1/f噪声和布朗噪声幅值。值越大，随机噪声越强。范围：0.1-1.0",
+            "故障类型": "选择一种已实现的故障模式；当前支持9种故障，另有无故障工况。",
+            "故障严重程度": "调节故障影响程度，值越大，故障影响越明显。范围：0.1-1.0",
+            "故障注入时间": "设置故障开始注入的时间点，范围从0到仿真时长。单位：秒。",
+            "腔长": "激光谐振腔的几何长度，单位 m。已传入腔体参数对象；当前萨格纳克频移公式由面积、周长和波长决定，不直接使用腔长。",
+            "腔面积": "环形光路包围面积，单位 m²，直接参与萨格纳克频移计算。",
+            "腔周长": "环形光路周长，单位 m，直接参与萨格纳克频移计算。",
+            "腔精细度": "谐振腔精细度，参与当前模型的灵敏度/误差调整。",
+            "激光波长": "激光波长，单位 nm，直接参与萨格纳克频移计算。",
             "反射镜反射率": "激光谐振腔反射镜的反射率，影响腔的精细度",
             "探测器响应度": "光电探测器的响应度，影响信号检测灵敏度",
             "前置放大器增益": "前置放大器的增益，影响信号放大倍数"

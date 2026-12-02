@@ -1,290 +1,94 @@
-# 激光陀螺仿真平台
+# Gyro 激光陀螺仿真工作台
 
-## 项目概述
+> **简版工作台 R1（开发中）**：规范入口采用 FastAPI + 原生 HTML/CSS/JavaScript。仿真仍由现有 Python 系统级模型执行；浏览器负责配置、控制、状态展示、分析和结果管理。旧 Flet GUI 不属于 R1 规范运行路径。
 
-激光陀螺仿真平台是一个用于模拟和分析激光陀螺仪性能的软件系统。该平台基于FLET框架构建了现代化的图形用户界面，支持实时仿真、数据可视化和性能分析，为激光陀螺的设计和研究提供了强大的工具。
+## 快速启动
 
-## 主要功能
+Windows PowerShell：
 
-- ✨ **实时仿真**：支持激光陀螺系统的实时仿真，模拟不同参数下的性能表现
-- 📊 **数据可视化**：提供丰富的数据可视化功能，包括时域分析、频域分析、Allan方差分析等
-- 🎛️ **交互式配置**：支持通过图形界面调整仿真参数，实时查看调整效果
-- 🔍 **性能分析**：自动计算激光陀螺的关键性能指标，如零偏稳定性、角度随机游走等
-- 💾 **数据导出**：支持将仿真数据导出为多种格式，便于后续分析
-- 📋 **报告生成**：自动生成仿真报告，包含配置、结果和分析
-- ⚠️ **动态故障仿真**：支持模拟11种故障类型，可调节故障严重程度和注入时间，在指定时间点精确注入故障，直观评估故障对系统性能的影响
-- 🔊 **噪声调节**：支持自定义噪声水平，研究不同噪声条件下的系统性能
-- 🎬 **数据回放**：支持加载和回放已保存的仿真数据，便于对比分析不同仿真结果
-
-## 目录结构
-
-```
-├── config/              # 配置文件目录
-│   ├── component_params.json    # 组件参数配置
-│   ├── simulation_config.json   # 仿真配置
-│   └── system_specs.yaml        # 系统规格说明
-├── debug/               # 调试工具和日志
-│   ├── logs/            # 调试日志文件
-│   └── *.py             # 调试脚本
-├── docs/                # 文档目录
-│   ├── Fmeca表示例.md           # FMECA表示例
-│   ├── data_interaction_analysis.md  # 数据交互分析
-│   ├── design_formulas_params.md    # 设计公式和参数
-│   ├── theory_background.md     # 理论背景
-│   └── user_guide.md           # 用户指南
-├── examples/            # 示例代码
-│   ├── case_studies/    # 案例研究
-│   └── *.py             # 示例脚本
-├── operator/            # 主应用目录
-│   ├── analyzer/        # 数据分析模块
-│   ├── config/          # 应用配置
-│   ├── gui/             # 图形界面模块
-│   ├── simulator/       # 仿真控制器
-│   ├── utils/           # 工具函数
-│   ├── visualizer/      # 可视化模块
-│   ├── main.py          # 应用入口
-│   └── tests/           # 测试脚本
-├── scripts/             # 辅助脚本
-├── src/                 # 核心源代码
-│   ├── circuit_level/   # 电路级仿真
-│   ├── device_level/    # 器件级仿真
-│   ├── simulation/      # 仿真算法
-│   ├── system_level/    # 系统级仿真
-│   ├── utils/           # 通用工具
-│   └── visualization/   # 可视化工具
-├── tests/               # 单元测试
-├── .gitignore           # Git忽略文件
-├── pyproject.toml       # 项目配置
-├── requirements.txt     # 依赖列表
-└── simulation_config.json  # 仿真配置
+```powershell
+uv lock --project .workbench
+uv sync --project .workbench --locked
+uv run --project .workbench python run_web_workbench.py
 ```
 
-## 安装方法
-
-### 1. 克隆仓库
+Linux/macOS：
 
 ```bash
-git clone <repository-url>
-cd Gyro
+uv lock --project .workbench
+uv sync --project .workbench --locked
+uv run --project .workbench python run_web_workbench.py
 ```
 
-### 2. 创建虚拟环境
+R1 Web 工作台使用独立的 `.workbench/pyproject.toml`；CI 验收包会附带该 commit 对应的 `.workbench/uv.lock`。目标 Windows 验收优先使用包内的 PowerShell 脚本。
+
+浏览器打开终端输出的地址，默认是 `http://127.0.0.1:8000`。默认只监听本机；需要局域网访问时显式指定：
 
 ```bash
-# 使用Python内置venv
-python -m venv .venv
-
-# 激活虚拟环境
-# Windows
-.venv\Scripts\activate
-# Linux/macOS
-source .venv/bin/activate
+python run_web_workbench.py --host 0.0.0.0 --port 8000
 ```
 
-### 3. 安装依赖
+可用 `--config <path>` 指定配置文件。
+
+## 工作台功能
+
+- **仿真实验**：参数配置与校验；快速仿真、计算后时间同步回放、分步仿真。
+- **运行状态**：通过 WebSocket 推送状态和有限点数预览；原始科研数据保存在 NPZ/分块工件中。
+- **实验历史**：SQLite 记录、筛选、详情、删除、窗口化回放、CSV 导出。
+- **数据分析**：基于所选窗口的原始样本计算时域统计、单边 periodogram PSD、重叠 Allan deviation 和去均值残差分布。
+- **工况对比**：比较两条已完成实验的共同指标、配置差异，并提示随机种子和样本数差异。
+- **实验报告**：导出包含配置、运行信息、统计摘要及解释边界的 TXT 报告。
+- **设备结构**：展示环形谐振腔、顺/逆时针光路、探测与控制信号链，并明确当前模型接入边界。
+
+## 仿真语义与限制
+
+- “计算后时间同步回放”是在真实模型计算完成后，按仿真时间轴展示结果；不是在线逐步积分或硬实时闭环求解。
+- 分步模式按 chunk 推进；暂停和停止是 chunk 边界协作式控制，不是对正在执行的数值内核进行硬中断。
+- 分步模式目前支持 step、sine、ramp 输入；random profile 仍使用整段滤波路径，不支持分步分块输入。
+- 分步 1/f 噪声使用有界状态的 Voss–McCartney 生成方式；批量路径保留既有 FFT realization。两条路径统计特性分别验证，不应视为逐样本相同的随机过程。
+- minmax 降采样仅用于交互预览和尖峰保留；科研计算、指标与导出应使用原始样本。
+- Allan deviation 是所选速率序列的统计结果。只有输入为已标定、平稳的陀螺速率记录并完成适当去趋势时，才可解释为偏置稳定性指标。
+- 设备结构页是概念原理图，不代表实物装配尺寸或已经完成的光机电全耦合模型。
+- 故障类型以当前模型和配置表单实际支持项为准；不要依据旧文档中的“11种故障”描述推断未实现能力。
+
+## 目录入口
+
+- `run_web_workbench.py`：R1 规范 Web 启动入口。
+- `gyro_web/`：FastAPI API、报告生成和静态 Web 前端。
+- `src/system_level/`：系统级仿真与分析模型。
+- `operator/simulator/`：运行控制、实验历史和持久化。
+- `scripts/benchmark_incremental_memory.py`：分步仿真内存/耗时基准。
+- `docs/engineering/gyro-workbench-r1-windows-acceptance.md`：目标 Windows 设备人工验收清单。
+
+## 自动化测试
 
 ```bash
-pip install -r requirements.txt
+uv sync --project .workbench --locked --extra test --extra browser
+uv run --project .workbench python -m pytest tests/test_web_workbench_api.py tests/test_web_workbench_simulation_e2e.py -q
+uv run --project .workbench python -m pytest tests/test_web_workbench_browser.py -q
 ```
 
-## 使用说明
+完整 CI 还包括 launcher/API 回归、编译检查、20k 样本 benchmark smoke，以及 Windows 长记录 RSS 矩阵。
 
-### 1. 运行应用
+## 开发与验收边界
 
-#### 图形界面模式
+R1 沿用既有仿真内核，不以 UI 改造为由重写物理模型。所有曲线和指标必须来自真实仿真工件，不允许模拟数据冒充运行数据。CI 和托管 Windows runner 通过不等于用户目标电脑验收通过；目标设备的启动、浏览器交互、长记录性能和异常恢复需按人工清单独立留证。
 
-```bash
-cd operator
-python main.py --web
+当前工作仍在 `feature/gyro-workbench-r1` 分支，通过 PR 评审后再合并；不得直接修改 `main`。
+
+
+## Windows 实机验收包
+
+每次向 `feature/gyro-workbench-r1` 推送代码，GitHub Actions 工作流 **Gyro Windows Acceptance Build** 会在 Windows Runner 上安装依赖、运行真实仿真 smoke 和回归测试，并在全部通过后构建固定 commit 的源码测试包（ZIP + SHA-256 + manifest）。打开 [Gyro Windows Acceptance Build 工作流](https://github.com/clonetimer/Gyro/actions/workflows/gyro-windows-acceptance.yml)，选择最新成功的运行记录，在 Artifacts 中下载 `gyro-r1-windows-acceptance-<run_number>`。
+
+解压后在 PowerShell 执行：
+
+```powershell
+Set-ExecutionPolicy -Scope Process Bypass
+.\scripts\install_gyro_windows.ps1
+.\scripts\run_windows_acceptance.ps1
+.\scripts\start_gyro_workbench_windows.ps1
 ```
 
-应用将启动一个FLET界面，通过浏览器访问提供的URL即可使用。
+验收 smoke 会启动本机 Web 服务、运行短时真实仿真，并检查历史工件、采样时间轴、报告和时域分析。证据写入 `acceptance-results/\`。测试包是源码包，不是 EXE 或离线安装包；依赖安装需要网络。完整人工验收项目见 [Windows 实机验收清单](docs/engineering/gyro-workbench-r1-windows-acceptance.md)。
 
-#### 命令行模式
-
-```bash
-python src/cli_main.py --config simulation_config.json
-```
-
-### 2. 配置仿真参数
-
-应用启动后，可以通过配置面板调整以下参数：
-
-#### 基本仿真参数
-- **仿真时长**：仿真的总时间长度（秒）
-- **采样率**：数据采样频率（Hz）
-- **温度**：仿真环境温度（°C）
-- **旋转剖面**：选择不同的旋转模式（正弦、阶跃、斜坡、随机）
-- **旋转幅度**：旋转速率的幅度（rad/s）
-
-#### 故障与噪声设置
-- **噪声设置**：
-  - 启用/禁用噪声
-  - 噪声水平：调节噪声强度（0.1-1.0）
-- **故障设置**：
-  - 故障类型：从11种故障类型中选择（无故障、光学缺陷、探测器噪声、放大器偏移、热漂移、机械振动、谐振腔漏气、反射镜损耗、电极短路、控制环路故障）
-  - 故障严重程度：调节故障影响程度（0.1-1.0）
-  - 故障注入时间：通过滑块设置故障开始注入的时间点（秒），范围从0.0到仿真时长
-    - 0.0：仿真开始时立即注入故障
-    - 中间值：仿真进行到指定时间时注入故障
-    - 最大值：仿真结束前注入故障
-  - 注：故障一旦注入，整个仿真过程中故障类型和严重程度保持不变
-  - 界面控件：滑块控件，支持实时调整，步长为0.1秒，最大值与仿真时长同步
-
-### 3. 运行仿真
-
-点击"开始仿真"按钮启动仿真，仿真过程中可以：
-- 查看实时状态和进度
-- 暂停或停止仿真
-- 监控关键数据
-
-### 4. 分析结果
-
-仿真完成后，可以在分析面板中查看：
-- **时域分析**：查看信号的时间域特性
-- **频域分析**：查看信号的频率域特性
-- **Allan方差分析**：分析随机噪声特性
-- **噪声分布分析**：查看噪声的统计分布
-- **性能对比**：对比不同配置下的性能
-
-### 5. 数据回放
-
-数据回放功能允许您加载和查看已保存的仿真数据，便于对比分析不同仿真结果。
-
-#### 5.1 切换到回放标签
-
-在应用界面顶部的标签页中，点击"回放"标签切换到回放面板。
-
-#### 5.2 加载数据文件
-
-1. **选择文件**：点击"选择NPZ文件"按钮，浏览并选择您想要加载的NPZ文件
-2. **查看文件路径**：选择文件后，会显示选中的文件路径
-3. **加载数据**：点击"加载数据"按钮，系统会加载文件中的所有数据通道
-
-#### 5.3 查看数据
-
-- **数据列表**：左侧显示所有加载成功的数据通道，包括：
-  - 通道名称
-  - 数据形状
-  - 数据类型
-- **图形显示**：右侧显示当前选中的数据通道图形
-
-#### 5.4 绘制数据
-
-1. **点击数据通道**：在左侧数据列表中点击任意数据通道，右侧会显示该通道的图形
-2. **回放按钮**：点击"开始回放"按钮，系统会自动绘制第一个数据通道
-
-#### 5.5 支持的数据格式
-
-- **NPZ格式**：支持加载使用本平台导出的NPZ格式数据文件
-- **兼容性**：支持加载包含数值数组和对象数组的数据文件
-- **安全机制**：系统会先尝试安全加载，遇到对象数组时会提示并尝试使用pickle加载
-
-#### 5.6 安全注意事项
-
-- **信任文件**：仅加载来自可信来源的NPZ文件
-- **pickle风险**：加载包含对象数组的文件时，系统会使用pickle机制，存在一定安全风险
-- **日志记录**：系统会记录详细的加载日志，便于调试和问题排查
-
-#### 5.7 数据通道说明
-
-- **数值数组**：直接存储为连续数值序列的数据通道
-- **对象数组**：包含Python对象的数据通道，如`control_results`和`error_budget`
-- **加载优先级**：系统会优先加载数值数组，然后尝试加载对象数组
-
-#### 5.8 常见问题
-
-**Q: 为什么有些数据通道无法加载？**
-A: 可能是因为这些数据通道是对象数组，需要使用pickle加载。系统会自动尝试pickle加载，并在日志中记录详细信息。
-
-**Q: 加载文件时出现安全警告怎么办？**
-A: 确保您加载的是来自可信来源的文件。如果是自己生成的文件，可以继续加载；如果是未知来源的文件，建议不要加载。
-
-**Q: 为什么绘制图形时速度较慢？**
-A: 可能是因为数据量较大。建议对大数据集进行降采样处理，或调整绘图参数。
-
-## 技术栈
-
-- **Python 3.10+**：主要开发语言
-- **FLET**：现代化的图形界面框架
-- **NumPy**：数值计算库
-- **Matplotlib**：数据可视化库
-- **SciPy**：科学计算库
-- **Pytest**：自动化测试框架
-
-## 测试
-
-### 运行单元测试
-
-```bash
-cd operator
-python -m pytest tests/ -v
-```
-
-### 运行集成测试
-
-```bash
-cd operator
-python -m pytest tests/test_integration.py -v
-```
-
-## 开发指南
-
-### 代码风格
-
-- 遵循PEP 8代码风格指南
-- 使用类型注解
-- 编写详细的文档字符串
-- 为新功能添加测试用例
-
-### 贡献流程
-
-1. Fork本仓库
-2. 创建特性分支：`git checkout -b feature/your-feature`
-3. 提交更改：`git commit -m "Add your feature"`
-4. 推送分支：`git push origin feature/your-feature`
-5. 创建Pull Request
-
-## 许可证
-
-本项目采用MIT许可证，详见LICENSE文件。
-
-## 联系方式
-
-- 项目维护者：[clonetimer]
-- 邮箱：[2470948176@qq.com]
-- 问题反馈：请通过GitHub Issues提交
-
-## 版本历史
-
-### v1.0.0 (2025-12-12)
-- 初始版本发布
-- 实现了激光陀螺系统的基本仿真功能
-- 提供了完整的图形用户界面
-- 支持多种数据分析功能
-
----
-
-## 快速开始
-
-### 仿真流程
-
-1. 安装依赖：`pip install -r requirements.txt`
-2. 运行应用：`cd operator ; python main.py --web`
-3. 在浏览器中打开提供的URL
-4. 在配置面板调整参数
-5. 点击"开始仿真"运行仿真
-6. 在分析面板查看结果
-
-### 数据回放流程
-
-1. 安装依赖：`pip install -r requirements.txt`
-2. 运行应用：`cd operator ; python main.py --web`
-3. 在浏览器中打开提供的URL
-4. 切换到"回放"标签页
-5. 点击"选择NPZ文件"按钮，选择您想要加载的NPZ文件
-6. 点击"加载数据"按钮，等待数据加载完成
-7. 在左侧数据列表中点击任意数据通道，查看图形
-8. 或点击"开始回放"按钮，自动绘制第一个数据通道
-
-祝您使用愉快！

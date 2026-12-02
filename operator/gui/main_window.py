@@ -41,6 +41,7 @@ class MainWindow:
         self.monitor_panel = None
         self.analysis_panel = None
         self.replay_panel = None
+        self.device_panel = None
         
         # 初始化标签页控制器
         self.tabs = None
@@ -62,6 +63,7 @@ class MainWindow:
         self._create_monitor_panel()
         self._create_analysis_panel()
         self._create_replay_panel()
+        self._create_device_panel()
         
         # 创建标签页
         self._create_tabs()
@@ -117,6 +119,11 @@ class MainWindow:
         from gui.replay_panel import ReplayPanel
         self.replay_panel = ReplayPanel(self.page, self.config, self.simulation_controller)
     
+    def _create_device_panel(self):
+        """Create model-linked laser gyro equipment schematic."""
+        from gui.device_panel import DevicePanel
+        self.device_panel = DevicePanel(self.page, self.config)
+    
     def _create_tabs(self):
         """
         创建标签页
@@ -140,6 +147,10 @@ class MainWindow:
                 ft.Tab(
                     text="回放",
                     content=self.replay_panel.build()
+                ),
+                ft.Tab(
+                    text="设备示意",
+                    content=self.device_panel.build()
                 )
             ],
             expand=True
@@ -186,61 +197,50 @@ class MainWindow:
         self.simulation_controller.set_status_callback(self._on_status_update)
         self.simulation_controller.set_progress_callback(self._on_progress_update)
         self.simulation_controller.set_data_callback(self._on_data_update)
+        self.simulation_controller.set_stream_callback(self._on_stream_update)
     
     def _on_status_update(self, status: str):
-        """
-        状态更新回调函数
-        
-        Args:
-            status: 新的状态字符串
-        """
-        # 更新状态栏
+        """Reflect kernel lifecycle state; use indeterminate progress while running."""
         self.status_bar.controls[1].value = f"状态: {status}"
-        
-        # 根据状态更新颜色
+        if self.monitor_panel:
+            self.monitor_panel.update_run_status(status)
+
         if "失败" in status or "错误" in status:
             self.status_bar.controls[1].color = ft.Colors.RED
         elif "完成" in status:
             self.status_bar.controls[1].color = ft.Colors.GREEN
         else:
             self.status_bar.controls[1].color = ft.Colors.BLUE
-        
-        # 更新页面
-        self.page.update()
-        
-        # 记录日志
-        self.logger.info(f"[INFO] 状态更新: {status}")
-    
-    def _on_progress_update(self, progress: float):
-        """
-        进度更新回调函数
-        
-        Args:
-            progress: 进度值（0-100）
-        """
-        # 更新进度条
-        self.progress_bar.value = progress / 100
-        
-        # 根据进度显示或隐藏进度条
-        if progress > 0 and progress < 100:
+
+        if "仿真开始" in status:
+            # Batch solve has no internal stage callbacks; show indeterminate activity.
+            self.progress_bar.value = None
             self.progress_bar.visible = True
-        elif progress >= 100:
-            # 进度完成后，延迟隐藏进度条
-            def hide_progress_bar():
-                self.progress_bar.visible = False
-                self.page.update()
-            
-            self.page.controls[0].controls[2].controls[0].value = "仿真完成"
-            self.page.controls[0].controls[2].controls[0].color = ft.Colors.GREEN
-            self.page.update()
-            
-            # 使用定时器延迟隐藏进度条
-            import threading
-            threading.Timer(1.0, hide_progress_bar).start()
-        
-        # 更新页面
+        elif "开始实时结果展示" in status:
+            # This progress belongs to time-synchronized playback of computed results.
+            self.progress_bar.value = 0.0
+            self.progress_bar.visible = True
+        elif any(token in status for token in ("仿真完成", "仿真失败", "初始化失败")):
+            self.progress_bar.value = 1.0 if "完成" in status else 0.0
+            self.progress_bar.visible = False
+
         self.page.update()
-    
+        self.logger.info(f"[INFO] 状态更新: {status}")
+
+    def _on_progress_update(self, progress: float):
+        """Accept only kernel-reported completion; intermediate percentages are not inferred."""
+        if 0 <= progress < 100:
+            self.progress_bar.value = progress / 100.0
+            self.progress_bar.visible = True
+            self.status_bar.controls[0].value = f"实时结果展示 {progress:.0f}%"
+            self.status_bar.controls[0].color = ft.Colors.BLUE
+        elif progress >= 100:
+            self.progress_bar.value = 1.0
+            self.progress_bar.visible = False
+            self.status_bar.controls[0].value = "仿真完成"
+            self.status_bar.controls[0].color = ft.Colors.GREEN
+        self.page.update()
+
     def _on_data_update(self, data: Dict[str, Any]):
         """
         数据更新回调函数
@@ -257,6 +257,12 @@ class MainWindow:
             self.analysis_panel.update_data(data)
         
         self.logger.info("[INFO] 接收到仿真数据，已更新面板")
+    
+    def _on_stream_update(self, data: Dict[str, Any]):
+        """Forward time-synchronized computed samples to the monitor panel."""
+        if self.monitor_panel:
+            self.monitor_panel.update_stream_data(data)
+        self.page.update()
     
     def update_config(self, new_config: Dict[str, Any]):
         """
@@ -279,6 +285,8 @@ class MainWindow:
             self.analysis_panel.update_config(new_config)
         if self.replay_panel:
             self.replay_panel.update_config(new_config)
+        if self.device_panel:
+            self.device_panel.update_config(self.config)
         
         self.logger.info("[INFO] 配置已更新")
     

@@ -1,0 +1,188 @@
+name: Gyro Workbench R1
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+      - feature/gyro-workbench-r1
+  pull_request:
+    branches:
+      - main
+
+jobs:
+  windows-memory-benchmarks:
+    name: Windows RSS benchmark (${{ matrix.samples }} / ${{ matrix.chunk_size }})
+    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - samples: 500000
+            chunk_size: 50000
+          - samples: 2000000
+            chunk_size: 10000
+          - samples: 2000000
+            chunk_size: 50000
+          - samples: 2000000
+            chunk_size: 100000
+          - samples: 5000000
+            chunk_size: 50000
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.11"
+          enable-cache: true
+      - name: Resolve and sync benchmark environment
+        run: |
+          uv lock --project .workbench
+          uv sync --project .workbench --locked
+      - name: Run Windows incremental pipeline benchmark
+        run: >-
+          uv run --project .workbench python scripts/benchmark_incremental_memory.py
+          --samples ${{ matrix.samples }}
+          --chunk-size ${{ matrix.chunk_size }}
+          --fault detector_noise
+          --output-dir "${{ runner.temp }}/gyro-benchmark-data"
+          --report-json "${{ runner.temp }}/gyro-benchmark-${{ matrix.samples }}-${{ matrix.chunk_size }}.json"
+      - name: Upload Windows benchmark evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: gyro-windows-benchmark-${{ matrix.samples }}-${{ matrix.chunk_size }}
+          path: "${{ runner.temp }}/gyro-benchmark-${{ matrix.samples }}-${{ matrix.chunk_size }}.json"
+          if-no-files-found: error
+
+  web-browser-smoke:
+    name: Playwright browser workbench smoke
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.11"
+          enable-cache: true
+      - name: Resolve and sync browser test environment
+        run: |
+          uv lock --project .workbench
+          uv sync --project .workbench --locked --extra test --extra browser
+      - name: Install Chromium
+        run: uv run --project .workbench python -m playwright install --with-deps chromium
+      - name: Start server and verify browser interaction
+        run: uv run --project .workbench python -m pytest tests/test_web_workbench_browser.py -q
+
+  launcher-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.11"
+          enable-cache: true
+      - name: Resolve and sync test environment
+        run: |
+          uv lock --project .workbench
+          uv sync --project .workbench --locked --extra test
+      - name: Test canonical launcher and configuration loading
+        run: uv run --project .workbench python -m pytest tests/test_workbench_launcher.py tests/test_gyro_config.py tests/test_frequency_lock_loop_pid.py tests/test_web_workbench_api.py tests/test_web_workbench_simulation_e2e.py tests/test_incremental_signal_kernel.py tests/test_control_response_characterization.py tests/test_allan_analysis.py tests/test_discrete_control.py tests/test_streaming_error_budget.py tests/test_streaming_session.py tests/test_random_streams.py tests/test_experiment_history.py tests/test_frequency_lock_plant.py tests/test_dither_control_stream.py tests/test_dual_loop_coordinator.py tests/test_streaming_runtime.py -q
+      - name: Incremental pipeline benchmark smoke
+        run: >-
+          python scripts/benchmark_incremental_memory.py
+          --samples 20000 --chunk-size 1024 --fault detector_noise
+          --output-dir ${{ runner.temp }}/gyro-benchmark-data
+          --report-json ${{ runner.temp }}/gyro-benchmark.json
+      - name: Upload benchmark smoke evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: gyro-incremental-benchmark-smoke
+          path: ${{ runner.temp }}/gyro-benchmark.json
+          if-no-files-found: error
+      - name: Compile changed Python modules
+        run: >-
+          uv run --project .workbench python -m compileall -q
+          gyro_config.py run_workbench.py run_web_workbench.py
+          operator/__init__.py operator/gui/config_panel.py
+          operator/gui/monitor_panel.py operator/gui/main_window.py operator/gui/replay_panel.py operator/gui/analysis_panel.py
+          operator/simulator/simulation_controller.py
+          src/system_level/system_simulator.py
+          src/system_level/random_streams.py
+          operator/simulator/experiment_history.py
+          src/system_level/allan_analysis.py
+          src/system_level/frequency_lock_plant.py
+          src/system_level/dither_control_stream.py
+          src/system_level/discrete_control.py
+          src/system_level/streaming_error_budget.py
+          src/system_level/streaming_session.py
+          src/system_level/dual_loop_coordinator.py
+          src/system_level/streaming_runtime.py src/system_level/control_loops.py
+          scripts/benchmark_incremental_memory.py gyro_web/api.py gyro_web/reporting.py
+
+
+  windows-acceptance-package:
+    name: Build tested Windows acceptance package
+    needs: [windows-memory-benchmarks, web-browser-smoke, launcher-tests]
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout exact tested source
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+      - name: Install uv and Python 3.11 x64
+        uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.11"
+          enable-cache: true
+      - name: Resolve and sync tested Windows environment
+        shell: pwsh
+        run: |
+          uv lock --project .workbench
+          uv sync --project .workbench --locked --extra test
+      - name: Compile and run real Windows smoke acceptance
+        shell: pwsh
+        env:
+          PYTHONIOENCODING: utf-8
+          PYTHONUTF8: "1"
+          GYRO_BUILD_COMMIT: ${{ github.sha }}
+        run: |
+          uv run --project .workbench python -m compileall -q gyro_config.py run_workbench.py run_web_workbench.py gyro_web operator/simulator src/system_level scripts/windows_acceptance_smoke.py
+          uv run --project .workbench python scripts/windows_acceptance_smoke.py
+      - name: Assemble tested source ZIP and SHA-256
+        shell: pwsh
+        run: |
+          $Stage = Join-Path $env:RUNNER_TEMP "gyro-r1-windows-acceptance"
+          $Zip = Join-Path $env:RUNNER_TEMP "gyro-r1-windows-acceptance.zip"
+          New-Item -ItemType Directory -Force -Path $Stage | Out-Null
+          git archive --format=tar HEAD | tar -xf - -C $Stage
+          New-Item -ItemType Directory -Force -Path (Join-Path $Stage ".workbench") | Out-Null
+          Copy-Item .workbench/pyproject.toml (Join-Path $Stage ".workbench")
+          Copy-Item .workbench/uv.lock (Join-Path $Stage ".workbench")
+          Set-Content -Path (Join-Path $Stage "BUILD_COMMIT.txt") -Value $env:GITHUB_SHA -Encoding ascii
+          Set-Content -Path (Join-Path $Stage "BUILD_RUN.txt") -Value $env:GITHUB_RUN_ID -Encoding ascii
+          Compress-Archive -Path (Join-Path $Stage "*") -DestinationPath $Zip -CompressionLevel Optimal
+          $Hash = (Get-FileHash -Algorithm SHA256 $Zip).Hash.ToLowerInvariant()
+          Set-Content -Path (Join-Path $env:RUNNER_TEMP "gyro-r1-windows-acceptance.sha256") -Value "$Hash  gyro-r1-windows-acceptance.zip" -Encoding ascii
+          $Manifest = @{
+            product = "Gyro R1 Windows Acceptance Build"
+            commit = $env:GITHUB_SHA
+            branch = $env:GITHUB_REF_NAME
+            workflow_run_id = $env:GITHUB_RUN_ID
+            python = (uv run --project .workbench python --version 2>&1 | Out-String).Trim()
+            package = "gyro-r1-windows-acceptance.zip"
+            sha256 = $Hash
+            generated_utc = (Get-Date).ToUniversalTime().ToString("o")
+            note = "Source ZIP; installs runtime dependencies on target Windows PC. Not a standalone/offline executable."
+          } | ConvertTo-Json -Depth 5
+          Set-Content -Path (Join-Path $env:RUNNER_TEMP "gyro-r1-windows-acceptance-manifest.json") -Value $Manifest -Encoding utf8
+      - name: Upload Windows acceptance package
+        uses: actions/upload-artifact@v4
+        with:
+          name: gyro-r1-windows-acceptance-${{ github.run_number }}
+          path: |
+            ${{ runner.temp }}/gyro-r1-windows-acceptance.zip
+            ${{ runner.temp }}/gyro-r1-windows-acceptance.sha256
+            ${{ runner.temp }}/gyro-r1-windows-acceptance-manifest.json
+            acceptance-results/acceptance-result.json
+            acceptance-results/workbench-server.log
+          if-no-files-found: error
+          retention-days: 14

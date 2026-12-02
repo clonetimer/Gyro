@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <meta name="description" content="Gyro 激光陀螺仿真实验工作台">
+  <title>Gyro · 激光陀螺仿真工作台</title>
+  <link rel="stylesheet" href="/assets/styles.css">
+  <script src="/assets/app.js" defer></script>
+</head>
+<body>
+  <div class="shell">
+    <header class="topbar">
+      <div class="brand"><span class="brand-mark">G</span><div><strong>Gyro</strong><small>激光陀螺仿真实验工作台</small></div></div>
+      <div class="top-actions"><span id="connection" class="pill muted">连接检查中</span><span id="run-state" class="pill">空闲</span></div>
+    </header>
+    <div class="layout">
+      <aside class="sidebar">
+        <div class="section-label">工作区</div>
+        <button class="nav active" data-view="simulation">◉ <span>仿真实验</span></button>
+        <button class="nav" data-view="device">◇ <span>设备结构</span></button>
+        <button class="nav" data-view="compare">⇄ <span>工况对比</span></button>
+        <button class="nav" data-view="history">▤ <span>实验历史</span></button>
+        <button class="nav" data-view="analysis">⌁ <span>数据分析</span></button>
+        <button class="nav" data-view="help">? <span>帮助</span></button>
+        <div class="sidebar-note"><b>仿真内核</b><span>Laser Gyro System</span><span>物理模型与 Web 界面独立运行</span></div>
+      </aside>
+      <main>
+        <section id="view-simulation" class="view active">
+          <div class="page-heading"><div><div class="eyebrow">SIMULATION WORKSPACE</div><h1>仿真实验</h1><p>配置工况、运行激光陀螺仿真并观察计算结果。</p></div><span class="version">R1 · Web</span></div>
+          <div class="grid">
+            <section class="panel config-panel">
+              <div class="panel-heading"><div><h2>实验配置</h2><p>修改参数后应用配置，再启动实验。</p></div></div>
+              <form id="config-form">
+                <div class="form-grid">
+                  <label>仿真时长 <span>秒</span><input name="duration" type="number" min="0.0001" step="any" required><small class="field-help">默认 1 s；决定记录时长和样本总数。</small></label>
+                  <label>采样率 <span>Hz</span><input name="sample_rate" type="number" min="2" step="any" required><small class="field-help">默认 1 MHz；与时长相乘不得超过 200 万点。</small></label>
+                  <label>环境温度 <span>°C</span><input name="temperature" type="number" step="any" required><small class="field-help">默认 25 °C；必须高于 −273.15 °C。</small></label>
+                  <label>旋转幅度 <span>rad/s</span><input name="rotation_amplitude" type="number" min="0" step="any" required><small class="field-help">默认 5 rad/s；非负，决定输入角速度幅值。</small></label>
+                  <label>旋转剖面<select name="rotation_profile"><option value="sine">正弦</option><option value="step">阶跃</option><option value="ramp">斜坡</option><option value="random">随机</option></select><small class="field-help">默认正弦；随机剖面仅用于快速/回放模式。</small></label>
+                  <label>噪声水平<input name="noise_level" type="number" min="0.1" max="1" step="0.1" required><small class="field-help">默认 0.5；范围 0.1–1.0，影响噪声幅值。</small></label>
+                  <label>故障类型<select name="fault_type"><option value="none">无故障</option><option value="optical_imperfection">光学缺陷</option><option value="detector_noise">探测器噪声</option><option value="amplifier_offset">放大器偏移</option><option value="thermal_drift">热漂移</option><option value="mechanical_vibration">机械振动</option><option value="cavity_leak">谐振腔漏气</option><option value="mirror_loss">反射镜损耗</option><option value="electrode_short">电极短路</option><option value="control_loop_failure">控制环路故障</option></select></label>
+                  <label>故障严重程度<input name="fault_severity" type="number" min="0.1" max="1" step="0.1" required><small class="field-help">默认 0.5；范围 0.1–1.0，仅故障工况生效。</small></label>
+                  <label>故障注入时间 <span>秒</span><input name="fault_injection_time" type="number" min="0" step="any" required><small class="field-help">默认 0 s；必须位于 0 至仿真时长之间。</small></label>
+                </div>
+                <div class="check-row"><label><input name="noise_enabled" type="checkbox"> 启用噪声</label><label><input name="disturbances_enabled" type="checkbox"> 启用扰动</label></div>
+                <div class="laser-fields"><h3>谐振腔参数</h3><div class="form-grid">
+                  <label>腔长 <span>m</span><input name="cavity_length" type="number" min="0" step="any"><small class="field-help">默认 0.1 m；当前频移公式未直接使用。</small></label>
+                  <label>激光波长 <span>nm</span><input name="laser_wavelength" type="number" min="0" step="any"><small class="field-help">默认 632.8 nm；参与萨格纳克频移计算。</small></label>
+                  <label>腔面积 <span>m²</span><input name="cavity_area" type="number" min="0" step="any"><small class="field-help">默认 0.028 m²；参与萨格纳克频移计算。</small></label>
+                  <label>腔周长 <span>m</span><input name="cavity_perimeter" type="number" min="0" step="any"><small class="field-help">默认 0.6 m；参与系统级腔参数。</small></label>
+                  <label>腔精细度<input name="cavity_finesse" type="number" min="0" step="any"><small class="field-help">默认 1000；用于当前模型的灵敏度/误差调整。</small></label>
+                </div></div>
+                <div class="form-actions"><button id="apply-config" class="button secondary" type="button">应用配置</button><span id="config-message" class="hint" aria-live="polite"></span></div>
+              </form>
+            </section>
+            <section class="panel run-panel">
+              <div class="panel-heading"><div><h2>运行控制</h2><p>选择执行方式，启动一次实验。</p></div></div>
+              <label class="wide-label">执行模式<select id="run-mode"><option value="fast">快速仿真</option><option value="realtime">计算后时间同步回放</option><option value="incremental">分步仿真</option></select></label>
+              <label id="speed-wrap" class="wide-label hidden">回放速度<select id="run-speed"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="5">5×</option></select></label>
+              <div class="run-buttons"><button id="start-run" class="button primary">开始仿真</button><button id="pause-run" class="button secondary" disabled>暂停</button><button id="stop-run" class="button danger" disabled>停止</button></div>
+              <div class="progress-block"><div class="progress-meta"><span id="progress-label">等待运行</span><b id="progress-value">0%</b></div><div class="progress-track"><div id="progress-bar"></div></div></div>
+              <dl class="status-list"><div><dt>当前状态</dt><dd id="status-message">就绪</dd></div><div><dt>已处理样本</dt><dd id="processed">—</dd></div><div><dt>总样本数</dt><dd id="total">—</dd></div><div><dt>实验编号</dt><dd id="run-id">—</dd></div></dl>
+            </section>
+          </div>
+          <section class="panel chart-panel">
+            <div class="panel-heading"><div><h2>信号预览</h2><p>实时展示当前仿真输出的有限点数预览；科研分析应使用原始数据。</p></div><span class="chart-key"><i></i>旋转速率</span></div>
+            <canvas id="signal-chart" height="240"></canvas>
+            <div id="chart-empty" class="chart-empty">启动仿真后显示信号预览</div>
+          </section>
+        </section>
+        <section id="view-analysis" class="view">
+          <div class="page-heading"><div><div class="eyebrow">SCIENTIFIC ANALYSIS</div><h1>数据分析</h1><p>对已完成实验的原始样本进行时域、频域、Allan deviation 和残差分布分析。</p></div></div>
+          <section class="panel">
+            <div class="window-controls">
+              <label>实验编号<input id="analysis-run-id" type="text" placeholder="从实验历史复制 run_id"></label>
+              <label>分析类型<select id="analysis-kind"><option value="time">时域统计</option><option value="frequency">频域 / PSD</option><option value="allan">Allan deviation</option><option value="noise">去均值残差分布</option></select></label>
+              <label>起始样本<input id="analysis-start" type="number" min="0" value="0"></label>
+              <label>结束样本<input id="analysis-stop" type="number" min="2" placeholder="留空表示记录末尾"></label>
+              <button id="run-analysis" class="button primary">执行分析</button>
+            </div>
+            <div class="panel-heading"><div><h2>分析曲线</h2><p id="analysis-caption">请选择已完成实验并执行分析。</p></div></div>
+            <canvas id="analysis-chart" height="240"></canvas>
+            <pre id="analysis-summary" class="summary">等待分析…</pre>
+          </section>
+        </section>
+        <section id="view-device" class="view">
+          <div class="page-heading"><div><div class="eyebrow">SYSTEM OVERVIEW</div><h1>设备结构</h1><p>查看激光陀螺的光学链路、信号处理与系统级模型边界。</p></div></div>
+          <section class="panel device-panel">
+            <div class="panel-heading"><div><h2>环形激光陀螺原理结构</h2><p>概念原理示意，不代表实物装配尺寸或完整光机电耦合结构。</p></div><span class="version">SYSTEM LEVEL</span></div>
+            <div class="device-schematic">
+              <svg viewBox="0 0 1040 470" role="img" aria-label="激光器、环形谐振腔、光电探测器、信号处理与控制环路的概念结构图">
+                <defs><marker id="arrow-cw" markerWidth="9" markerHeight="9" refX="7" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8" fill="none" stroke="#168c84" stroke-width="1.5"/></marker><marker id="arrow-ccw" markerWidth="9" markerHeight="9" refX="7" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8" fill="none" stroke="#c47b34" stroke-width="1.5"/></marker><marker id="arrow-signal" markerWidth="9" markerHeight="9" refX="7" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8" fill="none" stroke="#54728c" stroke-width="1.5"/></marker></defs>
+                <rect x="20" y="20" width="1000" height="430" rx="12" fill="#f7fafc" stroke="#e1e8ee"/>
+                <rect x="65" y="190" width="150" height="86" rx="9" fill="#eaf2f8" stroke="#7894a8" stroke-width="2"/>
+                <text x="140" y="226" text-anchor="middle" class="svg-title">激光器</text><text x="140" y="250" text-anchor="middle" class="svg-sub">光场输入</text>
+                <path d="M215 233 H285" stroke="#54728c" stroke-width="2" marker-end="url(#arrow-signal)"/>
+                <rect x="300" y="86" width="330" height="300" rx="8" fill="none" stroke="#7d95a7" stroke-width="4"/>
+                <rect x="288" y="74" width="24" height="24" rx="3" fill="#d7b56c" stroke="#98783e"/><rect x="618" y="74" width="24" height="24" rx="3" fill="#d7b56c" stroke="#98783e"/><rect x="288" y="374" width="24" height="24" rx="3" fill="#d7b56c" stroke="#98783e"/><rect x="618" y="374" width="24" height="24" rx="3" fill="#d7b56c" stroke="#98783e"/>
+                <path d="M330 350 H595 V120 H330 V350" fill="none" stroke="#168c84" stroke-width="3" marker-end="url(#arrow-cw)"/>
+                <path d="M595 150 H360 V320 H595 V150" fill="none" stroke="#c47b34" stroke-width="3" marker-end="url(#arrow-ccw)"/>
+                <text x="465" y="212" text-anchor="middle" class="svg-title">环形谐振腔</text><text x="465" y="238" text-anchor="middle" class="svg-sub">萨格纳克效应 · 顺 / 逆时针光束</text>
+                <text x="465" y="416" text-anchor="middle" class="svg-sub">腔面积 · 周长 · 波长 · 精细度</text>
+                <path d="M630 233 H690" stroke="#54728c" stroke-width="2" marker-end="url(#arrow-signal)"/>
+                <rect x="700" y="190" width="145" height="86" rx="9" fill="#eef3f7" stroke="#7894a8" stroke-width="2"/>
+                <text x="772" y="226" text-anchor="middle" class="svg-title">光电探测</text><text x="772" y="250" text-anchor="middle" class="svg-sub">拍频信号</text>
+                <path d="M845 233 H890" stroke="#54728c" stroke-width="2" marker-end="url(#arrow-signal)"/>
+                <rect x="895" y="150" width="105" height="165" rx="9" fill="#edf2f6" stroke="#7894a8" stroke-width="2"/>
+                <text x="947" y="190" text-anchor="middle" class="svg-title">信号处理</text><text x="947" y="218" text-anchor="middle" class="svg-sub">频率锁定</text><text x="947" y="241" text-anchor="middle" class="svg-sub">抖动控制</text><text x="947" y="264" text-anchor="middle" class="svg-sub">输出解算</text>
+                <path d="M947 315 V355 H772 V280" fill="none" stroke="#54728c" stroke-width="1.8" stroke-dasharray="6 5" marker-end="url(#arrow-signal)"/>
+                <text x="858" y="380" text-anchor="middle" class="svg-sub">反馈关系为概念示意</text>
+                <text x="335" y="55" class="svg-sub">顺时针</text><line x1="390" y1="51" x2="425" y2="51" stroke="#168c84" stroke-width="3"/>
+                <text x="480" y="55" class="svg-sub">逆时针</text><line x1="535" y1="51" x2="570" y2="51" stroke="#c47b34" stroke-width="3"/>
+              </svg>
+            </div>
+            <div class="component-grid">
+              <button class="component-card" data-component="cavity"><b>环形谐振腔</b><span>萨格纳克频移的物理载体</span></button>
+              <button class="component-card" data-component="mirrors"><b>腔镜 / 反射镜</b><span>等效腔参数表示，未逐面求解</span></button>
+              <button class="component-card" data-component="laser"><b>激光器</b><span>波长作为系统级模型输入</span></button>
+              <button class="component-card" data-component="detector"><b>光电探测器</b><span>器件级动态尚未完整耦合</span></button>
+              <button class="component-card" data-component="control"><b>控制环路</b><span>频率锁定与抖动控制响应</span></button>
+              <button class="component-card" data-component="error"><b>误差与噪声</b><span>噪声、误差预算与故障条件</span></button>
+            </div>
+            <div id="component-detail" class="component-detail"><b>选择一个部件</b><p>查看功能说明、参数与当前模型接入边界。</p></div>
+          </section>
+        </section>
+        <section id="view-compare" class="view">
+          <div class="page-heading"><div><div class="eyebrow">RUN COMPARISON</div><h1>工况对比</h1><p>比较两次已完成实验的共同统计指标，并显示配置差异。</p></div><button id="refresh-compare" class="button secondary">刷新实验列表</button></div>
+          <section class="panel">
+            <div class="window-controls">
+              <label>实验 A<select id="compare-first"><option value="">选择实验 A</option></select></label>
+              <label>实验 B<select id="compare-second"><option value="">选择实验 B</option></select></label>
+              <button id="run-compare" class="button primary">开始对比</button>
+            </div>
+            <div id="compare-result" class="comparison-result"><p class="chart-empty">选择两条已完成实验后开始对比。</p></div>
+          </section>
+        </section>
+        <section id="view-history" class="view">
+          <div class="page-heading"><div><div class="eyebrow">EXPERIMENT RECORDS</div><h1>实验历史</h1><p>查看已完成实验、加载窗口数据或导出结果。</p></div><button id="refresh-history" class="button secondary">刷新记录</button></div>
+          <section class="panel"><div class="history-filters"><select id="history-status"><option value="">全部状态</option><option value="completed">已完成</option><option value="failed">失败</option><option value="cancelled">已取消</option><option value="running">运行中</option></select><select id="history-mode"><option value="">全部模式</option><option value="fast">快速</option><option value="realtime">回放</option><option value="incremental">分步</option></select><input id="history-search" placeholder="搜索实验编号或配置"><button id="history-search-btn" class="button secondary">查询</button></div><div class="table-wrap"><table><thead><tr><th>创建时间</th><th>实验编号</th><th>模式</th><th>状态</th><th>样本数</th><th>操作</th></tr></thead><tbody id="history-rows"><tr><td colspan="6" class="empty-cell">正在读取实验记录…</td></tr></tbody></table></div></section>
+          <section id="history-detail" class="panel hidden"><div class="panel-heading"><div><h2>实验详情</h2><p id="detail-title"></p></div><button id="close-detail" class="button secondary">关闭</button></div><div class="window-controls"><label>起始样本<input id="window-start" type="number" min="0" value="0"></label><label>结束样本<input id="window-stop" type="number" min="2" value="100000"></label><label>预览点数<input id="window-points" type="number" min="100" max="100000" value="2000"></label><button id="load-window" class="button primary">加载窗口</button><button id="export-window" class="button secondary" title="导出所选窗口原始样本，单次最多 100000 点">导出原始 CSV</button><button id="download-report" class="button secondary">下载实验报告</button></div><canvas id="history-chart" height="220"></canvas><pre id="detail-summary" class="summary"></pre></section>
+        </section>
+        <section id="view-help" class="view">
+          <div class="page-heading"><div><div class="eyebrow">QUICK GUIDE</div><h1>帮助</h1><p>从配置实验到检查结果的简要操作说明。</p></div></div>
+          <section class="panel help-panel">
+            <div class="panel-heading"><div><h2>开始一次仿真实验</h2><p>建议先使用默认配置完成一次小规模正常工况实验。</p></div></div>
+            <ol class="help-steps">
+              <li><b>检查实验配置</b><span>在“仿真实验”中设置仿真时长、采样率、环境温度和旋转输入。噪声与故障为可选实验条件。</span></li>
+              <li><b>选择执行模式</b><span>快速仿真适合直接计算；计算后时间同步回放适合观察结果随仿真时间变化；分步仿真适合按数据块推进。</span></li>
+              <li><b>启动并观察状态</b><span>点击“开始仿真”。运行状态、已处理样本和结果预览来自后端仿真任务，不是浏览器生成的模拟遥测。</span></li>
+              <li><b>查看实验历史</b><span>在“实验历史”中打开已完成记录，选择样本窗口，查看波形并导出 CSV 或 TXT 实验报告。</span></li>
+              <li><b>开展结果分析</b><span>在“数据分析”中输入实验编号，选择时域、频域、Allan deviation 或残差分布分析；在“工况对比”中比较两次已完成实验。</span></li>
+            </ol>
+          </section>
+          <section class="panel help-panel">
+            <div class="panel-heading"><div><h2>执行模式与数据解释</h2><p>区分计算、展示和科研分析，避免误读结果。</p></div></div>
+            <dl class="help-definitions">
+              <div><dt>快速仿真</dt><dd>调用现有系统级模型完成一次批量计算。</dd></div>
+              <div><dt>计算后时间同步回放</dt><dd>先完成模型计算，再按真实仿真时间轴播放结果；不是在线逐步积分或硬实时求解。</dd></div>
+              <div><dt>分步仿真</dt><dd>按 chunk 推进；暂停与停止在 chunk 边界协作执行，不是硬中断。当前支持 step、sine、ramp 输入，不支持 random profile 分步运行。</dd></div>
+              <div><dt>曲线预览</dt><dd>为交互展示而限点或峰值保持降采样；科研分析使用原始样本，不应把预览曲线当作重采样数据。</dd></div>
+              <div><dt>Allan deviation</dt><dd>只有输入为已标定、平稳的陀螺速率记录并完成适当去趋势时，才可解释为偏置稳定性指标。</dd></div>
+            </dl>
+          </section>
+          <section class="panel help-panel">
+            <div class="panel-heading"><div><h2>设备模型边界</h2></div></div>
+            <p>“设备结构”页面展示的是概念原理图。部分器件级和电路级动态尚未与系统级求解完整耦合；尚未标定的控制响应、噪声或误差项不能作为实物陀螺的认证性能。</p>
+            <p>遇到启动失败时，先检查终端错误信息、Python 环境和配置参数。默认服务仅监听本机 <code>127.0.0.1:8000</code>。</p>
+          </section>
+        </section>
+        <footer>Gyro R1 · 仿真计算由 Python 系统模型执行 · 浏览器仅负责交互与展示</footer>
+      </main>
+    </div>
+    <div id="toast" role="status" aria-live="polite"></div>
+  </div>
+</body>
+</html>

@@ -94,8 +94,20 @@ class FrequencyLockLoop(ControlLoop):
         self.cavity_freq = cavity_freq  # 谐振腔频率, Hz
         self.locked = False
         self.error_signal = 0.0
+        self.integral_error = 0.0
+        self.last_error = 0.0
+
+    def reset_pid_state(self) -> None:
+        """Reset discrete PID history before an independent transient run."""
+        self.integral_error = 0.0
+        self.last_error = 0.0
         
-    def lock(self, measured_freq: float, reference_freq: float) -> float:
+    def lock(
+        self,
+        measured_freq: float,
+        reference_freq: float,
+        dt: Optional[float] = None,
+    ) -> float:
         """
         执行锁定操作
         
@@ -109,14 +121,20 @@ class FrequencyLockLoop(ControlLoop):
         error = measured_freq - reference_freq
         self.error_signal = error
         
-        # PID控制
+        # Discrete PID. Integrate the error over the actual controller
+        # timestep; a one-element np.trapz([error]) is always zero and was
+        # removed in NumPy 2.4. The derivative term is per second.
+        step = float(dt) if dt is not None else 1.0 / (10.0 * self.params.bandwidth)
+        if not np.isfinite(step) or step <= 0:
+            raise ValueError("频率锁定环 dt 必须为有限正数")
+        previous_error = self.last_error
+        self.integral_error += 0.5 * (previous_error + error) * step
+        derivative_error = (error - previous_error) / step
         control_signal = (
-            self.params.proportional_gain * error +
-            self.params.integral_gain * np.trapz([error]) +
-            self.params.derivative_gain * (error - self.last_error)
-            if hasattr(self, 'last_error') else 0
+            self.params.proportional_gain * error
+            + self.params.integral_gain * self.integral_error
+            + self.params.derivative_gain * derivative_error
         )
-        
         self.last_error = error
         
         # 检查锁定状态
@@ -139,6 +157,7 @@ class FrequencyLockLoop(ControlLoop):
             仿真结果
         """
         dt = 1 / (10 * self.params.bandwidth)
+        self.reset_pid_state()
         time = np.arange(0, duration, dt)
 
         freq_error = np.zeros_like(time)
@@ -150,7 +169,7 @@ class FrequencyLockLoop(ControlLoop):
         
         for i in range(1, len(time)):
             # 计算控制信号
-            control_signal[i] = self.lock(freq_error[i-1], 0)
+            control_signal[i] = self.lock(freq_error[i-1], 0, dt=dt)
             
             # 更新频率误差（简化模型）
             freq_error[i] = freq_error[i-1] - control_signal[i] * dt
