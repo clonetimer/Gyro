@@ -733,3 +733,24 @@ P0 审计已完成。现有代码具备复用基础，但当前 README 中的 We
 - P6.3 故障流仍保留完整 time_axis，六类随机故障仍预生成整段 random_fault_record；这是下一项内存热点。
 - P6.4 峰值 RSS/耗时基准和 P6.5 Windows/Flet 端到端实机验收未完成。
 - 因而本轮只登记“确定性输入生成分块化”，不登记全链路 O(chunk_size) 或 R1 完成。
+
+
+## 44. P6.3 故障注入流有界状态改造（2026-12-02）
+
+### 实现
+- `FaultInjectionStream` 增加不持有完整 time_axis 的模式：通过 total_samples/duration 推导采样时刻和故障注入索引；原显式 time_axis 调用方式继续兼容。
+- 六类随机故障不再预生成整段 `random_fault_record`，改为持久 Generator 在每次 apply_chunk() 中按块抽样。
+- 固定 seed 下，NumPy Generator 的正态序列按连续块请求保持与整段请求一致；新增 chunk_size=1/7/全记录的逐样本配对测试。
+- 热漂移和机械振动使用样本索引/局部时间块计算，不再依赖整段时间轴。
+- StreamingGyroSession 改为向故障流传入 total_samples/duration，不再构造完整 np.linspace 时间数组。
+
+### 验证新增
+- 九种故障均对照旧显式时间轴路径；检查分块路径不持有 time_axis 或 random_fault_record。
+- 随机故障、热漂移、机械振动和放大器偏置均纳入 chunk_size 配对测试。
+- 之前 P6.1/P6.2 的 step/sine/ramp 分块输入测试继续保留。
+
+### 当前剩余边界
+- rotation_profile=None 的分步工作台路径已消除完整确定性旋转输入和完整时间轴；FaultInjectionStream 已消除整段随机故障数组。
+- 噪声与故障每次仅保留当前块和固定大小状态；但完整链路峰值 RSS 尚未实测，不能仅凭代码结构宣称已通过内存性能验收。
+- 随机旋转剖面仍不支持分步模式，快速批量模式保留 legacy 整段 filtfilt。
+- 仍需完成 P6.4 长记录峰值 RSS/耗时基准、P6.5 Windows/Flet 实机端到端验收。
