@@ -116,9 +116,9 @@ python scripts/benchmark_incremental_memory.py --samples 5000000 --chunk-size 50
 
 不要从开发机临时打包，也不要让验收人员自行挑选 commit。由 GitHub Actions 为固定 commit 构建 Windows 验收包。
 
-1. 打开 GitHub Actions 中的 **Gyro Windows Acceptance Build** 工作流。
-2. 选择 **Run workflow**，分支选择 `feature/gyro-workbench-r1`，等待所有步骤成功。
-3. 下载名为 `gyro-r1-windows-acceptance-<run_number>` 的 artifact，解压到本机工作目录。
+1. 将待验收代码推送到 `feature/gyro-workbench-r1`；该分支 push 会自动触发 **Gyro Windows Acceptance Build**。
+2. 打开 [Gyro Windows Acceptance Build 工作流](https://github.com/clonetimer/Gyro/actions/workflows/gyro-windows-acceptance.yml)，找到对应 commit 的运行记录，确认 Windows smoke、回归测试和打包步骤全部成功。
+3. 下载名为 `gyro-r1-windows-acceptance-<run_number>` 的 artifact；其中包含源码 ZIP、SHA-256、manifest，以及 CI smoke 的 JSON 结果和服务日志。解压源码 ZIP 到本机工作目录。
 4. 先在下载目录校验 ZIP（将文件名替换为实际 artifact 文件名）：
 
 ```powershell
