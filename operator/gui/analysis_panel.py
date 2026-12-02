@@ -496,7 +496,7 @@ class AnalysisPanel:
             "=" * 56,
             "报告结束",
         ])
-        return "\\n".join(report) + "\\n"
+        return "\n".join(report) + "\n"
 
     def update_data(self, data: Dict[str, Any]):
         """
