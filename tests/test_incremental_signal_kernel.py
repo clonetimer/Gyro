@@ -540,8 +540,6 @@ def test_fault_stream_matches_legacy_batch_fault_formula(fault_type):
 def test_b7_composite_signal_noise_fault_statistics_are_chunk_invariant(
     fault_type, noise_enabled, brownian_enabled
 ):
-    from gyro_streaming_error_budget_test import RunningStatistics
-
     sample_count = 4097
     sample_rate = 100.0
     duration = (sample_count - 1) / sample_rate
@@ -565,7 +563,6 @@ def test_b7_composite_signal_noise_fault_statistics_are_chunk_invariant(
         fault = FaultInjectionStream(
             time_axis, fault_config, adjusted_rss_error=2e-4, seed=seed + 1
         )
-        stats = RunningStatistics()
         output = []
         for chunk in chunks:
             baseline_error = (
@@ -573,7 +570,6 @@ def test_b7_composite_signal_noise_fault_statistics_are_chunk_invariant(
             )
             faulted = fault.apply_chunk(baseline_error)
             measured = chunk["frequency_shift"] + faulted
-            stats.update(measured)
             output.append({
                 "measured": measured,
                 "white": chunk["white_noise"],
