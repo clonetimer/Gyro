@@ -33,6 +33,7 @@ Gyro R1 的规范工作台入口改为 **FastAPI + 原生 HTML/CSS/JavaScript**�
 | GET | `/api/v1/runs` | 实验历史筛选 |
 | GET | `/api/v1/runs/{id}` | 实验详情 |
 | GET | `/api/v1/runs/{id}/window` | 有界窗口与 minmax/stride 预览 |
+| GET | `/api/v1/runs/{id}/analysis` | 原始样本时域/频域/Allan deviation/残差分布分析 |
 | DELETE | `/api/v1/runs/{id}` | 删除历史及受管工件 |
 | WS | `/api/v1/events` | 状态、进度、轻量波形预览事件 |
 
@@ -69,3 +70,12 @@ python run_web_workbench.py
 - API 直接复用现有控制器与历史库；不复制模型、不改变噪声/故障/误差算法。
 - 新前端按现有 R1 功能对齐，不借迁移扩大科学模型范围。
 - 通过 API 契约测试和 Windows/Chromium 实机验收后，再将 PR 从 Draft 转为可审查状态。
+
+
+## 数据分析口径
+
+- 时域：对选定窗口原始旋转速率计算均值、标准差、RMS、峰峰值等统计量。
+- 频域：对去均值原始样本计算单边 periodogram，明确频率分辨率和 Nyquist 频率。
+- Allan：复用 `src/system_level/allan_analysis.py` 的重叠相邻簇平均估计器；界面必须同时显示解释限制，不能把未标定的仿真数据写成陀螺偏置稳定性认证。
+- 残差分布：展示旋转速率去均值后的残差直方图与偏度/超额峰度；不声称已完成独立噪声源分离。
+- 分析最多读取 2,000,000 个原始样本；浏览器图表只显示有限点数的分析结果，统计量仍由原始窗口计算。
