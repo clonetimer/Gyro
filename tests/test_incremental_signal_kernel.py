@@ -525,3 +525,76 @@ def test_fault_stream_matches_legacy_batch_fault_formula(fault_type):
         for start in range(0, baseline.size, 17)
     ])
     np.testing.assert_allclose(actual, expected, rtol=1e-13, atol=1e-13)
+
+
+@pytest.mark.parametrize(
+    ("fault_type", "noise_enabled", "brownian_enabled"),
+    [
+        ("none", False, False),
+        ("detector_noise", True, False),
+        ("thermal_drift", True, True),
+        ("mechanical_vibration", True, False),
+        ("control_loop_failure", True, True),
+    ],
+)
+def test_b7_composite_signal_noise_fault_statistics_are_chunk_invariant(
+    fault_type, noise_enabled, brownian_enabled
+):
+    from gyro_streaming_error_budget_test import RunningStatistics
+
+    sample_count = 4097
+    sample_rate = 100.0
+    duration = (sample_count - 1) / sample_rate
+    rotation = 0.4 * np.sin(2 * np.pi * 0.7 * np.arange(sample_count) / sample_rate)
+    seed = 20261202
+    fault_config = {
+        "fault_type": fault_type,
+        "fault_severity": 0.35,
+        "fault_injection_time": 12.345,
+    }
+
+    def execute(chunk_size):
+        simulator = make_simulator(sample_rate=sample_rate, duration=duration)
+        simulator.params.noise_enabled = noise_enabled
+        simulator.params.noise_level = 0.45
+        chunks = list(simulator.iter_noisy_signal_chunks(
+            rotation, chunk_size=chunk_size, seed=seed,
+            include_brownian=brownian_enabled,
+        ))
+        time_axis = np.linspace(0.0, duration, sample_count)
+        fault = FaultInjectionStream(
+            time_axis, fault_config, adjusted_rss_error=2e-4, seed=seed + 1
+        )
+        stats = RunningStatistics()
+        output = []
+        for chunk in chunks:
+            baseline_error = (
+                chunk["noisy_frequency_shift"] - chunk["frequency_shift"]
+            )
+            faulted = fault.apply_chunk(baseline_error)
+            measured = chunk["frequency_shift"] + faulted
+            stats.update(measured)
+            output.append({
+                "measured": measured,
+                "white": chunk["white_noise"],
+                "flicker": chunk["flicker_noise"],
+                "brownian": chunk["brownian_noise"],
+                "fault_error": faulted,
+                "beat": chunk["beat_frequency"],
+            })
+        return {
+            key: np.concatenate([item[key] for item in output])
+            for key in output[0]
+        }, stats.as_dict()
+
+    reference, reference_stats = execute(sample_count)
+    for chunk_size in (1, 17, 128, 511):
+        candidate, candidate_stats = execute(chunk_size)
+        for key in reference:
+            assert np.array_equal(candidate[key], reference[key]), (
+                f"{fault_type=} {noise_enabled=} {brownian_enabled=} {key=}"
+            )
+        for key in ("count", "mean", "std", "min", "max"):
+            assert candidate_stats[key] == pytest.approx(
+                reference_stats[key], rel=1e-13, abs=1e-13
+            )
