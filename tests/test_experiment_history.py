@@ -18,6 +18,7 @@ ExperimentHistoryStore = MODULE.ExperimentHistoryStore
 summarize_result = MODULE.summarize_result
 save_result_artifact = MODULE.save_result_artifact
 load_result_artifact = MODULE.load_result_artifact
+load_result_window = MODULE.load_result_window
 compare_run_summaries = MODULE.compare_run_summaries
 export_run_csv = MODULE.export_run_csv
 ChunkedResultWriter = MODULE.ChunkedResultWriter
@@ -239,3 +240,40 @@ def test_chunked_manifest_rejects_missing_or_escaping_chunk(tmp_path):
     manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
     with pytest.raises(ValueError, match="非法文件名"):
         load_result_artifact(manifest_path)
+
+
+def test_chunked_window_loader_reads_only_intersecting_chunks_and_decimates(tmp_path, monkeypatch):
+    writer = ChunkedResultWriter(tmp_path / "experiments", "window-run")
+    time = np.arange(100, dtype=float) * 0.01
+    signal = np.sin(time)
+    for start in range(0, 100, 10):
+        writer.append({
+            "time": time[start:start + 10],
+            "signal": signal[start:start + 10],
+        })
+    manifest = Path(writer.finalize())
+
+    loaded_paths = []
+    original_load = MODULE.np.load
+
+    def tracking_load(file, *args, **kwargs):
+        loaded_paths.append(Path(file).name)
+        return original_load(file, *args, **kwargs)
+
+    monkeypatch.setattr(MODULE.np, "load", tracking_load)
+    window = load_result_window(manifest, start=25, stop=45, max_points=5)
+
+    assert len(loaded_paths) == 2
+    assert set(loaded_paths) == {"chunk_00000002.npz", "chunk_00000003.npz"}
+    assert np.array_equal(window["time"], time[25:45:4])
+    assert np.array_equal(window["signal"], signal[25:45:4])
+
+
+def test_chunked_window_loader_validates_window_bounds(tmp_path):
+    writer = ChunkedResultWriter(tmp_path / "experiments", "window-bounds")
+    writer.append({"time": np.arange(5), "signal": np.arange(5)})
+    manifest = Path(writer.finalize())
+    with pytest.raises(ValueError, match="stop"):
+        load_result_window(manifest, start=4, stop=2)
+    with pytest.raises(ValueError, match="start"):
+        load_result_window(manifest, start=-1)
