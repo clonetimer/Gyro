@@ -133,6 +133,37 @@ class FaultInjectionStream:
         return output
 
 
+class PinkNoiseStream:
+    """Stateful Voss-McCartney pink-noise generator with bounded memory.
+
+    The stream is causal and chunk-boundary invariant. It is an incremental
+    approximation to a 1/f process, not bitwise-equivalent to the legacy
+    whole-record FFT realization used by batch simulate().
+    """
+
+    def __init__(self, rng=None, rows: int = 16, amplitude: float = 1e-7):
+        if rows < 4:
+            raise ValueError("pink-noise rows 至少为 4")
+        self.rng = rng if rng is not None else np.random.default_rng()
+        self.rows = int(rows)
+        self.amplitude = float(amplitude)
+        self.values = np.asarray(self.rng.standard_normal(self.rows), dtype=float)
+        self.counter = 0
+        self.scale = self.amplitude / np.sqrt(self.rows)
+
+    def generate(self, n_samples: int) -> np.ndarray:
+        if n_samples < 0:
+            raise ValueError("n_samples 不能为负数")
+        output = np.empty(int(n_samples), dtype=float)
+        for index in range(int(n_samples)):
+            self.counter += 1
+            trailing = (self.counter & -self.counter).bit_length() - 1
+            row = min(trailing, self.rows - 1)
+            self.values[row] = self.rng.standard_normal()
+            output[index] = np.sum(self.values) * self.scale
+        return output
+
+
 class LaserGyroSystemSimulator:
     """激光陀螺系统仿真器"""
     
@@ -373,19 +404,12 @@ class LaserGyroSystemSimulator:
         rng = np.random.default_rng(seed)
         noise_enabled = bool(self.params.noise_enabled)
         noise_scale = float(getattr(self.params, "noise_level", 0.5))
-        # Preserve legacy batch RNG draw order: white noise first, then the
-        # global spectral flicker realization. Brownian remains opt-in.
-        if noise_enabled:
-            white_record = rng.standard_normal(rotation.size) * 1e-3 * noise_scale
-            flicker = self._generate_flicker_noise(rotation.size, rng=rng) * noise_scale
-            brownian_increments_record = (
-                rng.standard_normal(rotation.size) * 1e-7 * noise_scale
-                if include_brownian else np.zeros(rotation.size, dtype=float)
-            )
-        else:
-            white_record = np.zeros(rotation.size, dtype=float)
-            flicker = np.zeros(rotation.size, dtype=float)
-            brownian_increments_record = np.zeros(rotation.size, dtype=float)
+        # White noise is generated chunk-by-chunk. PinkNoiseStream keeps only
+        # its octave rows and RNG state, never a full-record flicker array.
+        pink_stream = (
+            PinkNoiseStream(rng=rng, amplitude=1e-7)
+            if noise_enabled else None
+        )
         brownian_state = 0.0
         time_axis = self.time_vector
 
@@ -394,14 +418,19 @@ class LaserGyroSystemSimulator:
             ideal = rotation[start:end]
             frequency = self.sagnac.frequency_shift(ideal)
             if noise_enabled:
-                white = white_record[start:end]
-                brownian_increments = brownian_increments_record[start:end]
-                brownian = np.cumsum(brownian_increments) + brownian_state
-                if brownian.size:
-                    brownian_state = float(brownian[-1])
-                noisy_frequency = frequency + white + flicker[start:end] + brownian
+                white = rng.standard_normal(end - start) * 1e-3 * noise_scale
+                flicker = pink_stream.generate(end - start) * noise_scale
+                if include_brownian:
+                    brownian_increments = rng.standard_normal(end - start) * 1e-7 * noise_scale
+                    brownian = np.cumsum(brownian_increments) + brownian_state
+                    if brownian.size:
+                        brownian_state = float(brownian[-1])
+                else:
+                    brownian = np.zeros(end - start, dtype=float)
+                noisy_frequency = frequency + white + flicker + brownian
             else:
                 white = np.zeros(end - start, dtype=float)
+                flicker = np.zeros(end - start, dtype=float)
                 brownian = np.zeros(end - start, dtype=float)
                 noisy_frequency = frequency.copy()
 
@@ -411,7 +440,7 @@ class LaserGyroSystemSimulator:
                 "frequency_shift": frequency,
                 "beat_frequency": self.sagnac.beat_frequency(ideal),
                 "white_noise": white,
-                "flicker_noise": flicker[start:end],
+                "flicker_noise": flicker,
                 "brownian_noise": brownian,
                 "noisy_frequency_shift": noisy_frequency,
             }
