@@ -479,4 +479,24 @@ P0 审计已完成。现有代码具备复用基础，但当前 README 中的 We
 ### B7 回归结果
 - 奇数长度 1/f 频谱镜像修复后，4097 点综合场景通过。
 - Brownian 累积和在不同 chunk_size 下因浮点加法分组产生微小舍入差异，测试改为 rtol=1e-12、atol=1e-18 的逐点对照；不降低噪声模型的物理阈值，只接受浮点运算顺序差异。
-- 最终 B7 测试提交 `a13279406f3a9615fe3674fe3f1ce898affed808` Push CI PASS（`46776807284`），PR CI PASS（`46776820114`）。
+- 最终 B7 测试提交 `a13279406f3a9615fe3674fe3f1ce898affed808` Push CI PASS（`46776807284`），PR CI PASS（`46776820114`）。## 34. Monte-Carlo 批量/分块配对与会话收尾集成（2026-12-02）
+
+### 随机流契约
+- 批量 ErrorBudgetAnalyzer.monte_carlo_analysis() 新增 seed 参数。seed 模式按误差源使用 SeedSequence.spawn() 建立独立 RNG 子流。
+- 分块 iter_error_source_chunks() 使用相同 SeedSequence 派生策略，每个误差源持有独立 Generator；按任意 chunk_size 连续抽样，避免不同误差源交错消费同一个 RNG 导致批量/分块序列错位。
+- 旧 rng 参数仍保留兼容；rng 与 seed 不允许同时传入。
+
+### 配对测试
+- 新增三类误差分布（Gaussian、Uniform、Triangular）共 10003 个样本的批量/分块全样本配对测试。
+- chunk_size=1/17/128/997/10003 均与批量 total_error 逐样本一致；在线 RunningStatistics 的 count/mean/std/min/max 与批量统计一致。
+
+### 会话集成
+- StreamingGyroSession.finalize() 在 simulator.error_budget 暴露 error_sources 时，自动执行 1000 样本分块 Monte-Carlo，并返回 monte_carlo_error_statistics。
+- 输出包含 count、mean、std、min、max、sample_count、seed；明确不计算精确分位数（quantiles=not_computed_in_streaming_summary）。
+- 增加会话收尾测试验证 MC 摘要生成。
+
+### 边界
+- Monte-Carlo 汇总独立于时间序列信号样本，不应误解为每个遥测时刻对应一个 MC 误差样本。
+- 流式会话目前使用同一 session seed 作为 MC 子流根 seed；批量 simulate(seed=) 内部还会消耗随机流用于噪声和故障，因此跨整个 simulate 与 session 的所有随机变量尚未建立一个统一 SeedSequence 树。
+- 分块统计提供精确一阶/二阶矩和极值；未保留全部样本，不提供精确分位数。若要提供精确分位数，需要显式保留样本或排序外存；reservoir 近似应单独标识。
+- 代码 Push/PR 检查以本轮最新提交对应 Actions 完成状态为准。
