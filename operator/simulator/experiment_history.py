@@ -175,6 +175,97 @@ def load_result_artifact(artifact_path: str | Path) -> Dict[str, np.ndarray]:
         return {key: np.array(archive[key], copy=True) for key in archive.files}
 
 
+def load_result_window(
+    artifact_path: str | Path,
+    start: int = 0,
+    stop: Optional[int] = None,
+    max_points: int = 20000,
+) -> Dict[str, np.ndarray]:
+    """Read a bounded sample window and decimate it for interactive plotting.
+
+    Chunked manifests load only intersecting chunk files. A single compressed
+    NPZ has no random-access index, so it must be decompressed before slicing.
+    """
+    if start < 0 or max_points < 1:
+        raise ValueError("start 必须非负且 max_points 必须大于 0")
+    path = Path(artifact_path).expanduser().resolve()
+    if path.is_file() and path.name == "manifest.json":
+        manifest = json.loads(path.read_text(encoding="utf-8"))
+        if manifest.get("format") != "gyro-chunked-npz-v1":
+            raise ValueError("不支持的分步结果工件格式")
+        total = int(manifest.get("sample_count", -1))
+        end = total if stop is None else min(int(stop), total)
+        if end < start:
+            raise ValueError("stop 必须大于或等于 start")
+        channels = manifest.get("channels", [])
+        filenames = manifest.get("chunks", [])
+        if not isinstance(channels, list) or not isinstance(filenames, list):
+            raise ValueError("分步工件清单结构无效")
+        collected: Dict[str, list[np.ndarray]] = {key: [] for key in channels}
+        cursor = 0
+        for filename in filenames:
+            if not isinstance(filename, str) or Path(filename).name != filename:
+                raise ValueError("分步工件清单包含非法文件名")
+            chunk_path = (path.parent / filename).resolve()
+            try:
+                chunk_path.relative_to(path.parent.resolve())
+            except ValueError:
+                raise ValueError("分步工件清单包含目录外路径")
+            if not chunk_path.is_file():
+                raise FileNotFoundError(f"分步数据块缺失: {filename}")
+            # Chunk boundaries are read from each selected NPZ; unselected
+            # chunks are skipped without decompression.
+            with np.load(chunk_path, allow_pickle=False) as archive:
+                if set(archive.files) != set(channels):
+                    raise ValueError("分步数据块通道与清单不一致")
+                lengths = set()
+                values_by_key = {}
+                for key in channels:
+                    values = archive[key]
+                    if values.ndim != 1 or values.dtype.kind not in "biufc":
+                        raise ValueError("分步数据块包含非一维数值通道")
+                    values_by_key[key] = values
+                    lengths.add(values.size)
+                if len(lengths) != 1:
+                    raise ValueError("分步数据块通道长度不一致")
+                chunk_length = next(iter(lengths))
+                chunk_start, chunk_end = cursor, cursor + chunk_length
+                overlap_start, overlap_end = max(start, chunk_start), min(end, chunk_end)
+                if overlap_start < overlap_end:
+                    local_start, local_end = overlap_start - cursor, overlap_end - cursor
+                    for key, values in values_by_key.items():
+                        collected[key].append(np.array(values[local_start:local_end], copy=True))
+                cursor = chunk_end
+        if cursor != total:
+            raise ValueError("分步工件样本数与清单不一致")
+        window = {
+            key: np.concatenate(parts) if parts else np.asarray([], dtype=float)
+            for key, parts in collected.items()
+        }
+    else:
+        window = load_result_artifact(path)
+        lengths = {value.shape[0] for value in window.values() if value.ndim >= 1}
+        if len(lengths) > 1:
+            raise ValueError("NPZ 各通道长度不一致")
+        total = next(iter(lengths), 0)
+        end = total if stop is None else min(int(stop), total)
+        if end < start:
+            raise ValueError("stop 必须大于或等于 start")
+        window = {
+            key: value[start:end] if value.ndim >= 1 else value
+            for key, value in window.items()
+        }
+
+    if not window:
+        return window
+    sample_count = max((value.shape[0] for value in window.values() if value.ndim >= 1), default=0)
+    stride = max(1, int(np.ceil(sample_count / max_points)))
+    return {
+        key: value[::stride] if value.ndim >= 1 else value
+        for key, value in window.items()
+    }
+
+
 def summarize_result(result: Optional[Dict[str, Any]]) -> Dict[str, Any]:
     """Build a compact result index; do not persist full time-series arrays."""
     if not isinstance(result, dict):
