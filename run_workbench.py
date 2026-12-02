@@ -62,23 +62,20 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def run_flet_web_app(ft: Any, target: Any, host: str, port: int) -> None:
-    """Start the browser workbench using the supported Flet web API."""
+    """Start the browser workbench on Flet 0.28.x; tolerate a future ft.run API."""
+    app_view = getattr(getattr(ft, "AppView", None), "WEB_BROWSER", None)
     runner = getattr(ft, "run", None)
-    if callable(runner):
-        runner(
-            target,
-            host=host,
-            port=port,
-            view=ft.AppView.WEB_BROWSER,
-        )
+    if callable(runner) and app_view is not None:
+        runner(target, host=host, port=port, view=app_view)
         return
 
-    legacy_view = getattr(ft, "WEB_BROWSER", None)
-    if legacy_view is None:
+    legacy_view = app_view or getattr(ft, "WEB_BROWSER", None)
+    legacy_app = getattr(ft, "app", None)
+    if not callable(legacy_app) or legacy_view is None:
         raise RuntimeError(
-            "当前 Flet 版本不提供 ft.run / WEB_BROWSER；请升级 Flet"
+            "当前 Flet 版本不提供兼容的 Web 启动接口；请安装 flet>=0.28.3,<1.0"
         )
-    ft.app(target=target, host=host, port=port, view=legacy_view)
+    legacy_app(target=target, host=host, port=port, view=legacy_view)
 
 
 def main() -> int:
