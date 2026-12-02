@@ -1,0 +1,2 @@
+# Optional legacy Flet GUI only. The canonical R1 workbench uses FastAPI + browser assets.
+flet==0.28.3
