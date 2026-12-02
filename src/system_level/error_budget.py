@@ -79,12 +79,23 @@ class ErrorBudgetAnalyzer:
         abs_errors = [abs(source.mean) + 3*source.std for source in self.error_sources]
         return np.sum(abs_errors)
     
-    def monte_carlo_analysis(self, n_samples: int = 10000, rng=None) -> Dict:
-        """蒙特卡洛误差分析；可注入 Generator 以实现可复现实验。"""
-        random_source = rng if rng is not None else np.random
+    def monte_carlo_analysis(
+        self, n_samples: int = 10000, rng=None, seed: Optional[int] = None
+    ) -> Dict:
+        """Monte-Carlo analysis with stable independent RNG streams per source."""
+        if rng is not None and seed is not None:
+            raise ValueError("rng 和 seed 不能同时指定")
+        if seed is not None:
+            child_sequences = np.random.SeedSequence(seed).spawn(len(self.error_sources))
+            source_rngs = [np.random.default_rng(child) for child in child_sequences]
+        elif rng is not None:
+            # Preserve the caller-supplied Generator contract for legacy users.
+            source_rngs = [rng] * len(self.error_sources)
+        else:
+            source_rngs = [np.random] * len(self.error_sources)
         samples = {}
-        
-        for source in self.error_sources:
+
+        for source, random_source in zip(self.error_sources, source_rngs):
             if source.distribution == 'gaussian':
                 samples[source.name] = random_source.normal(source.mean, source.std, n_samples)
             elif source.distribution == 'uniform':
