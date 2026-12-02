@@ -73,6 +73,15 @@ def test_browser_workbench_starts_and_connects_to_api(tmp_path):
                 assert page.locator("#history-rows").is_visible()
                 assert page.locator("#refresh-history").is_visible()
 
+                page.locator('[data-view="device"]').click()
+                assert page.locator("#view-device").is_visible()
+                page.locator('[data-component="cavity"]').click()
+                assert "环形谐振腔" in page.locator("#component-detail").inner_text()
+
+                page.locator('[data-view="compare"]').click()
+                assert page.locator("#compare-first").is_visible()
+                assert page.locator("#run-compare").is_visible()
+
                 page.locator('[data-view="simulation"]').click()
                 assert page.locator("#run-mode").is_visible()
                 browser.close()
