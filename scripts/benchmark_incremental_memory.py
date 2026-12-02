@@ -170,7 +170,7 @@ def main() -> int:
         if args.report_json is not None:
             args.report_json.parent.mkdir(parents=True, exist_ok=True)
             temporary = args.report_json.with_suffix(args.report_json.suffix + ".tmp")
-            temporary.write_text(rendered + "\\n", encoding="utf-8")
+            temporary.write_text(rendered + "\n", encoding="utf-8")
             os.replace(temporary, args.report_json)
         print(rendered)
         return 0
