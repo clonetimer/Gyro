@@ -24,6 +24,14 @@ def test_browser_workbench_starts_and_connects_to_api(tmp_path):
     port = _free_port()
     config = load_config()
     config["output"]["output_dir"] = str(tmp_path / "results")
+    config["simulation"].update({
+        "duration": 0.05,
+        "sample_rate": 2000,
+        "noise_enabled": False,
+        "disturbances_enabled": False,
+        "fault_type": "none",
+        "seed": 271828,
+    })
     config_path = tmp_path / "browser-smoke-config.json"
     config_path.write_text(json.dumps(config), encoding="utf-8")
     log_path = tmp_path / "workbench.log"
@@ -84,6 +92,33 @@ def test_browser_workbench_starts_and_connects_to_api(tmp_path):
 
                 page.locator('[data-view="simulation"]').click()
                 assert page.locator("#run-mode").is_visible()
+                page.locator("#start-run").click()
+                page.wait_for_function(
+                    "document.querySelector('#status-message').textContent === '仿真完成'",
+                    timeout=30000,
+                )
+                run_id = page.locator("#run-id").inner_text()
+                assert run_id and run_id != "—"
+
+                page.locator('[data-view="history"]').click()
+                page.wait_for_function(
+                    "document.querySelectorAll('#history-rows [data-open]').length >= 1",
+                    timeout=10000,
+                )
+                page.locator(f'[data-open="{run_id}"]').click()
+                assert page.locator("#history-detail").is_visible()
+
+                with page.expect_download() as download_info:
+                    page.locator("#download-report").click()
+                report_download = download_info.value
+                assert report_download.suggested_filename.endswith(".txt")
+
+                page.locator('[data-view="analysis"]').click()
+                page.locator("#run-analysis").click()
+                page.wait_for_function(
+                    "document.querySelector('#analysis-summary').textContent.includes('statistics')",
+                    timeout=10000,
+                )
                 browser.close()
         finally:
             process.terminate()
