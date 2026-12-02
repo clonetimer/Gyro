@@ -20,12 +20,21 @@ def test_fast_simulation_runs_through_api_and_persists_reportable_evidence(tmp_p
         }
     )
     app = create_app(config=config)
+    controller = app.state.controller
+    terminal_callbacks = []
+    original_status_callback = controller.status_callback
+
+    def observe_status(message):
+        terminal_callbacks.append((message, controller.get_simulation_status()["is_running"]))
+        if original_status_callback:
+            original_status_callback(message)
+
+    controller.set_status_callback(observe_status)
 
     with TestClient(app) as client:
         accepted = client.post("/api/v1/runs", json={"mode": "fast", "speed": 1.0})
         assert accepted.status_code == 202
 
-        controller = app.state.controller
         worker = controller.simulation_thread
         assert worker is not None
         worker.join(timeout=30)
@@ -39,6 +48,8 @@ def test_fast_simulation_runs_through_api_and_persists_reportable_evidence(tmp_p
         assert record is not None
         assert record["status"] == "completed"
         assert record["artifact_path"]
+        assert client.get("/api/v1/status").json()["is_running"] is False
+        assert terminal_callbacks[-1] == ("仿真完成", False)
         assert record["summary"]["time"]["count"] >= 2
 
         listed = client.get("/api/v1/runs", params={"status": "completed"})
