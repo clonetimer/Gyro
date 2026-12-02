@@ -154,3 +154,91 @@ def test_scientific_analysis_uses_original_history_samples(tmp_path):
         )
         assert noise_result.status_code == 200
         assert sum(noise_result.json()["histogram_count"]) == 1000
+
+
+def test_report_download_contains_provenance_and_scientific_limits(tmp_path):
+    app = _app(tmp_path)
+    with TestClient(app) as client:
+        controller = app.state.controller
+        run_id = controller.history_store.create_run(
+            mode="fast", seed=42, config=controller.config
+        )
+        controller.history_store.finish_run(
+            run_id,
+            status="completed",
+            summary={
+                "processed_samples": 120,
+                "time": {"count": 120, "min": 0.0, "max": 1.0, "mean": 0.5},
+                "rotation_rate": {"count": 120, "min": -0.2, "max": 0.2, "mean": 0.0},
+            },
+        )
+        response = client.get(f"/api/v1/runs/{run_id}/report")
+        assert response.status_code == 200
+        assert "attachment; filename=" in response.headers["content-disposition"]
+        assert run_id in response.text
+        assert "随机种子: 42" in response.text
+        assert "不自动判定设备性能合格" in response.text
+
+
+def test_compare_runs_reports_only_shared_metrics_and_config_differences(tmp_path):
+    app = _app(tmp_path)
+    with TestClient(app) as client:
+        controller = app.state.controller
+        first_config = controller.config
+        second_config = {
+            **first_config,
+            "simulation": {**first_config["simulation"], "temperature": 30.0},
+        }
+        first_id = controller.history_store.create_run(
+            mode="fast", seed=10, config=first_config
+        )
+        second_id = controller.history_store.create_run(
+            mode="fast", seed=11, config=second_config
+        )
+        controller.history_store.finish_run(
+            first_id,
+            status="completed",
+            summary={
+                "time": {"count": 100, "min": 0.0, "max": 1.0, "mean": 0.5},
+                "rotation_rate": {"count": 100, "min": -1.0, "max": 1.0, "mean": 0.0},
+            },
+        )
+        controller.history_store.finish_run(
+            second_id,
+            status="completed",
+            summary={
+                "time": {"count": 120, "min": 0.0, "max": 1.2, "mean": 0.6},
+                "rotation_rate": {"count": 120, "min": -2.0, "max": 2.0, "mean": 0.1},
+                "beat_frequency": {"count": 120, "min": 1.0, "max": 3.0, "mean": 2.0},
+            },
+        )
+        response = client.get(
+            "/api/v1/runs/compare",
+            params={"first_run_id": first_id, "second_run_id": second_id},
+        )
+        assert response.status_code == 200
+        result = response.json()
+        assert "rotation_rate" in result["metrics"]
+        assert "beat_frequency" not in result["metrics"]
+        assert any(item["field"] == "simulation.temperature" for item in result["configuration_differences"])
+        assert any("随机种子" in warning for warning in result["warnings"])
+        assert any("样本数" in warning for warning in result["warnings"])
+
+
+def test_compare_runs_rejects_same_or_incomplete_runs(tmp_path):
+    app = _app(tmp_path)
+    with TestClient(app) as client:
+        controller = app.state.controller
+        run_id = controller.history_store.create_run(
+            mode="fast", seed=1, config=controller.config
+        )
+        same = client.get(
+            "/api/v1/runs/compare",
+            params={"first_run_id": run_id, "second_run_id": run_id},
+        )
+        assert same.status_code == 422
+        incomplete = client.get(
+            "/api/v1/runs/compare",
+            params={"first_run_id": run_id, "second_run_id": "missing"},
+        )
+        assert incomplete.status_code == 404
