@@ -803,3 +803,25 @@ P0 审计已完成。现有代码具备复用基础，但当前 README 中的 We
 - 首轮冒烟执行依次暴露 control、PyYAML 以及顶层 src 包初始化时加载无关 circuit_level/networkx 的依赖耦合。
 - CI 补齐系统级真实模型所需 control/PyYAML；基准脚本改为建立仅指向 src/system_level 的命名空间包，避免为了测量系统级模型而加载无关电路、器件和可视化子系统。
 - 最终 run 46824010621 全绿；此修正只隔离基准脚本加载边界，不改变生产仿真模型的导入行为。
+
+
+## 46. Windows 长记录基准矩阵与回放内存口径修正（2026-12-02）
+
+### Windows runner 矩阵
+- 新增 windows-latest 性能矩阵：500k/50k、2M/10k、2M/50k、2M/100k、5M/50k；每个 case 独立进程，上传 JSON 工件。
+- 基准现使用 psutil 的进程峰值工作集字段（Windows 可用 peak_rss/peak_wset）与 10 ms RSS 采样值的较大者，避免仅靠周期采样漏掉短时峰值；同时保留 sampled/native 两个原始字段。
+- Windows RSS 对应 Working Set，表示当前驻留物理内存页；它不是进程私有提交内存。解释时需同时注明测量定义，必要时后续补充 USS/Private Bytes。参考 psutil 文档及 Windows PROCESS_MEMORY_COUNTERS 定义。
+
+### 首轮 Windows 结果的测量口径问题
+- Run 46825034811 的首轮矩阵已产生 500k/50k、2M/10k、2M/50k 的结果工件；其中 500k/50k 的峰值增量约 112.6 MiB，2M/10k 约 402.2 MiB，2M/50k 约 410.5 MiB。
+- 复核发现基准将整个记录作为回放窗口（start=0, stop=emitted），load_result_window 为完整窗口返回全量波形数组，导致峰值 RSS 包含 O(total_samples) 的完整回放分配。该组峰值不能作为“分步计算内存”验收结论，相关数值只保留为“全记录回放负载”观察，不用于证明流式计算不满足有界内存。
+
+### 修正
+- benchmark 新增 replay_window_samples，默认 100,000；回放窗口选取记录中部固定长度区间，避免全记录回放污染计算/写盘峰值。
+- 新增写盘完成后 RSS、窗口回放后 RSS、窗口起止样本等字段；最终 peak RSS 仍为整个进程峰值，但回放窗口已受控。
+- 后续 Windows 矩阵以新脚本版本重新运行；旧 run 46825034811 的峰值结果不再作为计算内存验收证据。
+
+### 当前状态
+- Windows 5 组矩阵首次运行中，部分作业已成功；修正后的新矩阵等待新提交触发。
+- P6.4 只有在修正口径下完成 500k/2M/5M 记录、不同 chunk_size 的 Windows 结果比较后，才可登记性能基准验收。
+- GitHub windows-latest 是托管 Windows runner，不等于用户自己的 Windows 设备；P6.5 仍需目标设备/Flet 浏览器实机验收。
