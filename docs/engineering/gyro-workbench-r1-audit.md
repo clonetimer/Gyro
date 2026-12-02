@@ -687,3 +687,29 @@ P0 审计已完成。现有代码具备复用基础，但当前 README 中的 We
 - 新增 minmax 尖峰保持测试及更明确的 chunk 采集断言后，最新代码/文档 CI 以最新 SHA 对应 Actions 为准。
 - minmax 是交互预览算法，不是科研用抗混叠滤波器或完整峰值包络；精密分析仍需原始全采样数据。
 - 当前 rotation_profile 仍在会话开始时持有完整输入数组；本轮解决的是 1/f 随机实现不再按总记录长度分配数组，不宣称整条仿真管线已完全 O(chunk_size) 内存。
+
+## 42. 分步路径峰值内存边界审计与下一轮工作（2026-12-02）
+
+### 本轮代码审计发现
+当前分步路径已经将 pink noise 状态、输出波形写盘和窗口化回放做成分块处理，但仍有几处与记录总长度成正比的常驻分配，不能宣称整条路径 O(chunk_size)：
+
+1. `SimulationController._run_incremental_session()` 先调用 `generate_rotation_profile()`，一次性生成完整旋转输入。
+2. `LaserGyroSystemSimulator.generate_rotation_profile()` 同时生成完整时间轴并写入 `self.time_vector`。
+3. `StreamingGyroSession` 将旋转输入转换并保存在 `self.rotation_profile`，会话生命周期内一直持有。
+4. `iter_noisy_signal_chunks()` 目前仍依赖完整旋转数组和完整时间轴切片。
+5. `FaultInjectionStream` 保存完整 `time_axis`，对六类随机故障还预生成完整 `random_fault_record`。
+6. `ChunkedResultWriter` 已按块落盘，但这只约束输出持久化，不会自动消除上述输入/故障状态分配。
+
+### 下一轮实施顺序（P6，不改变物理模型）
+- P6.1：为 step/sine/ramp 三种确定性输入增加按样本区间生成的接口；逐块生成时间轴和旋转输入，不创建完整 `time_vector`。random profile 继续保留现有滤波实现，除非能证明分块滤波与原实现的边界语义一致，不做不等价替换。
+- P6.2：将 `StreamingGyroSession` 改为消费总样本数及分块输入源，不再强制持有完整 `rotation_profile`；保留现有 ndarray 输入兼容。
+- P6.3：将 `FaultInjectionStream` 的注入索引改为由采样周期/样本数计算；随机故障改为持久 RNG 按块抽样，并用多种 chunk_size 做固定 seed 逐样本一致性测试。若 NumPy 抽样器的分块调用不能保持既有序列，则保留旧路径并明确内存成本，不以降低可复现性换取表面优化。
+- P6.4：补充长记录峰值内存/运行时间基准，分别测量输入生成、噪声/故障处理、结果写盘和回放窗口；报告样本数、chunk_size、峰值 RSS、耗时及环境，不把单元测试结果写成硬件性能结论。
+- P6.5：完成 Windows + 浏览器真实启动和端到端操作验收，覆盖正常快速仿真、分步仿真、暂停/恢复/取消、历史详情、窗口回放、CSV 导出和异常退出后的历史状态。
+
+### 验收边界
+- 在 P6.1–P6.3 完成前，分步路径仍不得标记为“全链路有界内存”或 O(chunk_size)。
+- 对 random profile 不得使用逐块独立滤波替代整段 `filtfilt`，否则会改变边界瞬态和统计特性。
+- 暂停/取消仍是块边界协作式，不是硬实时中断；checkpoint 仍仅为进程内 generator 状态。
+- CI 通过只证明自动化契约；Windows/Flet 实机验收、长记录真实峰值内存和耗时必须单独提供证据。
+- 不扩展到执行器标定、真实机械抖动建模或整机性能指标认证；这些超出 R1 当前工作台收敛范围。
