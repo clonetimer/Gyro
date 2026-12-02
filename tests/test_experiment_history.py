@@ -1,0 +1,73 @@
+from __future__ import annotations
+
+import importlib.util
+import sys
+from pathlib import Path
+
+import numpy as np
+import pytest
+
+
+ROOT = Path(__file__).resolve().parents[1]
+MODULE_PATH = ROOT / "src" / "system_level" / "experiment_history.py"
+SPEC = importlib.util.spec_from_file_location("gyro_experiment_history_test", MODULE_PATH)
+MODULE = importlib.util.module_from_spec(SPEC)
+sys.modules[SPEC.name] = MODULE
+SPEC.loader.exec_module(MODULE)
+ExperimentHistoryStore = MODULE.ExperimentHistoryStore
+summarize_result = MODULE.summarize_result
+
+
+def test_history_store_persists_lifecycle_config_and_summary(tmp_path):
+    store = ExperimentHistoryStore(tmp_path / "runs.sqlite3")
+    config = {"simulation": {"duration": 2.0, "seed": 42}}
+    run_id = store.create_run("incremental", 42, config)
+    running = store.get_run(run_id)
+    assert running["status"] == "running"
+    assert running["config"] == config
+    assert running["seed"] == 42
+
+    store.finish_run(
+        run_id,
+        "completed",
+        {"processed_samples": 101, "error_statistics": {"count": 101, "mean": 0.1}},
+    )
+    completed = store.get_run(run_id)
+    assert completed["status"] == "completed"
+    assert completed["finished_at"] is not None
+    assert completed["summary"]["processed_samples"] == 101
+    assert store.list_runs(limit=10, status="completed")[0]["run_id"] == run_id
+
+
+def test_history_store_records_cancel_and_failure_terminals(tmp_path):
+    store = ExperimentHistoryStore(tmp_path / "runs.sqlite3")
+    cancelled = store.create_run("incremental", 1, {})
+    failed = store.create_run("fast", None, {})
+    store.finish_run(cancelled, "cancelled", {"processed_samples": 20})
+    store.finish_run(failed, "failed", {}, "ValueError: bad input")
+    assert store.get_run(cancelled)["status"] == "cancelled"
+    assert store.get_run(failed)["error"] == "ValueError: bad input"
+
+
+def test_history_summary_keeps_compact_metrics_not_full_arrays():
+    result = {
+        "time": np.array([0.0, 0.1, 0.2]),
+        "rotation_rate": np.array([1.0, 2.0, 3.0]),
+        "accumulated_phase": np.array([0.1, 0.2, 0.3]),
+        "processed_samples": 3,
+        "error_statistics": {"count": 3, "mean": 0.2},
+    }
+    summary = summarize_result(result)
+    assert summary["time"] == {"count": 3, "min": 0.0, "max": 0.2, "mean": 0.1}
+    assert summary["rotation_rate"]["max"] == 3.0
+    assert "accumulated_phase" in summary
+    assert "raw_arrays" not in summary
+
+
+def test_history_store_validates_terminal_state_and_limit(tmp_path):
+    store = ExperimentHistoryStore(tmp_path / "runs.sqlite3")
+    run_id = store.create_run("fast", None, {})
+    with pytest.raises(ValueError, match="终态"):
+        store.finish_run(run_id, "running")
+    with pytest.raises(ValueError, match="limit"):
+        store.list_runs(limit=0)
