@@ -649,3 +649,50 @@ def test_noisy_signal_stream_does_not_materialize_full_flicker_record():
     assert first["flicker_noise"].size == 127
     assert first["white_noise"].size == 127
     assert first["brownian_noise"].size == 127
+
+
+@pytest.mark.parametrize("profile_type", ["step", "sine", "ramp"])
+@pytest.mark.parametrize("chunk_size", [1, 7, 64])
+def test_deterministic_rotation_profiles_are_generated_in_bounded_chunks(profile_type, chunk_size):
+    simulator = make_simulator(sample_rate=20, duration=1.0)
+    simulator.params.rotation_profile = profile_type
+    chunks = list(simulator.iter_rotation_profile_chunks(chunk_size=chunk_size))
+    times = np.concatenate([item[0] for item in chunks])
+    rotation = np.concatenate([item[1] for item in chunks])
+
+    reference_time = np.linspace(0.0, 1.0, 20)
+    amplitude = simulator.params.rotation_amplitude
+    if profile_type == "step":
+        expected = np.where(reference_time >= 1.0 / 3.0, amplitude, 0.0)
+    elif profile_type == "sine":
+        expected = amplitude * np.sin(2 * np.pi * reference_time)
+    else:
+        expected = amplitude * reference_time
+
+    np.testing.assert_allclose(times, reference_time, rtol=0.0, atol=1e-15)
+    np.testing.assert_allclose(rotation, expected, rtol=1e-13, atol=1e-13)
+    assert all(len(item[0]) <= chunk_size and len(item[1]) <= chunk_size for item in chunks)
+
+
+def test_incremental_noisy_kernel_does_not_materialize_full_time_or_rotation_arrays():
+    simulator = make_simulator(sample_rate=20, duration=1.0)
+    simulator.params.rotation_profile = "sine"
+    simulator.params.noise_enabled = False
+    chunks = list(simulator.iter_noisy_signal_chunks(
+        rotation_profile=None, chunk_size=3, seed=123
+    ))
+    assert sum(len(chunk["time"]) for chunk in chunks) == 20
+    assert all(len(chunk["time"]) <= 3 for chunk in chunks)
+    assert simulator.time_vector is None
+    np.testing.assert_allclose(
+        np.concatenate([chunk["rotation_rate"] for chunk in chunks]),
+        2.0 * np.sin(2 * np.pi * np.linspace(0.0, 1.0, 20)),
+        rtol=1e-13, atol=1e-13,
+    )
+
+
+def test_random_rotation_profile_is_not_silently_chunk_filtered():
+    simulator = make_simulator(sample_rate=20, duration=1.0)
+    simulator.params.rotation_profile = "random"
+    with pytest.raises(ValueError, match="不支持有界分块生成"):
+        list(simulator.iter_rotation_profile_chunks(chunk_size=4))
