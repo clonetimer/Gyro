@@ -93,14 +93,12 @@ class StreamingGyroSession:
         for chunk in noise_chunks:
             if self._fault_stream is None:
                 self._fault_stream = FaultInjectionStream(
-                    time_axis=np.linspace(
-                        0.0,
-                        self.simulator.params.duration,
-                        self.sample_count,
-                    ),
+                    time_axis=None,
                     fault_config=self.fault_config,
                     adjusted_rss_error=self.adjusted_rss_error,
                     seed=self.random_seeds["fault_injection"],
+                    total_samples=self.sample_count,
+                    duration=self.simulator.params.duration,
                 )
 
             # Treat the difference between noisy and ideal frequency shift as
