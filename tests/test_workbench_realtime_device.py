@@ -171,3 +171,41 @@ def test_controller_status_reports_runner_samples_and_pause(controller):
     assert status["total_samples"] == 100
     assert status["progress"] == 25.0
     assert status["progress_source"] == "streaming_session_runner"
+
+
+def test_controller_persists_completed_batch_run(controller, tmp_path, monkeypatch):
+    from types import SimpleNamespace
+    from src.system_level.experiment_history import ExperimentHistoryStore
+
+    store = ExperimentHistoryStore(tmp_path / "history.sqlite3")
+    controller.history_store = store
+    controller.config["simulation"]["seed"] = 2468
+    controller.init_simulation = lambda: True
+    controller.simulator = SimpleNamespace(
+        simulate=lambda seed=None: {
+            "time": np.array([0.0, 0.1, 0.2]),
+            "rotation_rate": np.array([1.0, 2.0, 3.0]),
+            "beat_frequency": np.array([100.0, 101.0, 102.0]),
+        }
+    )
+    controller._simulation_thread_func()
+    records = store.list_runs(limit=1)
+    assert len(records) == 1
+    assert records[0]["status"] == "completed"
+    assert records[0]["mode"] == "fast"
+    assert records[0]["seed"] == 2468
+    assert records[0]["summary"]["rotation_rate"]["count"] == 3
+    assert records[0]["summary"]["beat_frequency"]["mean"] == 101.0
+
+
+def test_controller_persists_failed_initialization(controller, tmp_path):
+    from src.system_level.experiment_history import ExperimentHistoryStore
+
+    store = ExperimentHistoryStore(tmp_path / "history.sqlite3")
+    controller.history_store = store
+    controller.init_simulation = lambda: False
+    controller._simulation_thread_func()
+    records = store.list_runs(limit=1)
+    assert len(records) == 1
+    assert records[0]["status"] == "failed"
+    assert records[0]["error"] == "仿真初始化失败"
