@@ -313,21 +313,21 @@ class ConfigPanel:
         """
         # 保存按钮
         self.save_button = ft.ElevatedButton(
-            text="保存配置",
+            content="保存配置",
             on_click=self._on_save_config,
             icon=ft.Icons.SAVE
         )
         
         # 加载按钮
         self.load_button = ft.ElevatedButton(
-            text="加载配置",
+            content="加载配置",
             on_click=self._on_load_config,
             icon=ft.Icons.UPLOAD_FILE
         )
         
         # 应用按钮
         self.apply_button = ft.ElevatedButton(
-            text="应用配置",
+            content="应用配置",
             on_click=self._on_apply_config,
             icon=ft.Icons.CHECK,
             bgcolor=ft.Colors.GREEN
@@ -335,7 +335,7 @@ class ConfigPanel:
         
         # 重置按钮
         self.reset_button = ft.OutlinedButton(
-            text="重置",
+            content="重置",
             on_click=self._on_reset_config,
             icon=ft.Icons.REFRESH
         )
