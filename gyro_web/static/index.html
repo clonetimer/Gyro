@@ -34,23 +34,23 @@
               <div class="panel-heading"><div><h2>实验配置</h2><p>修改参数后应用配置，再启动实验。</p></div></div>
               <form id="config-form">
                 <div class="form-grid">
-                  <label>仿真时长 <span>秒</span><input name="duration" type="number" min="0.0001" step="any" required></label>
-                  <label>采样率 <span>Hz</span><input name="sample_rate" type="number" min="2" step="any" required></label>
-                  <label>环境温度 <span>°C</span><input name="temperature" type="number" step="any" required></label>
-                  <label>旋转幅度 <span>rad/s</span><input name="rotation_amplitude" type="number" min="0" step="any" required></label>
-                  <label>旋转剖面<select name="rotation_profile"><option value="sine">正弦</option><option value="step">阶跃</option><option value="ramp">斜坡</option><option value="random">随机</option></select></label>
-                  <label>噪声水平<input name="noise_level" type="number" min="0.1" max="1" step="0.1" required></label>
+                  <label>仿真时长 <span>秒</span><input name="duration" type="number" min="0.0001" step="any" required><small class="field-help">默认 1 s；决定记录时长和样本总数。</small></label>
+                  <label>采样率 <span>Hz</span><input name="sample_rate" type="number" min="2" step="any" required><small class="field-help">默认 1 MHz；与时长相乘不得超过 200 万点。</small></label>
+                  <label>环境温度 <span>°C</span><input name="temperature" type="number" step="any" required><small class="field-help">默认 25 °C；必须高于 −273.15 °C。</small></label>
+                  <label>旋转幅度 <span>rad/s</span><input name="rotation_amplitude" type="number" min="0" step="any" required><small class="field-help">默认 5 rad/s；非负，决定输入角速度幅值。</small></label>
+                  <label>旋转剖面<select name="rotation_profile"><option value="sine">正弦</option><option value="step">阶跃</option><option value="ramp">斜坡</option><option value="random">随机</option></select><small class="field-help">默认正弦；随机剖面仅用于快速/回放模式。</small></label>
+                  <label>噪声水平<input name="noise_level" type="number" min="0.1" max="1" step="0.1" required><small class="field-help">默认 0.5；范围 0.1–1.0，影响噪声幅值。</small></label>
                   <label>故障类型<select name="fault_type"><option value="none">无故障</option><option value="optical_imperfection">光学缺陷</option><option value="detector_noise">探测器噪声</option><option value="amplifier_offset">放大器偏移</option><option value="thermal_drift">热漂移</option><option value="mechanical_vibration">机械振动</option><option value="cavity_leak">谐振腔漏气</option><option value="mirror_loss">反射镜损耗</option><option value="electrode_short">电极短路</option><option value="control_loop_failure">控制环路故障</option></select></label>
-                  <label>故障严重程度<input name="fault_severity" type="number" min="0.1" max="1" step="0.1" required></label>
-                  <label>故障注入时间 <span>秒</span><input name="fault_injection_time" type="number" min="0" step="any" required></label>
+                  <label>故障严重程度<input name="fault_severity" type="number" min="0.1" max="1" step="0.1" required><small class="field-help">默认 0.5；范围 0.1–1.0，仅故障工况生效。</small></label>
+                  <label>故障注入时间 <span>秒</span><input name="fault_injection_time" type="number" min="0" step="any" required><small class="field-help">默认 0 s；必须位于 0 至仿真时长之间。</small></label>
                 </div>
                 <div class="check-row"><label><input name="noise_enabled" type="checkbox"> 启用噪声</label><label><input name="disturbances_enabled" type="checkbox"> 启用扰动</label></div>
                 <div class="laser-fields"><h3>谐振腔参数</h3><div class="form-grid">
-                  <label>腔长 <span>m</span><input name="cavity_length" type="number" min="0" step="any"></label>
-                  <label>激光波长 <span>nm</span><input name="laser_wavelength" type="number" min="0" step="any"></label>
-                  <label>腔面积 <span>m²</span><input name="cavity_area" type="number" min="0" step="any"></label>
-                  <label>腔周长 <span>m</span><input name="cavity_perimeter" type="number" min="0" step="any"></label>
-                  <label>腔精细度<input name="cavity_finesse" type="number" min="0" step="any"></label>
+                  <label>腔长 <span>m</span><input name="cavity_length" type="number" min="0" step="any"><small class="field-help">默认 0.1 m；当前频移公式未直接使用。</small></label>
+                  <label>激光波长 <span>nm</span><input name="laser_wavelength" type="number" min="0" step="any"><small class="field-help">默认 632.8 nm；参与萨格纳克频移计算。</small></label>
+                  <label>腔面积 <span>m²</span><input name="cavity_area" type="number" min="0" step="any"><small class="field-help">默认 0.028 m²；参与萨格纳克频移计算。</small></label>
+                  <label>腔周长 <span>m</span><input name="cavity_perimeter" type="number" min="0" step="any"><small class="field-help">默认 0.6 m；参与系统级腔参数。</small></label>
+                  <label>腔精细度<input name="cavity_finesse" type="number" min="0" step="any"><small class="field-help">默认 1000；用于当前模型的灵敏度/误差调整。</small></label>
                 </div></div>
                 <div class="form-actions"><button id="apply-config" class="button secondary" type="button">应用配置</button><span id="config-message" class="hint" aria-live="polite"></span></div>
               </form>
