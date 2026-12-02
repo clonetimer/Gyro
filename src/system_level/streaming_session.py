@@ -5,7 +5,7 @@ from typing import Dict, Iterator, Optional
 import numpy as np
 
 from .discrete_control import DiscreteControlLoop
-from .streaming_error_budget import MonteCarloErrorStream
+from .streaming_error_budget import MonteCarloErrorStream, RunningStatistics, iter_error_source_chunks
 from .system_simulator import FaultInjectionStream, LaserGyroSystemSimulator
 from .frequency_lock_plant import FrequencyLockClosedLoop
 from .dither_control_stream import DitherControlStream
@@ -64,6 +64,8 @@ class StreamingGyroSession:
         self.error_statistics = MonteCarloErrorStream(
             seed=seed, reservoir_size=2048
         )
+        self.monte_carlo_sample_count = 1000
+        self.monte_carlo_statistics = None
         self.processed_samples = 0
         self._fault_stream = None
 
@@ -146,12 +148,33 @@ class StreamingGyroSession:
 
         return StreamingSessionRunner(self)
 
+    def _finalize_monte_carlo(self) -> Optional[Dict[str, object]]:
+        analyzer = getattr(self.simulator, "error_budget", None)
+        sources = getattr(analyzer, "error_sources", None)
+        if not sources:
+            return None
+        stats = RunningStatistics()
+        for chunk in iter_error_source_chunks(
+            sources,
+            n_samples=self.monte_carlo_sample_count,
+            chunk_size=min(self.chunk_size, self.monte_carlo_sample_count),
+            seed=self.seed,
+        ):
+            stats.update(chunk)
+        summary = stats.as_dict()
+        summary["sample_count"] = self.monte_carlo_sample_count
+        summary["seed"] = self.seed
+        summary["quantiles"] = "not_computed_in_streaming_summary"
+        self.monte_carlo_statistics = summary
+        return summary
+
     def finalize(self) -> Dict[str, object]:
         if self.processed_samples == 0:
             raise ValueError("仿真会话尚未产生数据")
         return {
             "processed_samples": self.processed_samples,
             "error_statistics": self.error_statistics.finalize(),
+            "monte_carlo_error_statistics": self._finalize_monte_carlo(),
             "controller_samples": (
                 self.controller.state.sample_index if self.controller else 0
             ),
