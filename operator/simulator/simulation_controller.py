@@ -25,7 +25,7 @@ try:
     from src.system_level.system_simulator import (
         LaserGyroSystemSimulator, SimulationParameters
     )
-    from .experiment_history import ExperimentHistoryStore, summarize_result
+    from .experiment_history import ExperimentHistoryStore, save_result_artifact, summarize_result
     logging.info("[SUCCESS] 成功导入系统级仿真器")
 except ImportError as e:
     logging.error(f"[ERROR] 导入系统级仿真器失败: {e}")
@@ -305,8 +305,17 @@ class SimulationController:
             return
         try:
             summary = summarize_result(self.simulation_results)
+            artifact_path = None
+            if status == "completed" and self.execution_mode in {"fast", "realtime"}:
+                output_dir = self.config.get("output", {}).get("output_dir", "results")
+                artifact_path = save_result_artifact(
+                    self.simulation_results,
+                    Path(output_dir) / "experiments",
+                    self._history_run_id,
+                )
             self.history_store.finish_run(
-                self._history_run_id, status=status, summary=summary, error=error
+                self._history_run_id, status=status, summary=summary,
+                error=error, artifact_path=artifact_path,
             )
         except Exception:
             logging.exception("[ERROR] 保存实验历史记录失败")
