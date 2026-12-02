@@ -133,7 +133,7 @@ def create_app(
         events.publish({"type": "progress", "progress": float(progress), "status": status_payload()})
 
     def on_data(result: dict[str, Any]) -> None:
-        events.publish({"type": "result_ready", "summary": summarize_result(result), "status": status_payload()})
+        events.publish({"type": "result_ready", "summary": summarize_result(result), "preview": _preview_chunk(result), "status": status_payload()})
 
     def on_stream(chunk: dict[str, Any]) -> None:
         events.publish({"type": "stream_preview", "preview": _preview_chunk(chunk), "status": status_payload()})
