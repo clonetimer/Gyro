@@ -139,7 +139,18 @@ def main() -> int:
         )
         replay_elapsed = time.perf_counter() - replay_started
         elapsed = time.perf_counter() - started
-        peak_rss[0] = max(peak_rss[0], process.memory_info().rss)
+        final_memory_info = process.memory_info()
+        peak_rss[0] = max(peak_rss[0], final_memory_info.rss)
+        # Windows exposes a process-lifetime peak working set through psutil;
+        # use it in addition to periodic sampling so short allocation spikes
+        # are not missed by the 10 ms sampler.
+        native_peak_rss = getattr(final_memory_info, "peak_rss", None)
+        if native_peak_rss is None:
+            native_peak_rss = getattr(final_memory_info, "peak_wset", None)
+        effective_peak_rss = max(
+            peak_rss[0],
+            int(native_peak_rss) if native_peak_rss is not None else 0,
+        )
         artifact_bytes = sum(
             item.stat().st_size for item in Path(artifact_path).parent.glob("*.npz")
         )
@@ -159,8 +170,14 @@ def main() -> int:
             "fault": args.fault,
             "seed": args.seed,
             "baseline_rss_bytes": baseline_rss,
-            "peak_rss_bytes": peak_rss[0],
-            "peak_rss_delta_bytes": max(0, peak_rss[0] - baseline_rss),
+            "peak_rss_bytes": effective_peak_rss,
+            "peak_rss_delta_bytes": max(0, effective_peak_rss - baseline_rss),
+            "sampled_peak_rss_bytes": peak_rss[0],
+            "native_peak_rss_bytes": int(native_peak_rss) if native_peak_rss is not None else None,
+            "peak_rss_measurement": (
+                "native_process_peak_working_set_plus_sampling"
+                if native_peak_rss is not None else "10ms_periodic_rss_sampling_only"
+            ),
             "compute_loop_s": compute_elapsed,
             "chunk_write_s": write_elapsed,
             "manifest_finalize_s": finalize_write_elapsed,
@@ -172,9 +189,10 @@ def main() -> int:
             "artifact_path": str(Path(artifact_path).resolve()),
             "session_summary": summary,
             "measurement_note": (
-                "RSS sampled every 10 ms; process-wide peak includes imports, "
+                "RSS is sampled every 10 ms; Windows native process peak working "
+                "set is also used when psutil exposes it. Peak includes imports, "
                 "model construction, compression buffers and replay. Run each "
-                "chunk size in a fresh process; compare only identical environments."
+                "case in a fresh process and compare identical environments."
             ),
         }
         rendered = json.dumps(report, ensure_ascii=False, indent=2)
