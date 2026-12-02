@@ -36,7 +36,7 @@ jobs:
         run: python -m pip install --upgrade numpy scipy control pyyaml psutil
       - name: Run Windows incremental pipeline benchmark
         run: >-
-          python scripts/benchmark_incremental_memory.py gyro_web/api.py
+          python scripts/benchmark_incremental_memory.py
           --samples ${{ matrix.samples }}
           --chunk-size ${{ matrix.chunk_size }}
           --fault detector_noise
@@ -92,4 +92,4 @@ jobs:
           src/system_level/dither_control_stream.py
           src/system_level/dual_loop_coordinator.py
           src/system_level/streaming_runtime.py
-          scripts/benchmark_incremental_memory.py
+          scripts/benchmark_incremental_memory.py gyro_web/api.py
