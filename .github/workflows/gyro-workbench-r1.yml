@@ -40,13 +40,13 @@ jobs:
           --samples ${{ matrix.samples }}
           --chunk-size ${{ matrix.chunk_size }}
           --fault detector_noise
-          --output-dir "${{ runner.temp }}\gyro-benchmark-data"
-          --report-json "${{ runner.temp }}\gyro-benchmark-${{ matrix.samples }}-${{ matrix.chunk_size }}.json"
+          --output-dir "${{ runner.temp }}/gyro-benchmark-data"
+          --report-json "${{ runner.temp }}/gyro-benchmark-${{ matrix.samples }}-${{ matrix.chunk_size }}.json"
       - name: Upload Windows benchmark evidence
         uses: actions/upload-artifact@v4
         with:
           name: gyro-windows-benchmark-${{ matrix.samples }}-${{ matrix.chunk_size }}
-          path: "${{ runner.temp }}\gyro-benchmark-${{ matrix.samples }}-${{ matrix.chunk_size }}.json"
+          path: "${{ runner.temp }}/gyro-benchmark-${{ matrix.samples }}-${{ matrix.chunk_size }}.json"
           if-no-files-found: error
   launcher-tests:
     runs-on: ubuntu-latest
