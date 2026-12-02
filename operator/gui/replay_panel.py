@@ -492,7 +492,7 @@ class ReplayPanel:
         
         self.graph_image = ft.Image(
             src_base64=default_base64,
-            fit=ft.ImageFit.CONTAIN,
+            fit=ft.BoxFit.CONTAIN,
             expand=True
         )
         
