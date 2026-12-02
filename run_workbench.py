@@ -87,13 +87,28 @@ def main() -> int:
             MainWindow(page, config, controller).build()
 
         logging.info("Starting Gyro workbench at http://%s:%s", args.host, args.port)
-        # Keep the Flet API consistent with the existing operator application.
-        ft.app(
-            target=build_ui,
-            host=args.host,
-            port=args.port,
-            web_renderer="html",
-        )
+        # Current Flet uses ft.run() and AppView.WEB_BROWSER. Keep a
+        # compatibility fallback for older installations that expose ft.app().
+        runner = getattr(ft, "run", None)
+        if callable(runner):
+            runner(
+                build_ui,
+                host=args.host,
+                port=args.port,
+                view=ft.AppView.WEB_BROWSER,
+            )
+        else:
+            legacy_view = getattr(ft, "WEB_BROWSER", None)
+            if legacy_view is None:
+                raise RuntimeError(
+                    "当前 Flet 版本不提供 ft.run / WEB_BROWSER；请升级 Flet"
+                )
+            ft.app(
+                target=build_ui,
+                host=args.host,
+                port=args.port,
+                view=legacy_view,
+            )
     except Exception:
         logging.exception("Gyro workbench failed to start")
         return 1
