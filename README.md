@@ -76,3 +76,20 @@ python -m pytest tests/test_web_workbench_browser.py -q
 R1 沿用既有仿真内核，不以 UI 改造为由重写物理模型。所有曲线和指标必须来自真实仿真工件，不允许模拟数据冒充运行数据。CI 和托管 Windows runner 通过不等于用户目标电脑验收通过；目标设备的启动、浏览器交互、长记录性能和异常恢复需按人工清单独立留证。
 
 当前工作仍在 `feature/gyro-workbench-r1` 分支，通过 PR 评审后再合并；不得直接修改 `main`。
+
+
+## Windows 实机验收包
+
+使用 GitHub Actions 工作流 **Gyro Windows Acceptance Build** 构建固定 commit 的 Windows 源码测试包（ZIP + SHA-256 + manifest）。在 Actions 页面手动运行该工作流并下载 `gyro-r1-windows-acceptance-<run_number>` artifact。
+
+解压后在 PowerShell 执行：
+
+```powershell
+Set-ExecutionPolicy -Scope Process Bypass
+.\scripts\install_gyro_windows.ps1
+.\scripts\run_windows_acceptance.ps1
+.\scripts\start_gyro_workbench_windows.ps1
+```
+
+验收 smoke 会启动本机 Web 服务、运行短时真实仿真，并检查历史工件、采样时间轴、报告和时域分析。证据写入 `acceptance-results/\`。测试包是源码包，不是 EXE 或离线安装包；依赖安装需要网络。完整人工验收项目见 [Windows 实机验收清单](docs/engineering/gyro-workbench-r1-windows-acceptance.md)。
+
