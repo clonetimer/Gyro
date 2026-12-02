@@ -175,7 +175,7 @@ class DevicePanel:
         for key, item in COMPONENTS.items():
             cards.append(
                 ft.ElevatedButton(
-                    text=item["name"],
+                    content=item["name"],
                     icon=ft.Icons.MEMORY,
                     on_click=lambda _e, component_key=key: self._select_component(component_key),
                     style=ft.ButtonStyle(
