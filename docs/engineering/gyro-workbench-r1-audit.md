@@ -925,3 +925,11 @@ P0 审计已完成。现有代码具备复用基础，但当前 README 中的 We
 - Playwright + Chromium 浏览器冒烟 PASS，覆盖首页、WebSocket、仿真配置入口、历史导航、设备结构页与环形谐振腔部件详情、工况对比页。
 - Windows RSS 矩阵 5 组全部 PASS：500k/50k、2M/10k、2M/50k、2M/100k、5M/50k。
 - 该 CI 验收不等于目标 Windows 设备真人验收，也不等于真实仿真从浏览器按钮启动、运行、报告下载的完整端到端流程已经通过；这些继续列为收口项。
+
+
+### P6.7 真实仿真端到端测试与 NumPy 兼容性修复（2026-12-02）
+- 新增 `tests/test_web_workbench_simulation_e2e.py`：通过 FastAPI 启动真实 fast 模式仿真，等待 worker 完成，检查 SQLite 终态、NPZ 工件、实验历史、报告下载与原始数据分析。
+- 首轮 E2E 暴露系统级 `FrequencyLockLoop.lock()` 调用 `np.trapz([error])`：一元素积分始终为零，且 NumPy 2.4 已移除 `np.trapz`，导致真实仿真 worker 失败。
+- 修复为显式离散 PID 状态：梯形积分累积误差、按 dt 计算导数、首个样本也执行比例项；每次独立瞬态仿真重置 PID 状态。该修改修复算法实现与 NumPy API 双重问题，不是仅将旧函数名替换。
+- 新增 PID 单元测试覆盖首样本比例项、梯形积分、导数时间尺度与跨实验状态重置；CI 已纳入真实仿真 E2E 和 PID 回归测试。
+- 最新 Actions run 尚待完成，必须确认真实仿真 E2E PASS 后，才能将“浏览器可执行仿真”列为已验证能力。
