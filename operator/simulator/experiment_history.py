@@ -179,11 +179,51 @@ def load_result_artifact(artifact_path: str | Path) -> Dict[str, np.ndarray]:
         return {key: np.array(archive[key], copy=True) for key in archive.files}
 
 
+def _minmax_indices(window: Dict[str, np.ndarray], max_points: int) -> np.ndarray:
+    lengths = [value.shape[0] for value in window.values() if value.ndim >= 1]
+    count = min(lengths) if lengths else 0
+    if count <= max_points:
+        return np.arange(count, dtype=int)
+    candidates = [
+        (key, value) for key, value in window.items()
+        if key != "time" and value.ndim == 1 and value.dtype.kind in "iuf"
+    ]
+    if not candidates:
+        candidates = [
+            (key, value) for key, value in window.items()
+            if value.ndim == 1 and value.dtype.kind in "iuf"
+        ]
+    if not candidates:
+        stride = max(1, int(np.ceil(count / max_points)))
+        return np.arange(0, count, stride, dtype=int)[:max_points]
+    signal = candidates[0][1][:count]
+    bucket_count = max(1, max_points // 2)
+    edges = np.linspace(0, count, bucket_count + 1, dtype=int)
+    selected = {0, count - 1}
+    for left, right in zip(edges[:-1], edges[1:]):
+        if right <= left:
+            continue
+        segment = signal[left:right]
+        finite = np.isfinite(segment)
+        if not np.any(finite):
+            continue
+        safe = np.where(finite, segment, np.nan)
+        selected.add(left + int(np.nanargmin(safe)))
+        selected.add(left + int(np.nanargmax(safe)))
+    indices = np.asarray(sorted(selected), dtype=int)
+    if indices.size > max_points:
+        # Preserve endpoints and uniformly trim the min/max candidate set.
+        keep = np.linspace(0, indices.size - 1, max_points, dtype=int)
+        indices = indices[keep]
+    return indices
+
+
 def load_result_window(
     artifact_path: str | Path,
     start: int = 0,
     stop: Optional[int] = None,
     max_points: int = 20000,
+    downsample_mode: str = "minmax",
 ) -> Dict[str, np.ndarray]:
     """Read a bounded sample window and decimate it for interactive plotting.
 
@@ -192,6 +232,8 @@ def load_result_window(
     """
     if start < 0 or max_points < 1:
         raise ValueError("start 必须非负且 max_points 必须大于 0")
+    if downsample_mode not in {"minmax", "stride"}:
+        raise ValueError("downsample_mode 必须为 minmax 或 stride")
     path = Path(artifact_path).expanduser().resolve()
     if path.is_file() and path.name == "manifest.json":
         manifest = json.loads(path.read_text(encoding="utf-8"))
@@ -276,9 +318,15 @@ def load_result_window(
     if not window:
         return window
     sample_count = max((value.shape[0] for value in window.values() if value.ndim >= 1), default=0)
-    stride = max(1, int(np.ceil(sample_count / max_points)))
+    if sample_count <= max_points:
+        return window
+    if downsample_mode == "minmax":
+        indices = _minmax_indices(window, max_points)
+    else:
+        stride = max(1, int(np.ceil(sample_count / max_points)))
+        indices = np.arange(0, sample_count, stride, dtype=int)[:max_points]
     return {
-        key: value[::stride] if value.ndim >= 1 else value
+        key: value[indices] if value.ndim >= 1 else value
         for key, value in window.items()
     }
 
