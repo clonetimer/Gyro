@@ -56,6 +56,7 @@ class ReplayPanel:
         self.replay_button = None
         self.data_list = None
         self.graph_image = None
+        self.graph_container = None
         
         # 日志记录
         self.logger = logging.getLogger(__name__)
@@ -78,21 +79,17 @@ class ReplayPanel:
         graph_area = self._create_graph_area()
         
         # 创建主布局
-        main_layout = ft.Column(
-            [
+        main_layout = ft.ListView(
+            controls=[
+                ft.Text("数据回放", size=22, weight=ft.FontWeight.W_600),
                 control_panel,
                 ft.Divider(height=1),
-                ft.Row(
-                    [
-                        self.data_list,
-                        graph_area
-                    ],
-                    expand=True,
-                    spacing=10
+                ft.ResponsiveRow(
+                    [graph_area, self.data_list],
+                    spacing=12, run_spacing=12,
                 )
             ],
-            expand=True,
-            spacing=10
+            padding=16, spacing=10,
         )
         
         return main_layout
@@ -124,7 +121,7 @@ class ReplayPanel:
         
         # 选择文件按钮
         select_button = ft.ElevatedButton(
-            text="选择NPZ文件",
+            text="选择 NPZ 文件",
             icon=ft.Icons.FILE_OPEN,
             on_click=lambda _: self.file_picker.pick_files(
                 allow_multiple=False,
@@ -153,20 +150,11 @@ class ReplayPanel:
         self.file_picker.on_result = lambda e: self._update_button_states(e)
         
         # 控制面板布局
-        control_panel = ft.Row(
-            [
-                select_button,
-                self.load_button,
-                self.replay_button,
-                ft.Column(
-                    [
-                        self.file_path_text
-                    ],
-                    expand=True
-                )
-            ],
-            alignment=ft.MainAxisAlignment.START,
-            spacing=10
+        control_panel = ft.Column(
+            [ft.Row([select_button, self.load_button, self.replay_button],
+                    spacing=8, run_spacing=4, wrap=True),
+             self.file_path_text],
+            spacing=8,
         )
         
         return control_panel
@@ -202,12 +190,13 @@ class ReplayPanel:
                 controls=[
                     ft.Text("数据列表", size=14, weight=ft.FontWeight.BOLD),
                     ft.Divider(height=1),
-                    ft.Text("加载数据后显示可用通道", size=12, color=ft.Colors.GREY_500)
                 ],
                 expand=True,
                 spacing=5
             ),
-            width=200,
+            col={"xs": 12, "md": 4},
+            height=200,
+            visible=False,
             padding=10,
             border=ft.border.all(1, ft.Colors.GREY_200),
             border_radius=5
@@ -217,25 +206,22 @@ class ReplayPanel:
         """
         创建图形显示区域
         """
-        # 使用默认空白图像（白色1x1像素的纯base64编码，不含前缀）
-        default_base64 = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII="
-        
         self.graph_image = ft.Image(
-            src_base64=default_base64,
             fit=ft.ImageFit.CONTAIN,
             expand=True
         )
         
-        graph_container = ft.Container(
-            content=self.graph_image,
-            expand=True,
+        self.graph_container = ft.Container(
+            content=ft.Text("加载数据后，选择一个通道查看曲线。", size=13, color=ft.Colors.BLUE_GREY_700),
+            col={"xs": 12, "md": 8},
+            height=96,
             padding=10,
             border=ft.border.all(1, ft.Colors.GREY_200),
             border_radius=5,
             alignment=ft.alignment.center
         )
         
-        return graph_container
+        return self.graph_container
     
     def _on_load_data(self, e):
         """
@@ -325,6 +311,7 @@ class ReplayPanel:
             self.data_list.content.controls.append(channel_item)
         
         # 更新数据列表
+        self.data_list.visible = True
         self.data_list.update()
     
     def _on_replay(self, e):
@@ -388,7 +375,9 @@ class ReplayPanel:
             
             # 更新图像显示
             self.graph_image.src_base64 = img_base64
-            self.graph_image.update()
+            self.graph_container.content = self.graph_image
+            self.graph_container.height = 340
+            self.graph_container.update()
             
             # 关闭图形，释放资源
             plt.close(fig)

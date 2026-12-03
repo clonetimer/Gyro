@@ -74,10 +74,10 @@ class AnalysisPanel:
             [
                 ft.Text("分析结果", size=18, weight=ft.FontWeight.BOLD),
                 ft.Divider(height=1),
-                ft.Text("等待仿真数据...", size=14)
+                ft.Text("在「监控」中完成仿真后查看分析。", size=14)
             ],
             expand=True,
-            spacing=10
+            spacing=10, scroll=ft.ScrollMode.AUTO,
         )
         
         # 日志记录
@@ -95,7 +95,7 @@ class AnalysisPanel:
                 self.export_button,
                 self.report_button
             ],
-            spacing=10
+            spacing=8, run_spacing=6, wrap=True,
         )
         
         # 创建分析结果区域
@@ -110,7 +110,7 @@ class AnalysisPanel:
                 ],
                 spacing=10
             ),
-            padding=ft.padding.all(20),
+            padding=ft.padding.all(16),
             expand=True
         )
         
@@ -140,7 +140,7 @@ class AnalysisPanel:
         更新分析结果
         """
         if not self.simulation_data:
-            self.analysis_result.controls[2].value = "等待仿真数据..."
+            self.analysis_result.controls[2].value = "在「监控」中完成仿真后查看分析。"
             self.page.update()
             return
         

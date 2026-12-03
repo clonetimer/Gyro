@@ -41,29 +41,27 @@ class MonitorPanel:
         self.simulation_data = None
         
         # 初始化控制按钮
-        self.start_button = ft.ElevatedButton(
+        self.start_button = ft.FilledButton(
             text="开始仿真",
             on_click=self._on_start_simulation,
             icon=ft.Icons.PLAY_ARROW,
-            bgcolor=ft.Colors.GREEN
         )
         
-        self.pause_button = ft.ElevatedButton(
+        self.pause_button = ft.OutlinedButton(
             text="暂停仿真",
             on_click=self._on_pause_simulation,
             icon=ft.Icons.PAUSE,
-            bgcolor=ft.Colors.ORANGE
         )
         
-        self.stop_button = ft.ElevatedButton(
+        self.stop_button = ft.OutlinedButton(
             text="停止仿真",
             on_click=self._on_stop_simulation,
             icon=ft.Icons.STOP,
-            bgcolor=ft.Colors.RED
+            style=ft.ButtonStyle(color=ft.Colors.RED_800),
         )
         
         # 初始化数据显示组件
-        self.data_display = ft.Text(value="等待仿真数据...", size=14)
+        self.data_display = ft.Text(value="开始仿真后查看采样读数。", size=14)
         
         # 初始化性能指标显示
         self.performance_metrics = ft.Column(
@@ -93,7 +91,7 @@ class MonitorPanel:
                 self.pause_button,
                 self.stop_button
             ],
-            spacing=10
+            spacing=8, run_spacing=4, wrap=True,
         )
         
         # 创建监控区域
@@ -109,9 +107,9 @@ class MonitorPanel:
                     ft.Divider(height=1),
                     self.performance_metrics
                 ],
-                spacing=10
+                spacing=10, scroll=ft.ScrollMode.AUTO,
             ),
-            padding=ft.padding.all(20),
+            padding=ft.padding.all(16),
             expand=True
         )
         
