@@ -121,6 +121,8 @@ class MainWindow:
         """
         创建标签页
         """
+        from gui.scale_panel import ScalePanel
+
         self.tabs = ft.Tabs(
             selected_index=0,
             animation_duration=300,
@@ -140,6 +142,10 @@ class MainWindow:
                 ft.Tab(
                     text="回放",
                     content=self.replay_panel.build()
+                ),
+                ft.Tab(
+                    text="标度校核",
+                    content=ScalePanel(self.page).build()
                 )
             ],
             expand=True

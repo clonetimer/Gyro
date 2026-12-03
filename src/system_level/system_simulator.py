@@ -103,7 +103,7 @@ class LaserGyroSystemSimulator:
             profile_type = self.params.rotation_profile
             
         n_samples = int(self.params.duration * self.params.sample_rate)
-        time = np.linspace(0, self.params.duration, n_samples)
+        time = np.arange(n_samples) / self.params.sample_rate
         self.time_vector = time
         
         if profile_type == "step":
@@ -181,9 +181,7 @@ class LaserGyroSystemSimulator:
             rotation = self.generate_rotation_profile()
         else:
             rotation = rotation_profile
-            if self.time_vector is None:
-                n_samples = len(rotation_profile)
-                self.time_vector = np.linspace(0, self.params.duration, n_samples)
+            self.time_vector = np.arange(len(rotation)) / self.params.sample_rate
         
         # 计算萨格纳克频移
         frequency_shift = self.sagnac.frequency_shift(rotation)
