@@ -7,6 +7,7 @@
 
 import numpy as np
 from scipy import signal
+from scipy.integrate import trapezoid
 from dataclasses import dataclass
 from typing import Dict, List, Optional, Tuple
 import control
@@ -112,7 +113,7 @@ class FrequencyLockLoop(ControlLoop):
         # PID控制
         control_signal = (
             self.params.proportional_gain * error +
-            self.params.integral_gain * np.trapz([error]) +
+            self.params.integral_gain * trapezoid([error]) +
             self.params.derivative_gain * (error - self.last_error)
             if hasattr(self, 'last_error') else 0
         )

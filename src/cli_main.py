@@ -8,6 +8,7 @@
 
 import sys
 import os
+from pathlib import Path
 import time
 import json
 import threading
@@ -26,9 +27,10 @@ from src.simulation.simulator import Simulator
 import numpy as np
 
 # 确保必要的目录存在
-CONFIG_DIR = "d:/Project/py/Gyro/config"
-RESULTS_DIR = "d:/Project/py/Gyro/results"
-DEBUG_DIR = "d:/Project/py/Gyro/debug"
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
+CONFIG_DIR = str(PROJECT_ROOT / "config")
+RESULTS_DIR = str(PROJECT_ROOT / "results")
+DEBUG_DIR = str(PROJECT_ROOT / "debug")
 
 for directory in [CONFIG_DIR, RESULTS_DIR, DEBUG_DIR]:
     if not os.path.exists(directory):
