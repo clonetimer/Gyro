@@ -94,16 +94,15 @@ pip install -r requirements.txt
 #### 图形界面模式
 
 ```bash
-cd operator
-python main.py --web
+python operator/main.py --web
 ```
 
-应用将启动一个FLET界面，通过浏览器访问提供的URL即可使用。
+应用默认只在本机监听。可先执行 `python operator/main.py --check` 检查配置和依赖，再用 `--web` 启动。
 
 #### 命令行模式
 
 ```bash
-python src/cli_main.py --config simulation_config.json
+python src/cli_main.py
 ```
 
 ### 2. 配置仿真参数

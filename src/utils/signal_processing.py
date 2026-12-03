@@ -8,7 +8,7 @@
 import numpy as np
 from typing import Dict, List, Optional, Tuple, Any
 from enum import Enum
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 import logging
 
 # 设置日志
@@ -49,7 +49,7 @@ class ModulationType(Enum):
 class FilterCoefficients:
     """滤波器系数数据类"""
     b: np.ndarray  # 分子系数（FIR）或前向系数（IIR）
-    a: np.ndarray = np.array([1.0])  # 分母系数（仅IIR），默认为1.0（FIR）
+    a: np.ndarray = field(default_factory=lambda: np.array([1.0]))  # 分母系数（仅IIR），默认为1.0（FIR）
     filter_type: FilterType = FilterType.LOWPASS  # 滤波器类型
     cutoff_frequency: Optional[float] = None  # 截止频率
     sample_rate: Optional[float] = None  # 采样率
