@@ -12,6 +12,8 @@ import flet as ft
 import numpy as np
 from typing import Dict, Any, List
 
+from .measurement_display import format_performance_metrics
+
 # 添加项目根目录到Python路径
 script_dir = os.path.dirname(os.path.abspath(__file__))
 project_root = os.path.dirname(os.path.dirname(script_dir))
@@ -46,9 +48,9 @@ class AnalysisPanel:
             options=[
                 ft.dropdown.Option("时域分析"),
                 ft.dropdown.Option("频域分析"),
-                ft.dropdown.Option("Allan方差分析"),
+                ft.dropdown.Option("Allan 偏差"),
                 ft.dropdown.Option("噪声分布分析"),
-                ft.dropdown.Option("性能对比")
+                ft.dropdown.Option("性能指标")
             ],
             value="时域分析",
             width=200,
@@ -151,11 +153,11 @@ class AnalysisPanel:
             self._perform_time_domain_analysis()
         elif analysis_type == "频域分析":
             self._perform_frequency_domain_analysis()
-        elif analysis_type == "Allan方差分析":
+        elif analysis_type == "Allan 偏差":
             self._perform_allan_variance_analysis()
         elif analysis_type == "噪声分布分析":
             self._perform_noise_distribution_analysis()
-        elif analysis_type == "性能对比":
+        elif analysis_type == "性能指标":
             self._perform_performance_comparison()
         
         self.page.update()
@@ -166,9 +168,7 @@ class AnalysisPanel:
         """
         # 提取时域数据
         time = self.simulation_data.get("time", [0])
-        rotation_rate = self.simulation_data.get("rotation_rate", [0])
-        beat_frequency = self.simulation_data.get("beat_frequency", [0])
-        accumulated_phase = self.simulation_data.get("accumulated_phase", [0])
+        rotation_rate = self.simulation_data["estimated_rotation_rate"]
         
         # 计算基本统计量
         rotation_stats = {
@@ -180,7 +180,7 @@ class AnalysisPanel:
         
         # 更新分析结果显示
         result_text = "时域分析结果:\n\n"
-        result_text += "旋转速率统计:\n"
+        result_text += "输出角速度统计\n"
         result_text += f"  均值: {rotation_stats['均值']:.6f} rad/s\n"
         result_text += f"  标准差: {rotation_stats['标准差']:.6f} rad/s\n"
         result_text += f"  最大值: {rotation_stats['最大值']:.6f} rad/s\n"
@@ -197,7 +197,7 @@ class AnalysisPanel:
         """
         # 提取时域数据
         time = self.simulation_data.get("time", [0])
-        rotation_rate = self.simulation_data.get("rotation_rate", [0])
+        rotation_rate = self.simulation_data["estimated_rotation_rate"]
         
         # 计算频谱
         sampling_rate = 1.0 / (time[1] - time[0])
@@ -213,7 +213,7 @@ class AnalysisPanel:
         main_psd = psd[main_freq_idx]
         
         # 更新分析结果显示
-        result_text = "频域分析结果:\n\n"
+        result_text = "输出角速度频谱\n\n"
         result_text += f"采样率: {sampling_rate:.0f} Hz\n"
         result_text += f"主要频率分量: {main_freq:.2f} Hz\n"
         result_text += f"对应功率: {main_psd:.6f} (rad/s)^2/Hz\n\n"
@@ -223,93 +223,40 @@ class AnalysisPanel:
         self.analysis_result.controls[2].value = result_text
     
     def _perform_allan_variance_analysis(self):
-        """
-        执行Allan方差分析
-        """
-        # 提取旋转速率数据
-        rotation_rate = self.simulation_data.get("rotation_rate", [0])
-        
-        # 计算Allan方差（简化版）
-        n = len(rotation_rate)
-        max_tau = n // 10
-        tau = np.arange(1, max_tau+1)
-        allan_var = np.zeros_like(tau, dtype=float)
-        
-        for i, t in enumerate(tau):
-            # 计算时间间隔t的Allan方差
-            if 2*t <= n:
-                allan_var[i] = np.var(
-                    (rotation_rate[2*t:] - rotation_rate[t:-t]) / np.sqrt(2*t),
-                    ddof=1
-                )
-        
-        # 更新分析结果显示
-        result_text = "Allan方差分析结果:\n\n"
-        result_text += f"数据点数: {n}\n"
-        result_text += f"最大相关时间: {max_tau}\n"
-        result_text += f"Allan方差最小值: {np.min(allan_var):.6f}\n"
-        result_text += f"对应相关时间: {tau[np.argmin(allan_var)]}\n\n"
-        result_text += "主要噪声类型:\n"
-        result_text += "  - 角度随机游走: 斜率 -0.5\n"
-        result_text += "  - 零偏不稳定性: 斜率 0\n"
-        result_text += "  - 速率随机游走: 斜率 0.5\n"
-        result_text += "  - 量化噪声: 斜率 -1"
-        
-        self.analysis_result.controls[2].value = result_text
-    
+        """显示角速度误差的 Allan 偏差。"""
+        metrics = self.simulation_controller.calculate_performance_metrics()
+        if not metrics or metrics["bias_stability"] is None:
+            self.analysis_result.controls[2].value = "样本不足，无法计算 Allan 偏差。"
+            return
+        self.analysis_result.controls[2].value = (
+            "角速度误差 · Allan 偏差\n\n"
+            f"最小偏差：{metrics['bias_stability']:.6g} rad/s\n"
+            f"对应平均时间：{metrics['allan_min_interval_s']:.6g} s\n"
+            f"最长平均时间：{metrics['allan_max_interval_s']:.6g} s"
+        )
+
     def _perform_noise_distribution_analysis(self):
-        """
-        执行噪声分布分析
-        """
-        # 提取旋转速率数据
-        rotation_rate = self.simulation_data.get("rotation_rate", [0])
-        
-        # 计算噪声（假设均值为零）
-        noise = rotation_rate - np.mean(rotation_rate)
-        
-        # 计算噪声统计量
-        noise_stats = {
-            "均值": np.mean(noise),
-            "标准差": np.std(noise),
-            "峰度": self._calculate_kurtosis(noise),
-            "偏度": self._calculate_skewness(noise)
-        }
-        
-        # 更新分析结果显示
-        result_text = "噪声分布分析结果:\n\n"
-        result_text += f"噪声均值: {noise_stats['均值']:.6f} rad/s\n"
-        result_text += f"噪声标准差: {noise_stats['标准差']:.6f} rad/s\n"
-        result_text += f"峰度: {noise_stats['峰度']:.4f}\n"
-        result_text += f"偏度: {noise_stats['偏度']:.4f}\n\n"
-        
-        # 判断噪声分布类型
-        if abs(noise_stats['峰度'] - 3) < 0.5 and abs(noise_stats['偏度']) < 0.5:
-            result_text += "噪声分布近似高斯分布"
-        elif noise_stats['峰度'] > 3:
-            result_text += "噪声分布呈现尖峰特性"
-        else:
-            result_text += "噪声分布呈现扁平特性"
-        
+        """计算实测角速度减输入参考的误差统计量。"""
+        error = self.simulation_data["estimated_rotation_rate"] - self.simulation_data["true_rotation_rate"]
+        deviation = float(np.std(error))
+        result_text = (
+            "输出角速度误差分布\n\n"
+            f"均值：{np.mean(error):.6g} rad/s\n"
+            f"标准差：{deviation:.6g} rad/s"
+        )
+        if deviation > np.finfo(float).eps:
+            result_text += f"\n峰度：{self._calculate_kurtosis(error):.4f}\n偏度：{self._calculate_skewness(error):.4f}"
         self.analysis_result.controls[2].value = result_text
-    
+
     def _perform_performance_comparison(self):
         """
-        执行性能对比分析
+        执行性能指标分析
         """
         # 计算性能指标
         metrics = self.simulation_controller.calculate_performance_metrics()
         
         if metrics:
-            # 更新分析结果显示
-            result_text = "性能对比分析结果:\n\n"
-            result_text += "激光陀螺性能指标:\n"
-            result_text += f"  零偏稳定性: {metrics.get('bias_stability', 0):.6f} rad/s\n"
-            result_text += f"  角度随机游走: {metrics.get('angle_random_walk', 0):.6f} rad/s^0.5\n"
-            result_text += f"  标度因数非线性度: {metrics.get('scale_factor_nonlinearity', 0):.4f} %\n"
-            result_text += f"  带宽: {metrics.get('bandwidth', 0):.2f} Hz\n"
-            result_text += f"  噪声基底: {metrics.get('noise_floor', 0):.6f} rad/s\n"
-            result_text += f"  动态范围: {metrics.get('dynamic_range', 0):.2f} rad/s\n"
-            result_text += f"  线性度误差: {metrics.get('linearity_error', 0):.6f} rad/s"
+            result_text = "本次性能指标\n\n" + "\n".join(format_performance_metrics(metrics))
         else:
             result_text = "无法计算性能指标，可能是仿真未完成或数据不完整"
         
@@ -472,13 +419,7 @@ class AnalysisPanel:
         report += "-"*30 + "\n"
         metrics = self.simulation_controller.calculate_performance_metrics()
         if metrics:
-            report += f"  零偏稳定性: {metrics.get('bias_stability', 0):.6f} rad/s\n"
-            report += f"  角度随机游走: {metrics.get('angle_random_walk', 0):.6f} rad/s^0.5\n"
-            report += f"  标度因数非线性度: {metrics.get('scale_factor_nonlinearity', 0):.4f} %\n"
-            report += f"  带宽: {metrics.get('bandwidth', 0):.2f} Hz\n"
-            report += f"  噪声基底: {metrics.get('noise_floor', 0):.6f} rad/s\n"
-            report += f"  动态范围: {metrics.get('dynamic_range', 0):.2f} rad/s\n"
-            report += f"  线性度误差: {metrics.get('linearity_error', 0):.6f} rad/s\n\n"
+            report += "\n".join(f"  {reading}" for reading in format_performance_metrics(metrics)) + "\n\n"
         else:
             report += "  无法计算性能指标\n\n"
         
@@ -494,13 +435,6 @@ class AnalysisPanel:
         report += f"  旋转速率标准差: {np.std(rotation_rate):.6f} rad/s\n"
         report += f"  拍频均值: {np.mean(beat_frequency):.6f} Hz\n"
         report += f"  拍频标准差: {np.std(beat_frequency):.6f} Hz\n\n"
-        
-        # 添加分析结论
-        report += "4. 分析结论\n"
-        report += "-"*30 + "\n"
-        report += "  仿真系统运行正常，数据采集完整。\n"
-        report += "  性能指标符合设计要求，噪声水平在预期范围内。\n"
-        report += "  建议进一步优化控制算法，提高系统稳定性。\n\n"
         
         report += "="*50 + "\n"
         report += "报告结束\n"

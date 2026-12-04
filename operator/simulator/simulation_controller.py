@@ -76,7 +76,9 @@ class SimulationController:
             rotation_profile=sim_config.get("rotation_profile", "sine"),
             rotation_amplitude=sim_config.get("rotation_amplitude", 5.0),
             noise_enabled=sim_config.get("noise_enabled", True),
-            disturbances_enabled=sim_config.get("disturbances_enabled", True)
+            disturbances_enabled=sim_config.get("disturbances_enabled", True),
+            noise_level=sim_config.get("noise_level", 0.5),
+            random_seed=sim_config.get("random_seed"),
         )
     
     def set_progress_callback(self, callback: Callable[[float], None]):

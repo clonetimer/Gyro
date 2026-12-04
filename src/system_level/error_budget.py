@@ -79,19 +79,20 @@ class ErrorBudgetAnalyzer:
         abs_errors = [abs(source.mean) + 3*source.std for source in self.error_sources]
         return np.sum(abs_errors)
     
-    def monte_carlo_analysis(self, n_samples: int = 10000) -> Dict:
+    def monte_carlo_analysis(self, n_samples: int = 10000, *, rng=None) -> Dict:
         """蒙特卡洛误差分析"""
+        random_source = rng if rng is not None else np.random
         samples = {}
         
         for source in self.error_sources:
             if source.distribution == 'gaussian':
-                samples[source.name] = np.random.normal(source.mean, source.std, n_samples)
+                samples[source.name] = random_source.normal(source.mean, source.std, n_samples)
             elif source.distribution == 'uniform':
                 a = source.mean - np.sqrt(3)*source.std
                 b = source.mean + np.sqrt(3)*source.std
-                samples[source.name] = np.random.uniform(a, b, n_samples)
+                samples[source.name] = random_source.uniform(a, b, n_samples)
             elif source.distribution == 'triangular':
-                samples[source.name] = np.random.triangular(
+                samples[source.name] = random_source.triangular(
                     source.mean - np.sqrt(6)*source.std,
                     source.mean,
                     source.mean + np.sqrt(6)*source.std,
