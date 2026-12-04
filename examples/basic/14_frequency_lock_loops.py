@@ -8,12 +8,10 @@ import numpy as np
 import matplotlib.pyplot as plt
 import sys
 import os
-from scipy import signal
-import control
 
 # 添加项目根目录到Python路径
 script_dir = os.path.dirname(os.path.abspath(__file__))
-project_root = os.path.dirname(script_dir)
+project_root = os.path.dirname(os.path.dirname(script_dir))
 sys.path.append(project_root)
 
 # 导入激光陀螺仿真框架模块
@@ -25,7 +23,7 @@ except ImportError as e:
     sys.exit(1)
 
 
-def frequency_lock_loops_demo():
+def frequency_lock_loops_demo(output_dir=None):
     """
     频率锁定环分析演示函数
     """
@@ -56,10 +54,12 @@ def frequency_lock_loops_demo():
     
     # 创建频率锁定环
     fll = FrequencyLockLoop(fll_params)
+    freq_perturbation = 1000.0
+    duration = 0.1
+    sample_rate = 5000
     
-    print(f"   带宽: {fll_params.bandwidth} Hz")
-    print(f"   相位裕度: {fll_params.phase_margin} 度")
-    print(f"   增益裕度: {fll_params.gain_margin} dB")
+    print(f"   采样率: {sample_rate} Hz")
+    print("   执行器模型: 单位积分环节")
     print(f"   比例增益: {fll_params.proportional_gain}")
     print(f"   积分增益: {fll_params.integral_gain}")
     print(f"   微分增益: {fll_params.derivative_gain}")
@@ -68,7 +68,7 @@ def frequency_lock_loops_demo():
     print("\n3. 频率响应分析")
     
     # 频率范围
-    frequencies = np.logspace(-1, 3, 1000)  # 0.1 Hz 到 1000 Hz
+    frequencies = np.logspace(1, 7, 1000)
     
     # 计算频率响应
     mag, phase = fll.frequency_response(frequencies)
@@ -79,14 +79,14 @@ def frequency_lock_loops_demo():
     # 幅频响应
     plt.subplot(2, 1, 1)
     plt.semilogx(frequencies, mag)
-    plt.title("频率锁定环幅频响应")
+    plt.title("参考频率到测量频率的闭环幅频响应")
     plt.ylabel("增益 (dB)")
     plt.grid(True, which="both", alpha=0.3)
     
     # 相频响应
     plt.subplot(2, 1, 2)
     plt.semilogx(frequencies, phase)
-    plt.title("频率锁定环相频响应")
+    plt.title("参考频率到测量频率的闭环相频响应")
     plt.xlabel("频率 (Hz)")
     plt.ylabel("相位 (°)")
     plt.grid(True, which="both", alpha=0.3)
@@ -94,7 +94,8 @@ def frequency_lock_loops_demo():
     plt.tight_layout()
     
     # 保存图像
-    output_dir = os.path.join(project_root, 'results')
+    if output_dir is None:
+        output_dir = os.path.join(project_root, 'results')
     os.makedirs(output_dir, exist_ok=True)
     freq_resp_path = os.path.join(output_dir, 'fll_frequency_response.png')
     plt.savefig(freq_resp_path, dpi=300, bbox_inches='tight')
@@ -106,7 +107,7 @@ def frequency_lock_loops_demo():
     print("\n4. 阶跃响应分析")
     
     # 时间范围
-    time = np.linspace(0, 0.1, 1000)  # 0 到 0.1 秒
+    time = np.linspace(0, 100e-6, 1000)
     
     # 计算阶跃响应
     t, y = fll.step_response(time)
@@ -114,10 +115,10 @@ def frequency_lock_loops_demo():
     # 绘制阶跃响应
     plt.figure(figsize=(12, 6))
     
-    plt.plot(t, y)
-    plt.title("频率锁定环阶跃响应")
-    plt.xlabel("时间 (s)")
-    plt.ylabel("输出")
+    plt.plot(t * 1e6, y)
+    plt.title("参考频率单位阶跃的闭环响应")
+    plt.xlabel("时间 (µs)")
+    plt.ylabel("测量频率变化 (Hz)")
     plt.grid(True, alpha=0.3)
     
     # 保存图像
@@ -130,18 +131,17 @@ def frequency_lock_loops_demo():
     # 5. 锁定过程模拟
     print("\n5. 锁定过程模拟")
     
-    # 模拟频率扰动
-    freq_perturbation = 1000  # 1 kHz 频率扰动
-    duration = 0.1  # 0.1 秒
-    
     # 模拟锁定瞬态过程
-    lock_result = fll.simulate_lock_transient(freq_perturbation, duration)
+    lock_result = fll.simulate_lock_transient(freq_perturbation, duration, sample_rate=sample_rate)
     
     # 绘制锁定过程
     plt.figure(figsize=(12, 8))
     
     plt.subplot(2, 1, 1)
-    plt.plot(lock_result['time'] * 1000, lock_result['freq_error'])
+    plt.plot(lock_result['time'] * 1000, lock_result['freq_error'], marker=".", markersize=3)
+    limit = lock_result["lock_threshold_hz"]
+    plt.axhspan(-limit, limit, alpha=0.15, label="锁定门限")
+    plt.legend()
     plt.title("频率锁定过程 - 频率误差")
     plt.ylabel("频率误差 (Hz)")
     plt.grid(True, alpha=0.3)
@@ -150,7 +150,7 @@ def frequency_lock_loops_demo():
     plt.plot(lock_result['time'] * 1000, lock_result['control_signal'])
     plt.title("频率锁定过程 - 控制信号")
     plt.xlabel("时间 (ms)")
-    plt.ylabel("控制信号")
+    plt.ylabel("调频速率 (Hz/s)")
     plt.grid(True, alpha=0.3)
     
     plt.tight_layout()
@@ -168,7 +168,8 @@ def frequency_lock_loops_demo():
     # 计算稳定性裕度
     stability_margins = fll.stability_margins()
     
-    print(f"   增益裕度: {stability_margins['gain_margin']:.2f} dB")
+    gain_margin_db = 20 * np.log10(stability_margins['gain_margin'])
+    print(f"   增益裕度: {gain_margin_db:.2f} dB")
     print(f"   相位裕度: {stability_margins['phase_margin']:.2f} 度")
     print(f"   增益交叉频率: {stability_margins['gain_crossover_freq']:.2f} rad/s")
     print(f"   相位交叉频率: {stability_margins['phase_crossover_freq']:.2f} rad/s")
@@ -197,7 +198,7 @@ def frequency_lock_loops_demo():
         temp_fll = FrequencyLockLoop(temp_params)
         
         # 模拟锁定过程
-        temp_result = temp_fll.simulate_lock_transient(freq_perturbation, duration)
+        temp_result = temp_fll.simulate_lock_transient(freq_perturbation, duration, sample_rate=sample_rate)
         
         # 绘制结果
         plt.subplot(4, 1, i+1)
@@ -216,42 +217,24 @@ def frequency_lock_loops_demo():
     
     plt.show()
     
-    # 8. 带宽对锁定性能的影响
-    print("\n8. 带宽对锁定性能的影响")
-    
-    # 测试不同带宽
-    bandwidths = [5, 10, 20, 50]  # Hz
-    
-    plt.figure(figsize=(12, 10))
-    
-    for i, bw in enumerate(bandwidths):
-        # 创建新的频率锁定环
-        temp_params = LoopParameters(**fll_params.__dict__)
-        temp_params.bandwidth = bw
-        temp_params.proportional_gain = 1e6 * (bw / 10)  # 调整增益以匹配带宽
-        
-        temp_fll = FrequencyLockLoop(temp_params)
-        
-        # 模拟锁定过程
-        temp_result = temp_fll.simulate_lock_transient(freq_perturbation, duration)
-        
-        # 绘制结果
-        plt.subplot(4, 1, i+1)
-        plt.plot(temp_result['time'] * 1000, temp_result['freq_error'])
-        plt.title(f"锁定过程 - 带宽: {bw} Hz")
+    # 8. 采样率对锁定时刻读数的影响
+    print("\n8. 采样率对锁定时刻读数的影响")
+    plt.figure(figsize=(12, 9))
+    for index, rate in enumerate((100, 5000, 20000)):
+        result = fll.simulate_lock_transient(freq_perturbation, duration, sample_rate=rate)
+        plt.subplot(3, 1, index + 1)
+        plt.plot(result["time"] * 1000, result["freq_error"], marker=".", markersize=3)
+        plt.xlim(0, 20)
+        plt.title(f"同一闭环模型 · 采样率 {rate:g} Hz")
         plt.ylabel("频率误差 (Hz)")
         plt.grid(True, alpha=0.3)
-    
+
     plt.xlabel("时间 (ms)")
     plt.tight_layout()
-    
-    # 保存图像
-    bw_path = os.path.join(output_dir, 'fll_bandwidth_effect.png')
-    plt.savefig(bw_path, dpi=300, bbox_inches='tight')
-    print(f"   带宽影响图像保存到: {bw_path}")
-    
+    sampling_path = os.path.join(output_dir, 'fll_sampling_effect.png')
+    plt.savefig(sampling_path, dpi=300, bbox_inches='tight')
+    print(f"   采样率影响图像保存到: {sampling_path}")
     plt.show()
-    
     # 9. 频率锁定环设计考虑
     print("\n9. 频率锁定环设计考虑")
     print("""   - 带宽选择：平衡锁定速度和稳定性
@@ -263,26 +246,11 @@ def frequency_lock_loops_demo():
     # 10. 锁定性能评估
     print("\n10. 锁定性能评估")
     
-    # 定义性能指标
-    def calculate_lock_time(freq_error, threshold=10):
-        """计算锁定时间
-        freq_error: 频率误差序列
-        threshold: 锁定阈值
-        returns: 锁定时间（s）
-        """
-        for i, error in enumerate(freq_error):
-            if abs(error) < threshold:
-                return i * (duration / len(freq_error))
-        return duration
-    
-    # 计算锁定时间
-    lock_time = calculate_lock_time(lock_result['freq_error'])
-    steady_state_error = np.mean(lock_result['freq_error'][-100:])
-    
-    print(f"   锁定时间: {lock_time:.4f} s")
-    print(f"   稳态误差: {steady_state_error:.4f} Hz")
-    print(f"   锁定成功: {np.all(np.abs(lock_result['freq_error'][-100:]) < 10)}")
-    
+    if lock_result["lock_time_s"] is not None:
+        print(f"   稳定区间首帧: {lock_result['lock_time_s'] * 1000:.3f} ms")
+        print(f"   确认锁定: {lock_result['lock_confirmed_time_s'] * 1000:.3f} ms")
+    print(f"   末值误差: {lock_result['final_error_hz']:.6g} Hz")
+    print(f"   仿真结束时保持锁定: {lock_result['settled']}")
     # 11. 频率锁定环的应用
     print("\n11. 频率锁定环的应用")
     print("""   - 激光陀螺频率稳定
@@ -305,7 +273,7 @@ if __name__ == "__main__":
     frequency_lock_loops_demo()
     
     print("\n🎉 演示完成！你可以通过修改以下参数来观察不同结果：")
-    print("   - fll_params.bandwidth: 锁定环带宽")
+    print("   - sample_rate: 频率误差记录采样率")
     print("   - fll_params.proportional_gain: 比例增益")
     print("   - fll_params.integral_gain: 积分增益")
     print("   - fll_params.derivative_gain: 微分增益")

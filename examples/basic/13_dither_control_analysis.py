@@ -8,11 +8,10 @@ import numpy as np
 import matplotlib.pyplot as plt
 import sys
 import os
-from scipy import signal
 
 # 添加项目根目录到Python路径
 script_dir = os.path.dirname(os.path.abspath(__file__))
-project_root = os.path.dirname(script_dir)
+project_root = os.path.dirname(os.path.dirname(script_dir))
 sys.path.append(project_root)
 
 # 导入激光陀螺仿真框架模块
@@ -24,19 +23,19 @@ except ImportError as e:
     sys.exit(1)
 
 
-def dither_control_analysis_demo():
+def dither_control_analysis_demo(output_dir=None):
     """
     抖动控制分析演示函数
     """
     print("\n=== 抖动控制分析演示 ===")
-    print("抖动控制是激光陀螺中的关键技术，用于抑制零偏误差和死区效应。")
+    print("本例用静态死区和已知机械驱动演示锁区效应与读出处理。")
     
     # 1. 抖动控制基本原理
     print("\n1. 抖动控制基本原理")
     print("""   - 向激光陀螺施加机械抖动
    - 使陀螺工作在非零偏区
-   - 抑制零偏误差和死区效应
-   - 通过解调恢复真实旋转信号""")
+   - 同一死区和读出噪声用于有抖动和无抖动的两组计算
+   - 扣除已知驱动后低通得到角速率，并单独显示同步相关量""")
     
     # 2. 抖动信号生成
     print("\n2. 抖动信号生成")
@@ -59,12 +58,13 @@ def dither_control_analysis_demo():
     dither_amplitude = 0.5
     
     # 生成时间向量
-    duration = 0.02  # 20 ms
+    duration = 0.2  # s
     sample_rate = 100000  # 100 kHz
-    time = np.linspace(0, duration, int(duration * sample_rate))
+    time = np.arange(round(duration * sample_rate)) / sample_rate
+    print(f"   {time.size} 帧，采样间隔 {1e6 / sample_rate:g} µs，低通截止频率 {dither_params.bandwidth:g} Hz")
     
     # 生成不同类型的抖动信号
-    dither_types = ['sinusoidal', 'square', 'triangle']
+    dither_types = {"sine": "正弦波", "square": "方波", "triangle": "三角波"}
     
     dither_signals = {}
     for dither_type in dither_types:
@@ -77,8 +77,8 @@ def dither_control_analysis_demo():
     for i, (dither_type, sig) in enumerate(dither_signals.items()):
         plt.subplot(3, 1, i+1)
         plt.plot(time * 1000, sig)
-        plt.title(f"{dither_type} 抖动信号")
-        plt.ylabel("幅度")
+        plt.title(f"{dither_types[dither_type]}抖动信号")
+        plt.ylabel("角速率 (rad/s)")
         plt.grid(True, alpha=0.3)
         plt.xlim(0, 20)  # 显示前20 ms
     
@@ -86,7 +86,7 @@ def dither_control_analysis_demo():
     plt.tight_layout()
     
     # 保存图像
-    output_dir = os.path.join(project_root, 'results')
+    output_dir = output_dir or os.path.join(project_root, 'results')
     os.makedirs(output_dir, exist_ok=True)
     dither_image_path = os.path.join(output_dir, 'dither_control_signals.png')
     plt.savefig(dither_image_path, dpi=300, bbox_inches='tight')
@@ -97,16 +97,18 @@ def dither_control_analysis_demo():
     # 3. 抖动解调过程
     print("\n3. 抖动解调过程")
     
-    # 生成带有抖动的输入信号
-    # 假设输入信号包含真实旋转信号和抖动信号
     true_rotation = 0.1 * np.sin(2 * np.pi * 10 * time)  # 10 Hz 真实旋转信号
-    dither_signal = dither_signals['sinusoidal']  # 使用正弦抖动信号
-    
-    # 输入信号 = 真实信号 + 抖动信号 + 噪声
-    input_signal = true_rotation + dither_signal + 0.05 * np.random.randn(len(time))
-    
-    # 执行解调
-    demodulated = dither_control.demodulate(input_signal, dither_signal)
+    noise = 0.02 * np.random.default_rng(42).standard_normal(time.size)
+    lock_in_threshold = 0.12  # 示例静态模型的半宽，rad/s
+    dither_control.modulation_type = "sine"
+
+    def evaluate(control, amplitude):
+        return control.simulate_lock_in_demo(
+            true_rotation, time, amplitude=amplitude, lock_in_threshold=lock_in_threshold, noise=noise)
+
+    nominal = evaluate(dither_control, dither_amplitude)
+    dither_signal = nominal["dither_signal"]
+    input_signal = nominal["raw_dithered"]
     
     # 绘制解调过程
     plt.figure(figsize=(12, 12))
@@ -114,8 +116,8 @@ def dither_control_analysis_demo():
     # 输入信号
     plt.subplot(4, 1, 1)
     plt.plot(time * 1000, input_signal)
-    plt.title("输入信号（真实信号 + 抖动信号 + 噪声）")
-    plt.ylabel("幅度")
+    plt.title("原始读出")
+    plt.ylabel("角速率 (rad/s)")
     plt.grid(True, alpha=0.3)
     plt.xlim(0, 20)
     
@@ -123,28 +125,30 @@ def dither_control_analysis_demo():
     plt.subplot(4, 1, 2)
     plt.plot(time * 1000, dither_signal)
     plt.title("抖动信号")
-    plt.ylabel("幅度")
+    plt.ylabel("角速率 (rad/s)")
     plt.grid(True, alpha=0.3)
     plt.xlim(0, 20)
     
     # 解调后的信号
     plt.subplot(4, 1, 3)
-    plt.plot(time * 1000, input_signal * dither_signal)
-    plt.title("相乘后的信号")
-    plt.ylabel("幅度")
+    plt.plot(time * 1000, input_signal * dither_signal, label="读出与参考相乘")
+    plt.plot(time * 1000, nominal["demodulated"], label="低通后的同步相关量")
+    plt.title("同步解调")
+    plt.ylabel(r"相关量 ($\mathrm{rad^2/s^2}$)")
+    plt.legend()
     plt.grid(True, alpha=0.3)
     plt.xlim(0, 20)
     
     # 低通滤波后的信号
     plt.subplot(4, 1, 4)
-    plt.plot(time * 1000, demodulated, 'r-', label='解调后的信号')
+    plt.plot(time * 1000, nominal["recovered"], 'r-', label='恢复角速率')
     plt.plot(time * 1000, true_rotation, 'b--', label='真实旋转信号')
-    plt.title("低通滤波后的解调信号")
+    plt.title("扣除已知抖动后低通")
     plt.xlabel("时间 (ms)")
-    plt.ylabel("幅度")
+    plt.ylabel("角速率 (rad/s)")
     plt.legend()
     plt.grid(True, alpha=0.3)
-    plt.xlim(0, 20)
+    plt.xlim(0, duration * 1000)
     
     plt.tight_layout()
     
@@ -167,25 +171,17 @@ def dither_control_analysis_demo():
         # 创建新的抖动控制器
         temp_dither = DitherControl(dither_params, dither_freq=freq)
         
-        # 生成抖动信号
-        temp_dither.modulation_type = 'sinusoidal'
-        dither_sig = temp_dither.generate_dither_signal(time, dither_amplitude)
-        
-        # 生成输入信号
-        input_sig = true_rotation + dither_sig + 0.05 * np.random.randn(len(time))
-        
-        # 解调
-        demod_sig = temp_dither.demodulate(input_sig, dither_sig)
+        recovered = evaluate(temp_dither, dither_amplitude)["recovered"]
         
         # 绘制结果
         plt.subplot(4, 1, i+1)
-        plt.plot(time * 1000, demod_sig, 'r-', label='解调信号')
+        plt.plot(time * 1000, recovered, 'r-', label='恢复角速率')
         plt.plot(time * 1000, true_rotation, 'b--', label='真实信号')
         plt.title(f"抖动频率: {freq} Hz")
-        plt.ylabel("幅度")
+        plt.ylabel("角速率 (rad/s)")
         plt.legend()
         plt.grid(True, alpha=0.3)
-        plt.xlim(0, 20)
+        plt.xlim(0, duration * 1000)
     
     plt.xlabel("时间 (ms)")
     plt.tight_layout()
@@ -206,24 +202,17 @@ def dither_control_analysis_demo():
     plt.figure(figsize=(12, 10))
     
     for i, amp in enumerate(amplitudes):
-        # 生成抖动信号
-        dither_sig = dither_control.generate_dither_signal(time, amp)
-        
-        # 生成输入信号
-        input_sig = true_rotation + dither_sig + 0.05 * np.random.randn(len(time))
-        
-        # 解调
-        demod_sig = dither_control.demodulate(input_sig, dither_sig)
+        recovered = evaluate(dither_control, amp)["recovered"]
         
         # 绘制结果
         plt.subplot(4, 1, i+1)
-        plt.plot(time * 1000, demod_sig, 'r-', label='解调信号')
+        plt.plot(time * 1000, recovered, 'r-', label='恢复角速率')
         plt.plot(time * 1000, true_rotation, 'b--', label='真实信号')
         plt.title(f"抖动幅度: {amp}")
-        plt.ylabel("幅度")
+        plt.ylabel("角速率 (rad/s)")
         plt.legend()
         plt.grid(True, alpha=0.3)
-        plt.xlim(0, 20)
+        plt.xlim(0, duration * 1000)
     
     plt.xlabel("时间 (ms)")
     plt.tight_layout()
@@ -238,25 +227,19 @@ def dither_control_analysis_demo():
     # 6. 抖动控制效果评估
     print("\n6. 抖动控制效果评估")
     
-    # 模拟有抖动和无抖动时的陀螺输出
-    no_dither_output = true_rotation + 0.2 * np.random.randn(len(time)) + 0.5  # 带有零偏误差
-    
-    # 有抖动的输出
-    dither_sig = dither_control.generate_dither_signal(time, dither_amplitude)
-    with_dither_output = true_rotation + dither_sig + 0.05 * np.random.randn(len(time))
-    demodulated_output = dither_control.demodulate(with_dither_output, dither_sig)
-    
-    # 计算性能指标
-    def calculate_rms_error(signal, reference):
-        """计算均方根误差"""
-        return np.sqrt(np.mean((signal - reference)**2))
-    
-    rms_no_dither = calculate_rms_error(no_dither_output, true_rotation)
-    rms_with_dither = calculate_rms_error(demodulated_output, true_rotation)
-    
-    print(f"   无抖动时的RMS误差: {rms_no_dither:.6f}")
-    print(f"   有抖动时的RMS误差: {rms_with_dither:.6f}")
-    print(f"   误差改善比例: {(1 - rms_with_dither / rms_no_dither) * 100:.2f}%")
+    no_dither_output = nominal["no_dither"]
+    interior = (time >= 0.02) & (time < duration - 0.02)
+
+    def rms_error(values):
+        return np.sqrt(np.mean((values[interior] - true_rotation[interior]) ** 2))
+
+    print("   统计区间 20–180 ms，同一 0.12 rad/s 静态锁区和同一读出噪声")
+    print(f"   无抖动角速率 RMS 误差 {rms_error(no_dither_output):.6f} rad/s")
+    cases = {}
+    for waveform, label in dither_types.items():
+        dither_control.modulation_type = waveform
+        cases[label] = evaluate(dither_control, dither_amplitude)["recovered"]
+        print(f"   {label}角速率 RMS 误差 {rms_error(cases[label]):.6f} rad/s")
     
     # 绘制对比结果
     plt.figure(figsize=(12, 8))
@@ -265,20 +248,21 @@ def dither_control_analysis_demo():
     plt.plot(time * 1000, no_dither_output, label='无抖动输出')
     plt.plot(time * 1000, true_rotation, 'r--', label='真实信号')
     plt.title("无抖动时的陀螺输出")
-    plt.ylabel("幅度")
+    plt.ylabel("角速率 (rad/s)")
     plt.legend()
     plt.grid(True, alpha=0.3)
-    plt.xlim(0, 20)
+    plt.xlim(0, duration * 1000)
     
     plt.subplot(2, 1, 2)
-    plt.plot(time * 1000, demodulated_output, label='有抖动解调输出')
+    for label, values in cases.items():
+        plt.plot(time * 1000, values, label=label)
     plt.plot(time * 1000, true_rotation, 'r--', label='真实信号')
-    plt.title("有抖动时的陀螺输出（解调后）")
+    plt.title("有抖动时的恢复角速率")
     plt.xlabel("时间 (ms)")
-    plt.ylabel("幅度")
+    plt.ylabel("角速率 (rad/s)")
     plt.legend()
     plt.grid(True, alpha=0.3)
-    plt.xlim(0, 20)
+    plt.xlim(0, duration * 1000)
     
     plt.tight_layout()
     
@@ -306,7 +290,7 @@ def dither_control_analysis_demo():
     
     print("\n=== 抖动控制分析演示完成 ===")
     print("\n💡 关键结论:")
-    print("   1. 抖动控制能有效抑制激光陀螺的零偏误差和死区效应")
+    print("   1. 在本例静态死区模型中，可比较同一工况下三种抖动的恢复角速率")
     print("   2. 抖动频率和幅度是关键参数，需要根据系统特性优化")
     print("   3. 不同调制类型的抖动信号各有优缺点")
     print("   4. 抖动控制需要平衡抑制零偏和引入噪声的矛盾")
