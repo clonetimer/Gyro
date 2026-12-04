@@ -16,6 +16,7 @@ import os
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from gui.main_window import MainWindow
+from gui.palette import SIGNAL
 
 
 class TestFletInterface:
@@ -95,29 +96,24 @@ class TestFletInterface:
         # 初始化主窗口
         main_window = MainWindow(page, mock_config, mock_controller)
         
-        # 模拟标签页和状态栏创建
-        main_window.tabs = ft.Tabs(tabs=[ft.Tab(text="测试")])
-        main_window.status_bar = ft.Row([
-            ft.Text(value="就绪", size=12, color=ft.Colors.GREEN, expand=True),
-            ft.Text(value="状态: 未运行", size=12, color=ft.Colors.BLUE, expand=True)
-        ])
+        main_window._create_status_bar()
         
         # 模拟页面更新
         with patch.object(page, 'update') as mock_update:
             # 测试不同状态更新
             test_cases = [
-                ("初始化完成", ft.Colors.GREEN),
-                ("仿真开始", ft.Colors.BLUE),
-                ("仿真失败", ft.Colors.RED),
-                ("仿真完成", ft.Colors.GREEN)
+                ("初始化完成", ft.Colors.GREEN_800),
+                ("仿真开始", SIGNAL),
+                ("仿真失败", ft.Colors.RED_800),
+                ("仿真完成", ft.Colors.GREEN_800)
             ]
             
             for status, expected_color in test_cases:
                 main_window._on_status_update(status)
                 
                 # 验证状态更新
-                assert main_window.status_bar.controls[1].value == f"状态: {status}"
-                assert main_window.status_bar.controls[1].color == expected_color
+                assert main_window.status_label.value == status
+                assert main_window.status_label.color == expected_color
                 mock_update.assert_called()
     
     def test_on_progress_update(self, page: ft.Page):
@@ -136,28 +132,14 @@ class TestFletInterface:
         # 初始化主窗口
         main_window = MainWindow(page, mock_config, mock_controller)
 
-        # 模拟标签页、状态栏和进度条创建
-        main_window.tabs = ft.Tabs(tabs=[ft.Tab(text="测试")])
-        main_window.status_bar = ft.Row([
-            ft.Text(value="就绪", size=12, color=ft.Colors.GREEN, expand=True),
-            ft.Text(value="状态: 未运行", size=12, color=ft.Colors.BLUE, expand=True)
-        ])
-        main_window.progress_bar = ft.ProgressBar(width="100%", height=5, bgcolor=ft.Colors.GREY_200, value=0.0, visible=False)
-        
-        # 设置页面controls结构，避免IndexError
-        mock_column = Mock()
-        mock_status_row = Mock()
-        mock_status_text = Mock()
-        mock_status_row.controls = [mock_status_text]
-        mock_column.controls = [Mock(), Mock(), mock_status_row]
-        page.controls = [mock_column]
+        main_window._create_status_bar()
 
         # 模拟页面更新
         with patch.object(page, 'update') as mock_update:
-            # 只测试进度0-99%的情况，避免触发100%时的复杂逻辑
             test_cases = [
                 (0.0, False),
-                (50.0, True)
+                (50.0, True),
+                (100.0, False)
             ]
             
             for progress, expected_visible in test_cases:

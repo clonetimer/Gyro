@@ -11,6 +11,8 @@ import logging
 import flet as ft
 from typing import Dict, Any
 
+from gui.palette import INK, MUTED, RULE, SIGNAL, SURFACE
+
 # 添加项目根目录到Python路径
 script_dir = os.path.dirname(os.path.abspath(__file__))
 project_root = os.path.dirname(os.path.dirname(script_dir))
@@ -46,7 +48,7 @@ class MainWindow:
         self.tabs = None
         
         # 初始化状态组件
-        self.status_bar = None
+        self.status_label = None
         self.progress_bar = None
         
         # 日志记录
@@ -72,17 +74,28 @@ class MainWindow:
         # 创建主布局
         main_layout = ft.Column(
             [
+                ft.Container(
+                    ft.Text("激光陀螺仿真工作台", size=19, weight=ft.FontWeight.W_700, color=INK),
+                    padding=ft.padding.symmetric(horizontal=16, vertical=12),
+                    bgcolor=SURFACE,
+                ),
                 self.tabs,
-                ft.Divider(height=1),
-                self.status_bar,
-                self.progress_bar
+                self.progress_bar,
+                ft.Container(
+                    self.status_label,
+                    padding=ft.padding.symmetric(horizontal=16, vertical=8),
+                    bgcolor=SURFACE,
+                    border=ft.border.only(top=ft.BorderSide(1, RULE)),
+                ),
             ],
             expand=True,
-            spacing=0
+            spacing=0,
+            horizontal_alignment=ft.CrossAxisAlignment.STRETCH,
         )
         
         # 将主布局添加到页面
         self.page.add(main_layout)
+        self.page.on_resized = self._on_resize
         
         # 设置回调函数
         self._setup_callbacks()
@@ -121,9 +134,16 @@ class MainWindow:
         """
         创建标签页
         """
+        from gui.scale_panel import ScalePanel
+
         self.tabs = ft.Tabs(
             selected_index=0,
-            animation_duration=300,
+            animation_duration=0,
+            label_color=SIGNAL,
+            unselected_label_color=MUTED,
+            divider_color=RULE,
+            indicator_color=SIGNAL,
+            label_padding=ft.padding.symmetric(horizontal=6),
             tabs=[
                 ft.Tab(
                     text="配置",
@@ -140,40 +160,37 @@ class MainWindow:
                 ft.Tab(
                     text="回放",
                     content=self.replay_panel.build()
+                ),
+                ft.Tab(
+                    text="标度校核",
+                    content=ScalePanel(self.page).build()
                 )
             ],
             expand=True
         )
+        self._size_navigation(self.page.width)
+
+    def _size_navigation(self, width):
+        wide = width is None or width >= 600
+        self.tabs.scrollable = wide
+        self.tabs.tab_alignment = ft.TabAlignment.START if wide else ft.TabAlignment.FILL
+        self.tabs.label_padding = ft.padding.symmetric(horizontal=16 if wide else 2)
+
+    def _on_resize(self, event):
+        self._size_navigation(event.width)
+        self.tabs.update()
     
     def _create_status_bar(self):
         """
         创建状态栏和进度条
         """
         # 状态栏
-        self.status_bar = ft.Row(
-            [
-                ft.Text(
-                    value="就绪",
-                    size=12,
-                    color=ft.Colors.GREEN,
-                    expand=True
-                ),
-                ft.Text(
-                    value="状态: 未运行",
-                    size=12,
-                    color=ft.Colors.BLUE,
-                    expand=True
-                )
-            ],
-            height=30,
-            vertical_alignment=ft.MainAxisAlignment.CENTER
-        )
+        self.status_label = ft.Text("仿真就绪", size=12, color=MUTED)
         
         # 进度条
         self.progress_bar = ft.ProgressBar(
-            width="100%",
-            height=5,
-            bgcolor=ft.Colors.GREY_200,
+            height=3,
+            bgcolor=RULE,
             value=0.0,
             visible=False
         )
@@ -195,15 +212,15 @@ class MainWindow:
             status: 新的状态字符串
         """
         # 更新状态栏
-        self.status_bar.controls[1].value = f"状态: {status}"
+        self.status_label.value = status
         
         # 根据状态更新颜色
         if "失败" in status or "错误" in status:
-            self.status_bar.controls[1].color = ft.Colors.RED
+            self.status_label.color = ft.Colors.RED_800
         elif "完成" in status:
-            self.status_bar.controls[1].color = ft.Colors.GREEN
+            self.status_label.color = ft.Colors.GREEN_800
         else:
-            self.status_bar.controls[1].color = ft.Colors.BLUE
+            self.status_label.color = SIGNAL
         
         # 更新页面
         self.page.update()
@@ -221,22 +238,7 @@ class MainWindow:
         # 更新进度条
         self.progress_bar.value = progress / 100
         
-        # 根据进度显示或隐藏进度条
-        if progress > 0 and progress < 100:
-            self.progress_bar.visible = True
-        elif progress >= 100:
-            # 进度完成后，延迟隐藏进度条
-            def hide_progress_bar():
-                self.progress_bar.visible = False
-                self.page.update()
-            
-            self.page.controls[0].controls[2].controls[0].value = "仿真完成"
-            self.page.controls[0].controls[2].controls[0].color = ft.Colors.GREEN
-            self.page.update()
-            
-            # 使用定时器延迟隐藏进度条
-            import threading
-            threading.Timer(1.0, hide_progress_bar).start()
+        self.progress_bar.visible = 0 < progress < 100
         
         # 更新页面
         self.page.update()

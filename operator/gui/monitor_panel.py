@@ -12,6 +12,8 @@ import flet as ft
 import numpy as np
 from typing import Dict, Any, List
 
+from .measurement_display import format_performance_metrics
+
 # 添加项目根目录到Python路径
 script_dir = os.path.dirname(os.path.abspath(__file__))
 project_root = os.path.dirname(os.path.dirname(script_dir))
@@ -41,39 +43,33 @@ class MonitorPanel:
         self.simulation_data = None
         
         # 初始化控制按钮
-        self.start_button = ft.ElevatedButton(
+        self.start_button = ft.FilledButton(
             text="开始仿真",
             on_click=self._on_start_simulation,
             icon=ft.Icons.PLAY_ARROW,
-            bgcolor=ft.Colors.GREEN
         )
         
-        self.pause_button = ft.ElevatedButton(
+        self.pause_button = ft.OutlinedButton(
             text="暂停仿真",
             on_click=self._on_pause_simulation,
             icon=ft.Icons.PAUSE,
-            bgcolor=ft.Colors.ORANGE
         )
         
-        self.stop_button = ft.ElevatedButton(
+        self.stop_button = ft.OutlinedButton(
             text="停止仿真",
             on_click=self._on_stop_simulation,
             icon=ft.Icons.STOP,
-            bgcolor=ft.Colors.RED
+            style=ft.ButtonStyle(color=ft.Colors.RED_800),
         )
         
         # 初始化数据显示组件
-        self.data_display = ft.Text(value="等待仿真数据...", size=14)
+        self.data_display = ft.Text(value="开始仿真后查看采样读数。", size=14)
         
         # 初始化性能指标显示
         self.performance_metrics = ft.Column(
             [
                 ft.Text("性能指标", size=16, weight=ft.FontWeight.BOLD),
-                ft.Text("零偏稳定性: -"),
-                ft.Text("角度随机游走: -"),
-                ft.Text("标度因数非线性度: -"),
-                ft.Text("带宽: -"),
-                ft.Text("噪声基底: -")
+                *(ft.Text(reading) for reading in format_performance_metrics({})),
             ],
             spacing=5
         )
@@ -93,7 +89,7 @@ class MonitorPanel:
                 self.pause_button,
                 self.stop_button
             ],
-            spacing=10
+            spacing=8, run_spacing=4, wrap=True,
         )
         
         # 创建监控区域
@@ -109,9 +105,9 @@ class MonitorPanel:
                     ft.Divider(height=1),
                     self.performance_metrics
                 ],
-                spacing=10
+                spacing=10, scroll=ft.ScrollMode.AUTO,
             ),
-            padding=ft.padding.all(20),
+            padding=ft.padding.all(16),
             expand=True
         )
         
@@ -173,6 +169,7 @@ class MonitorPanel:
         # 获取关键数据
         time = self.simulation_data.get("time", [0])
         rotation_rate = self.simulation_data.get("rotation_rate", [0])
+        estimated_rate = self.simulation_data.get("estimated_rotation_rate", [])
         beat_frequency = self.simulation_data.get("beat_frequency", [0])
         accumulated_phase = self.simulation_data.get("accumulated_phase", [0])
         
@@ -183,7 +180,9 @@ class MonitorPanel:
         latest_phase = accumulated_phase[-1] if isinstance(accumulated_phase, (list, np.ndarray)) and len(accumulated_phase) > 0 else 0
         
         display_text = f"当前时间: {latest_time:.3f} s\n"
-        display_text += f"旋转速率: {latest_rotation:.6f} rad/s\n"
+        display_text += f"输入角速度：{latest_rotation:.6f} rad/s\n"
+        if len(estimated_rate):
+            display_text += f"输出角速度：{estimated_rate[-1]:.6f} rad/s\n"
         display_text += f"拍频: {latest_beat:.6f} Hz\n"
         display_text += f"累积相位: {latest_phase:.6f} rad\n"
         display_text += f"数据点数量: {len(time)} 点"
@@ -202,15 +201,13 @@ class MonitorPanel:
         metrics = self.simulation_controller.calculate_performance_metrics()
         
         if metrics:
-            # 更新性能指标显示
-            self.performance_metrics.controls[1].value = f"零偏稳定性: {metrics.get('bias_stability', 0):.6f} rad/s"
-            self.performance_metrics.controls[2].value = f"角度随机游走: {metrics.get('angle_random_walk', 0):.6f} rad/s^0.5"
-            self.performance_metrics.controls[3].value = f"标度因数非线性度: {metrics.get('scale_factor_nonlinearity', 0):.4f} %"
-            self.performance_metrics.controls[4].value = f"带宽: {metrics.get('bandwidth', 0):.2f} Hz"
-            self.performance_metrics.controls[5].value = f"噪声基底: {metrics.get('noise_floor', 0):.6f} rad/s"
-            
+            for control, reading in zip(
+                self.performance_metrics.controls[1:], format_performance_metrics(metrics)
+            ):
+                control.value = reading
             self.page.update()
-    
+
+
     def update_config(self, new_config: Dict[str, Any]):
         """
         更新配置

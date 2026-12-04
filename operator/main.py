@@ -25,6 +25,7 @@ def main():
     sys.path.insert(0, str(PROJECT_ROOT))
     import flet as ft
     from gui.main_window import MainWindow
+    from gui.palette import BACKGROUND, SIGNAL
     from simulator.simulation_controller import SimulationController
 
     controller = SimulationController(config)
@@ -35,6 +36,9 @@ def main():
     def show(page: ft.Page):
         page.title = "激光陀螺仿真工作台"
         page.theme_mode = ft.ThemeMode.LIGHT
+        page.theme = ft.Theme(color_scheme_seed=SIGNAL)
+        page.bgcolor = BACKGROUND
+        page.padding = 0
         page.window.width = 1200
         page.window.height = 900
         MainWindow(page, config, SimulationController(config) if args.web else controller).build()

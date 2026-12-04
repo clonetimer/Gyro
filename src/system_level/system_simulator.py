@@ -24,6 +24,8 @@ class SimulationParameters:
     rotation_amplitude: float = 1.0  # 旋转幅度, rad/s
     noise_enabled: bool = True
     disturbances_enabled: bool = True
+    noise_level: float = 1.0
+    random_seed: Optional[int] = None
 
 class LaserGyroSystemSimulator:
     """激光陀螺系统仿真器"""
@@ -97,13 +99,15 @@ class LaserGyroSystemSimulator:
         for source in error_sources:
             self.error_budget.add_error_source(source)
             
-    def generate_rotation_profile(self, profile_type: str = None) -> np.ndarray:
+    def generate_rotation_profile(
+        self, profile_type: Optional[str] = None, *, rng: Optional[np.random.Generator] = None
+    ) -> np.ndarray:
         """生成旋转剖面"""
         if profile_type is None:
             profile_type = self.params.rotation_profile
             
         n_samples = int(self.params.duration * self.params.sample_rate)
-        time = np.linspace(0, self.params.duration, n_samples)
+        time = np.arange(n_samples) / self.params.sample_rate
         self.time_vector = time
         
         if profile_type == "step":
@@ -124,7 +128,8 @@ class LaserGyroSystemSimulator:
         elif profile_type == "random":
             # 随机旋转（带限）
             from scipy import signal
-            rotation = np.random.randn(len(time)) * self.params.rotation_amplitude
+            rng = rng if rng is not None else np.random.default_rng(self.params.random_seed)
+            rotation = rng.normal(0, self.params.rotation_amplitude, len(time))
             b, a = signal.butter(4, 0.1, 'low')
             rotation = signal.filtfilt(b, a, rotation)
             
@@ -133,98 +138,57 @@ class LaserGyroSystemSimulator:
             
         return rotation
     
-    def add_noise(self, signal: np.ndarray, noise_type: str = "white") -> np.ndarray:
-        """添加噪声"""
-        if not self.params.noise_enabled:
+    def add_noise(
+        self, signal: np.ndarray, noise_type: str = "white", *,
+        rng: Optional[np.random.Generator] = None,
+    ) -> np.ndarray:
+        """按配置幅度为频移添加噪声。"""
+        if not self.params.noise_enabled or self.params.noise_level == 0:
             return signal
-            
+
+        rng = rng if rng is not None else np.random.default_rng(self.params.random_seed)
         if noise_type == "white":
-            noise = np.random.randn(len(signal)) * 1e-3
+            noise = rng.normal(0, 1e-3, len(signal))
         elif noise_type == "flicker":
-            # 1/f噪声
-            noise = self._generate_flicker_noise(len(signal))
+            noise = self._generate_flicker_noise(len(signal), rng)
         elif noise_type == "brownian":
-            # 布朗噪声
-            noise = np.cumsum(np.random.randn(len(signal))) * 1e-7
+            noise = np.cumsum(rng.standard_normal(len(signal))) * 1e-7
         else:
             noise = np.zeros_like(signal)
-            
-        return signal + noise
-    
-    def _generate_flicker_noise(self, n_samples: int) -> np.ndarray:
-        """生成1/f噪声"""
-        # 使用Voss算法
-        from scipy import fftpack
-        
-        n = n_samples
-        f = np.arange(1, n//2 + 1)
-        psd = 1 / f
-        phase = np.random.uniform(0, 2*np.pi, len(f))
-        
-        # 创建对称频谱
-        spectrum = np.zeros(n, dtype=complex)
-        spectrum[1:n//2 + 1] = np.sqrt(psd) * np.exp(1j * phase)
-        # 只赋值到n-1，确保长度匹配
-        spectrum[n//2 + 1:n] = np.conj(spectrum[1:n//2][::-1])
-        
-        noise = np.real(fftpack.ifft(spectrum))
-        noise = noise / np.std(noise) * 1e-7  # 归一化
-        
-        return noise
-    
+
+        return signal + self.params.noise_level * noise
+
+    def _generate_flicker_noise(self, n_samples: int, rng: np.random.Generator) -> np.ndarray:
+        """生成具有 1/f 功率谱的实值噪声。"""
+        if n_samples < 2:
+            return np.zeros(n_samples)
+
+        frequency_bins = np.arange(1, n_samples // 2 + 1)
+        phase = rng.uniform(0, 2 * np.pi, len(frequency_bins))
+        spectrum = np.r_[0, np.exp(1j * phase) / np.sqrt(frequency_bins)]
+        noise = np.fft.irfft(spectrum, n=n_samples)
+        return noise * (1e-7 / np.std(noise))
+
     def simulate(self, rotation_profile: Optional[np.ndarray] = None) -> Dict:
-        """执行系统仿真"""
+        """执行系统仿真。"""
         print("开始系统仿真...")
-        
-        # 生成或使用提供的旋转剖面
+        if not np.isfinite(self.params.noise_level) or self.params.noise_level < 0:
+            raise ValueError("噪声水平必须为非负有限数值")
+
+        rng = np.random.default_rng(self.params.random_seed)
         if rotation_profile is None:
-            rotation = self.generate_rotation_profile()
+            rotation = self.generate_rotation_profile(rng=rng)
         else:
-            rotation = rotation_profile
-            if self.time_vector is None:
-                n_samples = len(rotation_profile)
-                self.time_vector = np.linspace(0, self.params.duration, n_samples)
-        
-        # 计算萨格纳克频移
-        frequency_shift = self.sagnac.frequency_shift(rotation)
-        
-        # 添加噪声
-        if self.params.noise_enabled:
-            frequency_shift = self.add_noise(frequency_shift, "white")
-            frequency_shift = self.add_noise(frequency_shift, "flicker")
-        
-        # 仿真控制环路
-        disturbances = {
-            "frequency_lock": frequency_shift[:1000],  # 示例
-            "dither_control": frequency_shift[:1000]
-        }
-        control_results = self.control_system.simulate(disturbances, self.time_vector[:1000])
-        
-        # 计算输出信号
-        beat_frequency = self.sagnac.beat_frequency(rotation)
-        phase_output = self.sagnac.phase_shift(rotation, 1/self.params.sample_rate)
-        
-        # 累积相位（模拟计数器输出）
-        accumulated_phase = np.cumsum(2 * np.pi * beat_frequency) / self.params.sample_rate
-        
-        # 误差预算分析
-        mc_results = self.error_budget.monte_carlo_analysis(1000)
-        sensitivities = self.error_budget.sensitivity_analysis()
-        
-        # 应用误差源到相位输出
-        # 计算RSS误差
+            rotation = np.asarray(rotation_profile, dtype=float)
+            self.time_vector = np.arange(len(rotation)) / self.params.sample_rate
+
         rss_error = self.error_budget.rss_error()
-        
-        # 获取萨格纳克灵敏度，考虑谐振腔精细度
-        sensitivity = self.sagnac.sensitivity(shot_noise_limit=False)
-        
-        # 根据灵敏度调整误差信号幅度
-        # 精细度越低，灵敏度越低，误差越大
-        adjusted_rss_error = rss_error * (1.0 + (1000 - self.sagnac.cavity.finesse) / 1000)
-        
-        # 生成误差信号
-        error_signal = np.random.normal(0, adjusted_rss_error, len(accumulated_phase))
-        
+        finesse_correction = max(0.0, 1.0 + (1000 - self.sagnac.cavity.finesse) / 1000)
+        adjusted_rss_error = rss_error * finesse_correction
+        error_signal = np.zeros_like(rotation)
+        if self.params.noise_enabled and self.params.noise_level > 0:
+            error_signal = rng.normal(0, adjusted_rss_error * self.params.noise_level, len(rotation))
+
         # 动态故障注入逻辑
         # 检查是否有外部传递的故障配置
         if hasattr(self, 'fault_config'):
@@ -242,19 +206,19 @@ class LaserGyroSystemSimulator:
                     # 根据故障类型调整误差信号
                     if fault_type == 'optical_imperfection':
                         # 光学缺陷：增加相位误差
-                        optical_error = np.random.normal(0, adjusted_rss_error * fault_severity * 2, len(accumulated_phase))
+                        optical_error = rng.normal(0, adjusted_rss_error * fault_severity * 2, len(rotation))
                         error_signal[injection_index:] += optical_error[injection_index:]
                     elif fault_type == 'detector_noise':
                         # 探测器噪声：增加高频噪声
-                        detector_noise = np.random.normal(0, adjusted_rss_error * fault_severity * 3, len(accumulated_phase))
+                        detector_noise = rng.normal(0, adjusted_rss_error * fault_severity * 3, len(rotation))
                         error_signal[injection_index:] += detector_noise[injection_index:]
                     elif fault_type == 'amplifier_offset':
                         # 放大器偏移：添加直流偏移
-                        offset = np.mean(error_signal[:injection_index]) * fault_severity * 5
+                        offset = adjusted_rss_error * fault_severity * 5
                         error_signal[injection_index:] += offset
                     elif fault_type == 'thermal_drift':
                         # 热漂移：随时间变化的漂移
-                        drift = np.linspace(0, adjusted_rss_error * fault_severity * 4, len(accumulated_phase))
+                        drift = np.linspace(0, adjusted_rss_error * fault_severity * 4, len(rotation))
                         error_signal[injection_index:] += drift[injection_index:]
                     elif fault_type == 'mechanical_vibration':
                         # 机械振动：正弦振动
@@ -263,25 +227,39 @@ class LaserGyroSystemSimulator:
                         error_signal[injection_index:] += vibration[injection_index:]
                     elif fault_type == 'cavity_leak':
                         # 谐振腔漏气：增加相位噪声
-                        cavity_error = np.random.normal(0, adjusted_rss_error * fault_severity * 2.5, len(accumulated_phase))
+                        cavity_error = rng.normal(0, adjusted_rss_error * fault_severity * 2.5, len(rotation))
                         error_signal[injection_index:] += cavity_error[injection_index:]
                     elif fault_type == 'mirror_loss':
                         # 反射镜损耗：降低信号幅度（通过增加误差实现）
-                        mirror_loss = np.random.normal(0, adjusted_rss_error * fault_severity * 1.5, len(accumulated_phase))
+                        mirror_loss = rng.normal(0, adjusted_rss_error * fault_severity * 1.5, len(rotation))
                         error_signal[injection_index:] += mirror_loss[injection_index:]
                     elif fault_type == 'electrode_short':
                         # 电极短路：增加大的随机误差
-                        electrode_error = np.random.normal(0, adjusted_rss_error * fault_severity * 4, len(accumulated_phase))
+                        electrode_error = rng.normal(0, adjusted_rss_error * fault_severity * 4, len(rotation))
                         error_signal[injection_index:] += electrode_error[injection_index:]
                     elif fault_type == 'control_loop_failure':
                         # 控制环路故障：增加控制误差
-                        control_error = np.random.normal(0, adjusted_rss_error * fault_severity * 3.5, len(accumulated_phase))
+                        control_error = rng.normal(0, adjusted_rss_error * fault_severity * 3.5, len(rotation))
                         error_signal[injection_index:] += control_error[injection_index:]
         
-        # 应用误差到输出
-        corrupted_phase = accumulated_phase + error_signal
-        corrupted_phase_output = phase_output + error_signal[:len(phase_output)]
-        
+        # 角速度误差先转换为频移。拍频、相位和估计角速度共用同一测量信号。
+        frequency_shift = self.sagnac.frequency_shift(rotation + error_signal)
+        frequency_shift = self.add_noise(frequency_shift, "white", rng=rng)
+        frequency_shift = self.add_noise(frequency_shift, "flicker", rng=rng)
+        bias_frequency = float(self.sagnac.beat_frequency(0.0))
+        scale_factor = self.sagnac.scale_factor()
+        beat_frequency = bias_frequency + frequency_shift
+        phase_per_hz = 2 * np.pi / self.params.sample_rate
+        accumulated_phase = np.cumsum(phase_per_hz * beat_frequency)
+
+        disturbances = {
+            "frequency_lock": frequency_shift[:1000],
+            "dither_control": frequency_shift[:1000],
+        }
+        control_results = self.control_system.simulate(disturbances, self.time_vector[:1000])
+        mc_results = self.error_budget.monte_carlo_analysis(1000, rng=rng)
+        sensitivities = self.error_budget.sensitivity_analysis()
+
         # 存储结果
         self.results = {
             'time': self.time_vector,
@@ -289,8 +267,11 @@ class LaserGyroSystemSimulator:
             'true_rotation_rate': rotation,  # 真实输入旋转
             'frequency_shift': frequency_shift,
             'beat_frequency': beat_frequency,
-            'phase_output': corrupted_phase_output,  # 带误差的相位输出
-            'accumulated_phase': corrupted_phase,  # 带误差的累积相位
+            'beat_bias_frequency': bias_frequency,
+            'scale_factor_hz_per_rad_s': scale_factor,
+            'phase_output': phase_per_hz * frequency_shift,
+            'accumulated_phase': accumulated_phase,
+            'estimated_rotation_rate': (beat_frequency - bias_frequency) / scale_factor,
             'control_results': control_results,
             'error_budget': {
                 'monte_carlo': mc_results,
@@ -303,95 +284,67 @@ class LaserGyroSystemSimulator:
         return self.results
     
     def calculate_performance_metrics(self) -> Dict:
-        """计算性能指标"""
+        """根据角速度测量值和输入参考计算本次试验指标。"""
         if not self.results:
             raise ValueError("请先运行仿真")
-            
-        # 使用带误差的累积相位作为性能评估基础
-        accumulated_phase = self.results['accumulated_phase']
-        time = self.results['time']
+
         true_rotation = self.results['true_rotation_rate']
-        
-        # 计算角速度输出（通过相位微分）
-        gyro_output = np.gradient(accumulated_phase) * self.params.sample_rate / (2 * np.pi)
-        
-        # 计算零偏稳定性（Allan方差）
-        allan_dev = self._calculate_allan_variance(gyro_output, time)
-        
-        # 计算标度因数非线性度
-        scale_factor_error = self._calculate_scale_factor_error()
-        
-        # 计算带宽
-        bandwidth = self._estimate_bandwidth()
-        
-        # 计算噪声基底（使用陀螺仪输出的噪声部分）
-        # 找到输入旋转接近零的时间段
-        zero_rotation_mask = true_rotation < np.percentile(true_rotation, 10)
-        noise_floor = np.std(gyro_output[zero_rotation_mask]) if np.any(zero_rotation_mask) else np.nan
-        
-        metrics = {
-            'bias_stability': allan_dev.get('min', 0),
-            'angle_random_walk': allan_dev.get('slope', 0),
-            'scale_factor_nonlinearity': scale_factor_error,
-            'bandwidth': bandwidth,
-            'noise_floor': noise_floor,
-            'dynamic_range': np.max(np.abs(gyro_output)),
-            'linearity_error': np.polyfit(time, gyro_output, 1)[1]  # 线性拟合残差
-        }
-        
-        return metrics
-    
-    def _calculate_allan_variance(self, signal: np.ndarray, time: np.ndarray) -> Dict:
-        """计算Allan方差"""
-        from scipy import signal as sp_signal
-        
-        # 简化实现
-        tau = np.logspace(-3, 0, 50)  # 相关时间
-        allan_var = np.zeros_like(tau)
-        
-        for i, t in enumerate(tau):
-            n_avg = int(t / (time[1] - time[0]))
-            if n_avg > len(signal) // 2:
-                allan_var[i] = np.nan
-                continue
-                
-            # 分段平均
-            n_segments = len(signal) // n_avg
-            segments = signal[:n_segments * n_avg].reshape(n_segments, n_avg)
-            means = np.mean(segments, axis=1)
-            
-            # 计算Allan方差
-            if len(means) > 1:
-                allan_var[i] = 0.5 * np.mean((means[1:] - means[:-1])**2)
-            else:
-                allan_var[i] = np.nan
-        
+        measured_rotation = self.results['estimated_rotation_rate']
+        error = measured_rotation - true_rotation
+        dt = 1 / self.params.sample_rate
+        allan_dev = self._calculate_allan_variance(error, dt)
+        linearity_error = self._calculate_linearity_error(true_rotation, measured_rotation)
+        zero_rate_error = error[np.abs(true_rotation) <= 1e-12]
+
         return {
-            'tau': tau,
-            'allan_variance': allan_var,
-            'min': np.nanmin(np.sqrt(allan_var))
+            'bias_stability': allan_dev['min'],
+            'allan_min_interval_s': allan_dev['min_interval_s'],
+            'allan_max_interval_s': allan_dev['max_interval_s'],
+            'angle_random_walk': allan_dev['short_term_random_walk'],
+            'scale_factor_nonlinearity': (
+                100 * linearity_error / np.ptp(true_rotation) if linearity_error is not None else None
+            ),
+            'bandwidth': self._estimate_bandwidth(),
+            'noise_floor': float(np.std(zero_rate_error)) if len(zero_rate_error) >= 2 else None,
+            'dynamic_range': float(np.max(np.abs(measured_rotation))),
+            'linearity_error': linearity_error,
         }
-    
-    def _calculate_scale_factor_error(self) -> float:
-        """计算标度因数误差"""
-        # 简化实现
-        true_rotation = self.results['true_rotation_rate']  # 真实输入旋转
-        phase = self.results['accumulated_phase']  # 带误差的累积相位
-        
-        # 线性拟合
-        coeffs = np.polyfit(true_rotation, phase, 1)
-        predicted = np.polyval(coeffs, true_rotation)
-        residuals = phase - predicted
-        
-        # 非线性度（最大相对误差）
-        phase_range = np.max(phase) - np.min(phase)
-        if phase_range > 0:
-            max_error = np.max(np.abs(residuals)) / phase_range * 100
-        else:
-            max_error = 0.0
-        
-        return max_error
-    
+
+    def _calculate_allan_variance(self, error: np.ndarray, dt: float) -> Dict:
+        """以非重叠分段计算角速度测量误差的 Allan 方差。"""
+        max_samples = len(error) // 2
+        if max_samples < 1:
+            return dict.fromkeys(('min', 'min_interval_s', 'max_interval_s', 'short_term_random_walk'))
+
+        target_tau = np.logspace(-3, 0, 50)
+        bins = np.unique(np.clip(np.rint(target_tau / dt).astype(int), 1, max_samples))
+        deviations = []
+        for size in bins:
+            count = len(error) // size
+            means = error[:count * size].reshape(count, size).mean(axis=1)
+            deviations.append(np.sqrt(0.5 * np.mean(np.diff(means) ** 2)))
+
+        min_index = int(np.argmin(deviations))
+        one_sample_variance = 0.5 * np.mean(np.diff(error) ** 2)
+        return {
+            'min': float(deviations[min_index]),
+            'min_interval_s': float(bins[min_index] * dt),
+            'max_interval_s': float(bins[-1] * dt),
+            'short_term_random_walk': float(np.sqrt(one_sample_variance * dt)),
+        }
+
+    @staticmethod
+    def _calculate_linearity_error(reference: np.ndarray, measured: np.ndarray) -> Optional[float]:
+        """拟合带截距的标度关系，返回最大角速度残差。"""
+        if np.ptp(reference) == 0:
+            return None
+
+        # 用归一化输入拟合，避免输入范围很小或有较大固定偏置时的病态。
+        normalized = (reference - reference.min()) / np.ptp(reference)
+        coefficients = np.polyfit(normalized, measured, 1)
+        residual = measured - np.polyval(coefficients, normalized)
+        return float(np.max(np.abs(residual)))
+
     def _estimate_bandwidth(self) -> float:
         """估计带宽"""
         # 使用固定带宽值作为简化实现，实际应用中应使用频率响应分析

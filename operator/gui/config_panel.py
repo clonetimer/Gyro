@@ -12,6 +12,8 @@ import json
 import flet as ft
 from typing import Dict, Any, List
 
+from gui.palette import INK, MUTED, RULE, SIGNAL, SURFACE
+
 # 添加项目根目录到Python路径
 script_dir = os.path.dirname(os.path.abspath(__file__))
 project_root = os.path.dirname(os.path.dirname(script_dir))
@@ -43,12 +45,12 @@ class ConfigPanel:
             "sample_rate": ft.TextField(label="采样率 (Hz)", value=str(config["simulation"]["sample_rate"]), width=200),
             "temperature": ft.TextField(label="温度 (°C)", value=str(config["simulation"]["temperature"]), width=200),
             "rotation_profile": ft.Dropdown(
-                label="旋转剖面",
+                label="角速度输入",
                 options=[
-                    ft.dropdown.Option("sine"),
-                    ft.dropdown.Option("step"),
-                    ft.dropdown.Option("ramp"),
-                    ft.dropdown.Option("random")
+                    ft.dropdown.Option("sine", "正弦"),
+                    ft.dropdown.Option("step", "阶跃"),
+                    ft.dropdown.Option("ramp", "斜坡"),
+                    ft.dropdown.Option("random", "随机")
                 ],
                 value=config["simulation"]["rotation_profile"],
                 width=200
@@ -131,169 +133,66 @@ class ConfigPanel:
         self.logger.info("[SUCCESS] 配置面板初始化完成")
     
     def build(self):
-        """
-        构建配置面板界面
-        """
-        # 创建仿真参数分组
-        simulation_group = ft.Container(
-            content=ft.Column(
-                [
-                    ft.Text("仿真参数", size=16, weight=ft.FontWeight.BOLD),
-                    ft.Row(
-                        [
-                            ft.Column(
-                                [
-                                    self.fields["duration"],
-                                    self.fields["sample_rate"],
-                                    self.fields["temperature"]
-                                ],
-                                spacing=10
-                            ),
-                            ft.Column(
-                                [
-                                    self.fields["rotation_profile"],
-                                    self.fields["rotation_amplitude"]
-                                ],
-                                spacing=10
-                            )
-                        ],
-                        spacing=20
-                    )
-                ],
-                spacing=10
-            ),
-            padding=ft.padding.all(10),
-            bgcolor=ft.Colors.GREY_50,
-            border_radius=ft.border_radius.all(5)
-        )
-        
-        # 创建故障和噪声参数分组
-        fault_noise_group = ft.Container(
-            content=ft.Column(
-                [
-                    ft.Text("故障与噪声设置", size=16, weight=ft.FontWeight.BOLD),
-                    ft.Row(
-                        [
-                            ft.Column(
-                                [
-                                    self.fields["noise_enabled"],
-                                    ft.Row(
-                                        [
-                                            self.fields["noise_level"],
-                                            self.fields["noise_level_value"]
-                                        ],
-                                        alignment=ft.MainAxisAlignment.START,
-                                        spacing=5
-                                    )
-                                ],
-                                spacing=10
-                            ),
-                            ft.Column(
-                                [
-                                    self.fields["fault_type"],
-                                    ft.Row(
-                                        [
-                                            self.fields["fault_severity"],
-                                            self.fields["fault_severity_value"]
-                                        ],
-                                        alignment=ft.MainAxisAlignment.START,
-                                        spacing=5
-                                    ),
-                                    ft.Row(
-                                        [
-                                            self.fields["fault_injection_time"],
-                                            self.fields["fault_injection_time_value"]
-                                        ],
-                                        alignment=ft.MainAxisAlignment.START,
-                                        spacing=5
-                                    )
-                                ],
-                                spacing=10
-                            )
-                        ],
-                        spacing=20
-                    )
-                ],
-                spacing=10
-            ),
-            padding=ft.padding.all(10),
-            bgcolor=ft.Colors.GREY_50,
-            border_radius=ft.border_radius.all(5),
-            margin=ft.margin.only(top=10)
-        )
-        
-        # 创建激光陀螺参数分组
-        laser_gyro_group = ft.Container(
-            content=ft.Column(
-                [
-                    ft.Text("激光陀螺参数", size=16, weight=ft.FontWeight.BOLD),
-                    ft.Text("(高级配置)", size=12, color=ft.Colors.GREY_600),
-                    ft.Row(
-                        [
-                            ft.Column(
-                                [
-                                    ft.TextField(label="腔长 (m)", value=str(self.config["laser_gyro"]["cavity_length"]), width=200),
-                                    ft.TextField(label="激光波长 (nm)", value=str(self.config["laser_gyro"]["laser_wavelength"]*1e9), width=200),
-                                    ft.TextField(label="反射镜反射率", value=str(self.config["laser_gyro"]["mirror_reflectivity"]), width=200)
-                                ],
-                                spacing=10
-                            ),
-                            ft.Column(
-                                [
-                                    ft.TextField(label="探测器响应度", value=str(self.config["laser_gyro"]["detector_responsivity"]), width=200),
-                                    ft.TextField(label="前置放大器增益", value=str(self.config["laser_gyro"]["preamp_gain"]), width=200)
-                                ],
-                                spacing=10
-                            )
-                        ],
-                        spacing=20
-                    )
-                ],
-                spacing=10
-            ),
-            padding=ft.padding.all(10),
-            bgcolor=ft.Colors.GREY_50,
-            border_radius=ft.border_radius.all(5),
-            margin=ft.margin.only(top=10)
-        )
-        
-        # 创建按钮组
+        def field(name, *, wide=False):
+            control = self.fields[name]
+            control.width = None
+            control.col = {"xs": 12 if wide else 6, "md": 4}
+            return control
+
+        def slider(name, label):
+            control = self.fields[name]
+            control.width = None
+            control.expand = True
+            reading = self.fields[f"{name}_value"]
+            reading.width = 38
+            return ft.Column(
+                [ft.Text(label, color=MUTED, size=12), ft.Row([control, reading], spacing=2)],
+                spacing=0, col={"xs": 12, "md": 6},
+            )
+
+        settings = ft.ResponsiveRow([
+            field("rotation_profile"),
+            field("rotation_amplitude"),
+            field("duration"),
+            field("sample_rate"),
+            field("temperature"),
+        ], spacing=12, run_spacing=12)
+
+        noise_and_fault = ft.ResponsiveRow([
+            self.fields["noise_enabled"],
+            slider("noise_level", "噪声水平"),
+            field("fault_type", wide=True),
+            slider("fault_severity", "故障严重程度"),
+            slider("fault_injection_time", "故障注入时间 (s)"),
+        ], spacing=12, run_spacing=10)
+        self.fields["noise_enabled"].col = {"xs": 12, "md": 6}
+
         self._create_buttons()
-        button_group = ft.Row(
-            [
-                self.save_button,
-                self.load_button,
-                self.apply_button,
-                self.reset_button
-            ],
-            spacing=10,
-            alignment=ft.MainAxisAlignment.END
+        actions = ft.Row(
+            [self.apply_button, self.save_button, self.load_button, self.reset_button],
+            spacing=8, run_spacing=4, wrap=True,
         )
-        
-        # 创建参数说明区域
-        description_group = self._create_description_group()
-        
-        # 创建主布局
-        main_layout = ft.Row(
-            [
-                ft.Column(
-                    [
-                        simulation_group,
-                        fault_noise_group,
-                        laser_gyro_group,
-                        button_group
-                    ],
-                    expand=True,
-                    spacing=10
+        return ft.ListView(
+            padding=16, spacing=16,
+            controls=[
+                ft.Text("仿真配置", size=25, weight=ft.FontWeight.W_700, color=INK),
+                ft.Container(
+                    ft.Column([
+                        ft.Text("输入工况", size=16, weight=ft.FontWeight.W_600, color=INK),
+                        settings,
+                        actions,
+                    ], spacing=14),
+                    bgcolor=SURFACE, padding=14,
+                    border=ft.border.all(1, RULE), border_radius=8,
                 ),
-                description_group
+                ft.ExpansionTile(
+                    title=ft.Text("噪声与故障", size=15, weight=ft.FontWeight.W_600, color=INK),
+                    controls=[noise_and_fault], controls_padding=14, maintain_state=True,
+                ),
+                self._create_description_group(),
             ],
-            expand=True,
-            spacing=10
         )
-        
-        return main_layout
-    
+
     def _create_buttons(self):
         """
         创建操作按钮
@@ -313,11 +212,11 @@ class ConfigPanel:
         )
         
         # 应用按钮
-        self.apply_button = ft.ElevatedButton(
+        self.apply_button = ft.FilledButton(
             text="应用配置",
             on_click=self._on_apply_config,
             icon=ft.Icons.CHECK,
-            bgcolor=ft.Colors.GREEN
+            bgcolor=SIGNAL
         )
         
         # 重置按钮
@@ -577,6 +476,7 @@ class ConfigPanel:
         duration = self.config["simulation"]["duration"]
         self.fields["fault_injection_time"].max = duration
         self.fields["fault_injection_time"].value = self.config["simulation"].get("fault_injection_time", 0.0)
+        self._update_hardware_reference()
         self.fields["fault_injection_time_value"].value = f"{self.config['simulation'].get('fault_injection_time', 0.0):.1f}"
         # 实时更新滑块最大值，确保与仿真时长同步
         self.fields["fault_injection_time"].update()
@@ -585,59 +485,25 @@ class ConfigPanel:
         self.page.update()
     
     def _create_description_group(self):
-        """
-        创建参数说明区域
-        """
-        # 参数说明内容
-        descriptions = {
-            "噪声水平": "调节噪声强度，值越大，噪声影响越明显。范围：0.1-1.0",
-            "故障类型": "选择要注入的故障类型，共有11种故障可选",
-            "故障严重程度": "调节故障影响程度，值越大，故障影响越严重。范围：0.1-1.0",
-            "故障注入时间": "设置故障开始注入的时间点，范围从0到仿真时长。单位：秒",
-            "腔长": "激光谐振腔的长度，单位：米。影响萨格纳克效应的大小",
-            "激光波长": "激光的波长，单位：纳米。影响拍频信号的大小",
-            "反射镜反射率": "激光谐振腔反射镜的反射率，影响腔的精细度",
-            "探测器响应度": "光电探测器的响应度，影响信号检测灵敏度",
-            "前置放大器增益": "前置放大器的增益，影响信号放大倍数"
-        }
-        
-        # 创建说明控件
-        description_controls = []
-        for param, desc in descriptions.items():
-            description_controls.append(
-                ft.Container(
-                    content=ft.Column(
-                        [
-                            ft.Text(param, size=14, weight=ft.FontWeight.BOLD),
-                            ft.Text(desc, size=12, color=ft.Colors.GREY_600)
-                        ],
-                        spacing=5
-                    ),
-                    padding=ft.padding.all(10),
-                    bgcolor=ft.Colors.GREY_50,
-                    border_radius=ft.border_radius.all(5),
-                    margin=ft.margin.only(bottom=10)
-                )
-            )
-        
-        # 创建说明面板
-        description_panel = ft.Container(
-            content=ft.Column(
-                [
-                    ft.Text("参数说明", size=16, weight=ft.FontWeight.BOLD),
-                    ft.Divider(height=1),
-                    *description_controls
-                ],
-                spacing=10
-            ),
-            width=300,
-            padding=ft.padding.all(10),
-            bgcolor=ft.Colors.GREY_100,
-            border_radius=ft.border_radius.all(5)
+        self.hardware_reference = ft.Text(size=13, color=MUTED, selectable=True)
+        self._update_hardware_reference()
+        return ft.ExpansionTile(
+            title=ft.Text("配置文件中的硬件参数", size=15, weight=ft.FontWeight.W_600, color=INK),
+            controls=[self.hardware_reference],
+            expanded_cross_axis_alignment=ft.CrossAxisAlignment.START,
+            controls_padding=14,
         )
-        
-        return description_panel
-    
+
+    def _update_hardware_reference(self):
+        hardware = self.config["laser_gyro"]
+        self.hardware_reference.value = (
+            f"腔长 {hardware['cavity_length']:g} m\n"
+            f"激光波长 {hardware['laser_wavelength'] * 1e9:g} nm\n"
+            f"反射镜反射率 {hardware['mirror_reflectivity']:g}\n"
+            f"探测器响应度 {hardware['detector_responsivity']:g}\n"
+            f"前置放大器增益 {hardware['preamp_gain']:g}"
+        )
+
     def update_config(self, new_config: Dict[str, Any]):
         """
         更新配置

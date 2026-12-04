@@ -40,10 +40,10 @@ class ControlLoop:
         
         # 连续时间PID
         if Ki > 0:
-            num = [Kd, Kp, Ki]
+            num = [Kp, Ki] if Kd == 0 else [Kd, Kp, Ki]
             den = [1, 0]
         else:
-            num = [Kd, Kp]
+            num = [Kp] if Kd == 0 else [Kd, Kp]
             den = [1]
             
         self.controller_tf = signal.TransferFunction(num, den)
