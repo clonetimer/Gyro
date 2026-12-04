@@ -10,7 +10,7 @@ permissions:
   contents: read
 
 jobs:
-  calibration-tests:
+  workbench-tests:
     runs-on: ubuntu-latest
     env:
       MPLBACKEND: Agg
@@ -20,14 +20,18 @@ jobs:
         with:
           python-version: '3.12'
           cache: pip
-      - name: Install calibration and workbench dependencies
-        run: python -m pip install numpy scipy pandas matplotlib seaborn plotly dash 'flet[web]==0.28.3' 'fastapi>=0.115,<0.116' networkx 'SALib>=1.5,<2' 'ipywidgets>=8,<9' control pyyaml h5py tqdm psutil pytest
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install model and web workbench dependencies
+        run: python -m pip install numpy scipy pandas matplotlib seaborn plotly dash 'fastapi>=0.115,<0.116' 'uvicorn>=0.30,<1' 'httpx>=0.27,<1' networkx 'SALib>=1.5,<2' 'ipywidgets>=8,<9' control pyyaml h5py tqdm psutil
       - run: python operator/main.py --check
-      - name: Run calibration tests
+      - name: Run model and API tests
         run: |
           # Keep the standard-library operator module ahead of this repository's operator directory.
-          python -P -c 'import operator, os, sys, unittest; sys.path.insert(0, os.getcwd()); unittest.main(module=None, argv=sys.argv)' discover -s tests -p test_scale_validation.py
-          python -P -c 'import operator, os, sys, unittest; sys.path.insert(0, os.getcwd()); unittest.main(module=None, argv=sys.argv)' discover -s tests -p test_operator_measurement.py
-      - name: Run Flet interface tests
+          python -P -c 'import operator, os, sys, unittest; sys.path.insert(0, os.getcwd()); unittest.main(module=None, argv=sys.argv)' discover -s tests
+      - name: Check browser modules
         run: |
-          python -P -c 'import operator, os, sys, pytest; sys.path.insert(0, os.getcwd()); raise SystemExit(pytest.main(sys.argv[1:]))' -q operator/tests/test_flet_interface.py
+          for script in operator/web/*.js; do
+            node --input-type=module --check < "$script" || exit 1
+          done
