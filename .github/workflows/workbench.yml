@@ -27,6 +27,7 @@ jobs:
         run: |
           # Keep the standard-library operator module ahead of this repository's operator directory.
           python -P -c 'import operator, os, sys, unittest; sys.path.insert(0, os.getcwd()); unittest.main(module=None, argv=sys.argv)' discover -s tests -p test_scale_validation.py
+          python -P -c 'import operator, os, sys, unittest; sys.path.insert(0, os.getcwd()); unittest.main(module=None, argv=sys.argv)' discover -s tests -p test_operator_measurement.py
       - name: Run Flet interface tests
         run: |
           python -P -c 'import operator, os, sys, pytest; sys.path.insert(0, os.getcwd()); raise SystemExit(pytest.main(sys.argv[1:]))' -q operator/tests/test_flet_interface.py
