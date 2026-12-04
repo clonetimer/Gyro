@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>激光陀螺仿真工作台</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/assets/workbench.css">
+  <script type="module" src="/assets/workbench.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="shell topbar-content">
+      <a class="brand" href="#measurement">激光陀螺仿真工作台</a>
+      <nav aria-label="工作台导航">
+        <a href="#measurement">仿真与回放</a>
+        <a href="#scale">标度校核</a>
+        <a href="#loops">环路试验</a>
+      </nav>
+    </div>
+  </header>
+  <main class="shell">
+    <section id="measurement" aria-labelledby="measurement-heading">
+      <h1 id="measurement-heading">角速度仿真与回放</h1>
+      <div id="measurement-content"></div>
+    </section>
+    <section id="scale" aria-labelledby="scale-heading" hidden>
+      <h1 id="scale-heading">拍频与标度校核</h1>
+      <div id="scale-content"></div>
+    </section>
+    <section id="loops" aria-labelledby="loops-heading" hidden>
+      <h1 id="loops-heading">控制环路试验</h1>
+      <div class="experiment-switch" id="loop-switch" role="group" aria-label="环路类型">
+        <button type="button" aria-pressed="true" data-experiment="lock">频率锁定</button>
+        <button type="button" aria-pressed="false" data-experiment="dither">机械抖动</button>
+      </div>
+      <div class="workspace-grid">
+        <aside class="panel">
+          <form id="lock-form">
+            <h2>锁频条件</h2>
+            <label>初始频差（Hz）
+              <input name="offset" type="number" step="any" value="1000" min="-1000000" max="1000000" required>
+            </label>
+            <label>采样率
+              <select name="rate">
+                <option value="100">100 Hz</option>
+                <option value="5000" selected>5 kHz</option>
+                <option value="20000">20 kHz</option>
+              </select>
+            </label>
+            <button class="button">运行锁频试验</button>
+            <p class="note">仿真持续 100 ms。频差须进入 ±1 Hz 并保持至少 10 ms。</p>
+          </form>
+          <form id="dither-form" hidden>
+            <h2>抖动条件</h2>
+            <label>抖动波形
+              <select name="waveform">
+                <option value="sine">正弦</option>
+                <option value="square">方波</option>
+                <option value="triangle">三角波</option>
+              </select>
+            </label>
+            <label>采样率
+              <select name="rate">
+                <option value="5000">5 kHz</option>
+                <option value="20000" selected>20 kHz</option>
+                <option value="100000">100 kHz</option>
+              </select>
+            </label>
+            <button class="button">运行抖动试验</button>
+            <p class="note">抖动 500 Hz，峰值 0.5 rad/s。同步检波低通截止频率 100 Hz。</p>
+          </form>
+        </aside>
+        <div class="result-column">
+          <p id="loop-status" class="status" role="status">运行试验后查看原始采样曲线。</p>
+          <div id="lock-result" hidden>
+            <dl class="readings">
+              <div><dt>进入锁定门限</dt><dd id="lock-time"></dd></div>
+              <div><dt>确认锁定</dt><dd id="lock-confirmed"></dd></div>
+              <div><dt>稳态频差</dt><dd id="lock-steady"></dd></div>
+              <div><dt>原始采样</dt><dd id="lock-samples"></dd></div>
+            </dl>
+            <figure class="plot" id="lock-plot">
+              <figcaption>频差（Hz）<span class="chart-key">确认锁定时刻</span></figcaption>
+              <canvas id="lock-chart" role="img" aria-label="锁频试验频差和锁定门限"></canvas>
+            </figure>
+          </div>
+          <div id="dither-result" hidden>
+            <dl class="readings">
+              <div><dt>实际采样率</dt><dd id="dither-rate"></dd></div>
+              <div><dt>每抖动周期</dt><dd id="dither-cycle"></dd></div>
+              <div><dt>原始采样</dt><dd id="dither-samples"></dd></div>
+            </dl>
+            <figure class="plot" id="dither-plot">
+              <figcaption>抖动角速度（rad/s）</figcaption>
+              <canvas id="dither-chart" role="img" aria-label="机械抖动的原始采样波形"></canvas>
+            </figure>
+            <figure class="plot">
+              <figcaption>同步检波低通输出（rad²/s²）</figcaption>
+              <canvas id="filter-chart" role="img" aria-label="按实际采样率计算的同步检波低通输出"></canvas>
+            </figure>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+</body>
+</html>
