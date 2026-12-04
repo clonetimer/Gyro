@@ -23,5 +23,10 @@ jobs:
       - name: Install calibration and workbench dependencies
         run: python -m pip install numpy scipy pandas matplotlib seaborn plotly dash 'flet[web]==0.28.3' 'fastapi>=0.115,<0.116' networkx 'SALib>=1.5,<2' 'ipywidgets>=8,<9' control pyyaml h5py tqdm psutil pytest
       - run: python operator/main.py --check
-      - run: python -m unittest discover -s tests -p test_scale_validation.py
-      - run: python -m pytest -q operator/tests/test_flet_interface.py
+      - name: Run calibration tests
+        run: |
+          # Keep the standard-library operator module ahead of this repository's operator directory.
+          python -P -c 'import operator, os, sys, unittest; sys.path.insert(0, os.getcwd()); unittest.main(module=None, argv=sys.argv)' discover -s tests -p test_scale_validation.py
+      - name: Run Flet interface tests
+        run: |
+          python -P -c 'import operator, os, sys, pytest; sys.path.insert(0, os.getcwd()); raise SystemExit(pytest.main(sys.argv[1:]))' -q operator/tests/test_flet_interface.py
